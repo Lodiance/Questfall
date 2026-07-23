@@ -3,11 +3,34 @@
  * 職責:EXP/等級/稱號、總攻擊力、大陸探索度與里程碑、冒險者挑戰、教官試煉、塔進度。
  */
 QF.systems.progression = (() => {
-  /** 加 EXP,溢出自動連續升級(§3.1);同步餵寵物 EXP ×0.65(§10);emit level:up */
-  function gainExp(amount) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
 
-  /** 目前公會稱號(§3.2)與顯示稱號(公會階級或征服稱號,settings.displayTitle) */
-  function currentTitle() { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 加 EXP,溢出自動連續升級(§3.1);emit level:up。寵物 EXP 於 P3 串接(§10) */
+  function gainExp(amount) {
+    if (!amount || amount <= 0) return;
+    const c = char();
+    const from = c.level;
+    c.exp += amount;
+    while (c.exp >= C().expToNext(c.level)) {
+      c.exp -= C().expToNext(c.level);
+      c.level++;
+    }
+    if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
+  }
+
+  /** 依等級取公會稱號(§3.2) */
+  function titleForLevel(level) {
+    const titles = C().titles;
+    let name = titles[0][1];
+    for (const [min, n] of titles) if (level >= min) name = n;
+    return name;
+  }
+
+  /** 目前顯示稱號(P1 僅公會階級;征服稱號於 P2 後 settings.displayTitle 切換)§3.2 */
+  function currentTitle() {
+    return titleForLevel(char().level);
+  }
 
   /** 總攻擊力 = baseATK(level) + 武器ATK(含強化/突破) + 寵物被動(§3.3) */
   function totalATK() { /* TODO(P2) */ throw new Error('not implemented'); }
@@ -28,10 +51,10 @@ QF.systems.progression = (() => {
   /** Boss 擊破後處理:征服標記/稱號、塔解鎖判定(6陸全破)、塔層推進(§2.4、§6.6) */
   function onBossDefeated(bossRef) { /* TODO(P2/P4) */ throw new Error('not implemented'); }
 
-  /** 隱藏職業條件檢查(月蝕:單日10任務+塔50層)§8.4 */
+  /** 隱藏職業條件檢查(§8.5;c4 後觸發) */
   function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
 
-  return { gainExp, currentTitle, totalATK, addExplore, setContinent,
+  return { gainExp, titleForLevel, currentTitle, totalATK, addExplore, setContinent,
            startChallenge, checkChallenge, checkInstructorTrial,
            onBossDefeated, checkHiddenClassUnlock };
 })();

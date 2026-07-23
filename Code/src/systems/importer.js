@@ -3,26 +3,140 @@
  * 解析→預覽(不寫入)→確認建立。畸形輸入不崩潰(§17)。
  */
 QF.systems.importer = (() => {
-  /** 自動偵測格式:含逗號表頭 → CSV,否則簡易文字 */
-  function detect(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const DIFFS = ['小', '中', '大', '史詩'];
+  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+
+  const char = () => QF.core.state.char();
+
+  /** 自動偵測格式:含 CSV 表頭/逗號 → CSV,行首為 [難度] → 簡易文字 */
+  function detect(text) {
+    const first = String(text || '').trim().split(/\r?\n/)[0] || '';
+    if (/名稱\s*,/.test(first)) return 'csv';
+    if (/^\s*\[/.test(first)) return 'text';
+    return first.includes(',') ? 'csv' : 'text';
+  }
+
+  function splitTags(s) {
+    return String(s || '').split(/[\s;、,]+/).map((x) => x.replace(/^#/, '').trim()).filter(Boolean);
+  }
+
+  function validDate(s) { return !s || /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+  /** 建立一筆解析結果(共用驗證) */
+  function makeRow(raw, f) {
+    if (!f.名稱) return { ok: false, error: '缺少任務名稱', raw };
+    if (!DIFFS.includes(f.難度)) return { ok: false, error: `難度「${f.難度 || ''}」無效(小/中/大/史詩)`, raw };
+    if (!TYPES.includes(f.類型)) return { ok: false, error: `類型「${f.類型}」無效`, raw };
+    if (!validDate(f.截止日)) return { ok: false, error: `截止日格式應為 YYYY-MM-DD`, raw };
+    if (f.類型 === '週期' && !(f.intervalDays > 0)) return { ok: false, error: '週期任務需指定間隔天數(週期:N 或 every:N)', raw };
+    return { ok: true, task: f, raw };
+  }
 
   /**
-   * CSV 解析(§5.1):欄位 名稱,類型,難度,截止日,標籤,母任務,備註
-   * - 母任務欄填名稱,同批中母須先於子出現
-   * - 備註 every:3 = 週期間隔
-   * 回傳 [{ok, task?|error?, raw}] 逐筆結果
+   * CSV 解析(§5.1):名稱,類型,難度,截止日,標籤,母任務,備註
+   * 備註 every:N = 週期間隔。
    */
-  function parseCSV(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function parseCSV(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    // 若首行為表頭則略過
+    if (/名稱\s*,/.test(lines[0])) lines.shift();
+    return lines.map((line) => {
+      const cols = line.split(',').map((x) => x.trim());
+      const [名稱, 類型r, 難度, 截止日, 標籤, 母任務, 備註] = cols;
+      const 類型 = 類型r || '一次性';
+      let intervalDays = null;
+      const m = /every:(\d+)/i.exec(備註 || '');
+      if (m) intervalDays = parseInt(m[1], 10);
+      const f = {
+        名稱: (名稱 || '').trim(),
+        類型, 難度: 難度 || '',
+        截止日: 截止日 || null,
+        標籤: splitTags(標籤),
+        母任務名: (母任務 || '').trim() || null,
+        intervalDays,
+        weekdays: [],
+      };
+      return makeRow(line, f);
+    });
+  }
 
   /**
-   * 簡易文字解析(§5.2):[難度][類型] 名稱 @日期 #標籤 >母任務
-   * - [難度]必填;[類型]預設一次性;[週期:N]
-   * - 錯誤行標紅附原因,不阻擋其他行
+   * 簡易文字解析(§5.2):[難度][類型] 名稱 @YYYY-MM-DD #標籤 >母任務
+   * [難度]必填;[類型]預設一次性;[週期:N]。
    */
-  function parseText(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function parseText(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return lines.map((line) => {
+      const brackets = [...line.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].trim());
+      let rest = line.replace(/\[[^\]]*\]/g, '').trim();
+      let 難度 = '', 類型 = '一次性', intervalDays = null;
+      for (const b of brackets) {
+        if (DIFFS.includes(b)) 難度 = b;
+        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = b;
+        else if (/^週期[:：]?\s*(\d+)$/.test(b)) { 類型 = '週期'; intervalDays = parseInt(b.match(/(\d+)/)[1], 10); }
+        else if (b === '週期') 類型 = '週期';
+      }
+      // 母任務 >name
+      let 母任務名 = null;
+      const pm = /(?:^|\s)>\s*([^@#]+?)(?:\s+[@#]|$)/.exec(rest);
+      if (pm) { 母任務名 = pm[1].trim(); rest = rest.replace(pm[0], ' '); }
+      // 截止日 @date
+      let 截止日 = null;
+      const dm = /(?:^|\s)@(\d{4}-\d{2}-\d{2})/.exec(rest);
+      if (dm) { 截止日 = dm[1]; rest = rest.replace(dm[0], ' '); }
+      // 標籤 #tag
+      const 標籤 = [...rest.matchAll(/#([^\s#@>]+)/g)].map((x) => x[1]);
+      rest = rest.replace(/#[^\s#@>]+/g, ' ');
+      const 名稱 = rest.replace(/\s+/g, ' ').trim();
+      return makeRow(line, { 名稱, 類型, 難度, 截止日, 標籤, 母任務名, intervalDays, weekdays: [] });
+    });
+  }
 
-  /** 預覽結果 → 確認寫入(逐筆呼叫 tasks.create,處理母子關聯) */
-  function commit(previewRows) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function findExistingByName(name) {
+    return char().tasks.find((t) => t.狀態 !== '封存' && t.名稱 === name);
+  }
 
-  return { detect, parseCSV, parseText, commit };
+  /** 偵測 + 解析 + 母任務關聯標註 → 預覽用 */
+  function preview(text) {
+    const format = detect(text);
+    const rows = format === 'csv' ? parseCSV(text) : parseText(text);
+    const seen = new Set();
+    for (const r of rows) {
+      if (r.ok && r.task.母任務名) {
+        const p = r.task.母任務名;
+        const before = seen.has(p);
+        const existing = !!findExistingByName(p);
+        if (!before && !existing) {
+          const laterInBatch = rows.some((x) => x.ok && x.task.名稱 === p);
+          r.ok = false;
+          r.error = laterInBatch ? `母任務「${p}」需先於子任務出現` : `找不到母任務「${p}」`;
+        }
+      }
+      if (r.ok) seen.add(r.task.名稱);
+    }
+    return { format, rows };
+  }
+
+  /** 預覽結果 → 確認寫入(逐筆 tasks.create,處理母子關聯) */
+  function commit(rows) {
+    const nameToId = {};
+    const created = [];
+    for (const r of rows) {
+      if (!r.ok) continue;
+      const f = r.task;
+      let 母任務id = null;
+      if (f.母任務名) 母任務id = nameToId[f.母任務名] || (findExistingByName(f.母任務名) || {}).id || null;
+      const t = QF.systems.tasks.create({
+        名稱: f.名稱, 描述: '', 類型: f.類型, 難度: f.難度,
+        截止日: f.截止日 || null, 標籤: f.標籤 || [], 母任務id,
+        intervalDays: f.intervalDays || null, weekdays: f.weekdays || [],
+      });
+      nameToId[f.名稱] = t.id;
+      created.push(t);
+    }
+    return created;
+  }
+
+  return { detect, parseCSV, parseText, preview, commit };
 })();

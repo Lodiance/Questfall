@@ -1,35 +1,80 @@
 /**
  * ui/router — 單頁導覽(§14)+ app 啟動
- * 各頁面模組介面:{ render(container, params), title, navIcon?, hidden? }
+ * 各頁面模組介面:{ render(container, params), _off?() }
+ * ready:false 的頁面於後續階段開放(P1 僅 home/tasks/import/settings)。
  */
 QF.ui.router = (() => {
-  /** 頁面註冊表(§14 頁面結構) */
   const routes = {
-    home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: true },
-    tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: true },
-    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   nav: false },
-    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: false },
-    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   nav: true },
-    continent: { page: () => QF.ui.pages.continent, title: '大陸',       nav: false },
-    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     nav: false },
-    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    nav: false },
-    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: true },
-    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: true },
-    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: true },
-    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: false },
-    settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: false },
+    home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: '主頁', icon: '🏠', ready: true },
+    tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: '任務', icon: '📋', ready: true },
+    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: '匯入', icon: '📥', ready: true },
+    settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
+    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
+    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   ready: false },
+    continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: false },
+    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
+    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: false },
+    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       ready: false },
+    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  ready: false },
+    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  ready: false },
+    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
-  /** 導頁:goto('continent', {id:'c1'}) */
-  function goto(route, params) { /* TODO(P1) */ throw new Error('not implemented'); }
+  let current = null;
+  let currentPageObj = null;
+
+  /** 導頁:goto('tasks', {edit:id}) */
+  function goto(route, params) {
+    const r = routes[route];
+    if (!r || !r.ready) { QF.ui.components.toast('此功能將於後續階段開放'); return; }
+    const container = document.getElementById('page-container');
+    if (currentPageObj && typeof currentPageObj._off === 'function') {
+      try { currentPageObj._off(); } catch (e) { /* ignore */ }
+      currentPageObj._off = null;
+    }
+    const page = r.page();
+    current = route;
+    currentPageObj = page;
+    container.innerHTML = '';
+    try {
+      page.render(container, params || {});
+    } catch (e) {
+      console.error(e);
+      container.appendChild(QF.ui.components.h('div', { class: 'page-pad', text: '頁面載入錯誤:' + e.message }));
+    }
+    updateNavActive();
+    window.scrollTo(0, 0);
+  }
+
+  function updateNavActive() {
+    document.querySelectorAll('#main-nav .nav-item').forEach((el) => {
+      el.classList.toggle('active', el.dataset.route === current);
+    });
+  }
 
   /** 產生底部/側邊導覽列 */
-  function renderNav() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function renderNav() {
+    const nav = document.getElementById('main-nav');
+    nav.innerHTML = '';
+    Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
+      nav.appendChild(QF.ui.components.h('button', {
+        class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),
+      }, [
+        QF.ui.components.h('span', { class: 'nav-icon', text: r.icon }),
+        QF.ui.components.h('span', { class: 'nav-label', text: r.nav }),
+      ]));
+    });
+    updateNavActive();
+  }
 
-  /** app 啟動:載存檔(無則新手建角)→ dailyCheck → renderNav → goto('home') */
+  /** app 啟動:載存檔(無則建角)→ dailyCheck → renderNav → home */
   function boot() {
-    // TODO(P1)
-    console.log('Questfall 骨架已載入 — boot() 尚未實作');
+    const S = QF.core.state;
+    let save = S.load();
+    if (!save) save = S.newSave('冒險者');
+    QF.systems.tasks.dailyCheck();
+    renderNav();
+    goto('home');
   }
 
   return { routes, goto, renderNav, boot };

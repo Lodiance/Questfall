@@ -3,41 +3,261 @@
  * 職責:CRUD、完成結算(獎勵發放)、每日重置、Streak、逾期標示。
  */
 QF.systems.tasks = (() => {
-  /** 建立任務(§4.3 欄位;里程碑母任務以 母任務id 關聯) */
-  function create(fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const state = () => QF.core.state;
+  const utils = () => QF.core.utils;
+  const events = () => QF.core.events;
+  const char = () => QF.core.state.char();
 
-  /** 編輯;改難度時獎勵強制連動難度表,不可單獨調獎勵(§4.6、§12.3) */
-  function update(id, fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  const DIFFS = ['小', '中', '大', '史詩'];
 
-  function archive(id) { /* TODO(P1) */ throw new Error('not implemented'); }
-  function remove(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function find(id) { return char().tasks.find((t) => t.id === id); }
+  function isRecurring(t) { return t.類型 === '每日' || t.類型 === '週期'; }
+  function isDoneToday(t) { return !!t.lastCompletedDate && t.lastCompletedDate === utils().todayStr(); }
+
+  /** 逾期:有截止日、待辦、且截止日早於今日(§4.5,僅標示無懲罰) */
+  function isOverdue(t) {
+    if (t.狀態 !== '待辦' || !t.截止日) return false;
+    if (isRecurring(t)) return false;
+    return t.截止日 < utils().todayStr();
+  }
+
+  /** 週期任務是否到期(上次完成 + N 天;首次自建立日起算)§4.2 */
+  function isDue(t) {
+    if (t.類型 !== '週期') return true;
+    const n = t.intervalDays || 1;
+    if (!t.lastCompletedDate) return true;
+    return utils().daysBetween(t.lastCompletedDate, utils().todayStr()) >= n;
+  }
+
+  /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天)§4.4 */
+  function requiredDailies(dateStr) {
+    const wd = utils().weekdayOf(dateStr);
+    return char().tasks.filter((t) =>
+      t.類型 === '每日' && t.狀態 !== '封存' &&
+      ((t.weekdays || []).length === 0 || t.weekdays.includes(wd)));
+  }
+  function dayHasRequirement(dateStr) { return requiredDailies(dateStr).length > 0; }
+
+  /** 建立任務(§4.3 欄位) */
+  function create(fields) {
+    const t = {
+      id: utils().uuid(),
+      名稱: String(fields.名稱 || '').trim(),
+      描述: fields.描述 || '',
+      類型: TYPES.includes(fields.類型) ? fields.類型 : '一次性',
+      難度: DIFFS.includes(fields.難度) ? fields.難度 : '小',
+      截止日: fields.截止日 || null,
+      標籤: Array.isArray(fields.標籤) ? fields.標籤 : [],
+      母任務id: fields.母任務id || null,
+      intervalDays: fields.intervalDays || null,
+      weekdays: Array.isArray(fields.weekdays) ? fields.weekdays : [],
+      lastCompletedDate: null,
+      建立時間: new Date().toISOString(),
+      完成時間: null,
+      狀態: '待辦',
+    };
+    char().tasks.push(t);
+    state().persist();
+    events().emit('task:changed');
+    return t;
+  }
+
+  /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
+  function update(id, fields) {
+    const t = find(id);
+    if (!t) return;
+    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays'];
+    for (const k of allow) if (k in fields) t[k] = fields[k];
+    if (!TYPES.includes(t.類型)) t.類型 = '一次性';
+    if (!DIFFS.includes(t.難度)) t.難度 = '小';
+    state().persist();
+    events().emit('task:changed');
+    return t;
+  }
+
+  function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
+  function remove(id) {
+    const c = char();
+    const i = c.tasks.findIndex((t) => t.id === id);
+    if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
+  }
+
+  /** 依難度表計算獎勵(套 Streak 於 EXP/金幣;ratio 供里程碑母任務 ×0.5)§4.1、§4.4 */
+  function computeRewards(難度, ratio) {
+    const c = char();
+    const base = C().taskRewards[難度];
+    const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
+    return {
+      exp: Math.floor(base.exp * sm * ratio),
+      gold: Math.floor(base.gold * sm * ratio),
+      ap: Math.floor(base.ap * ratio),
+      explore: Math.floor(base.explore * ratio),
+      stoneRate: base.stoneRate,
+      stoneCount: Math.floor(base.stoneCount * ratio),
+      rareStoneRate: base.rareStoneRate * ratio,
+    };
+  }
+
+  /** 發放獎勵到角色(AP 無上限,§6.1);回傳實際獲得(含擲骰結果)供 UI */
+  function applyRewards(rew) {
+    const c = char();
+    QF.systems.progression.gainExp(rew.exp);
+    c.ap += rew.ap;                 // §6.1 儲存無上限
+    c.gold += rew.gold;
+    c.explorePoints += rew.explore; // P1 僅累積數值;轉券於 P2(§4.1)
+    let stonesGained = 0;
+    if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
+    let rareGained = 0;
+    if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
+    return Object.assign({}, rew, { stonesGained, rareGained });
+  }
+
+  function bumpDailyCount(c, today) {
+    if (c.lastDailyLocalDate !== today) { c.todayCompletedCount = 0; c.lastDailyLocalDate = today; }
+    c.todayCompletedCount++;
+    if (c.todayCompletedCount > c.stats.maxDayTasks) c.stats.maxDayTasks = c.todayCompletedCount;
+  }
 
   /**
-   * 完成任務 — 核心結算流程:
-   * 1. 依 CONFIG.taskRewards[難度] 計算基礎獎勵
-   * 2. 套 Streak 加成(EXP/金幣 ×(1+min(streak,30)×0.01))§4.4
-   * 3. 套職業被動、寵物被動(exp_all / daily_gold / small_exp_mult / stone_rate_add…)
-   * 4. 發放:EXP(progression.gainExp)、AP(上限80丟棄+接近上限提示)、金幣、
-   *    探險值(僅駐紮大陸;滿100轉券)、強化石擲骰
-   * 5. 里程碑:子任務全完成 → 母任務結算 ×0.5 向下取整(§4.2)
-   * 6. 職業任務計數 classTaskCounter++(§7.5)、stats 更新、教官試煉進度檢查
-   * 7. emit task:completed → persist
+   * 完成任務 — 核心結算(§4)。
+   * 里程碑母任務不可直接完成(由子步驟全完成自動結算)。
    */
-  function complete(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function complete(id) {
+    const c = char();
+    const t = find(id);
+    if (!t || t.狀態 === '封存' || t.類型 === '里程碑') return null;
+    const today = utils().todayStr();
+    if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
+
+    const rewards = applyRewards(computeRewards(t.難度, 1));
+
+    if (isRecurring(t)) {
+      t.lastCompletedDate = today;
+      t.完成時間 = new Date().toISOString();
+    } else {
+      t.狀態 = '完成';
+      t.完成時間 = new Date().toISOString();
+    }
+
+    c.stats.tasksCompleted++;
+    c.classTaskCounter++;           // §7.5(P2 職業技能線用;P1 先累計)
+    bumpDailyCount(c, today);
+
+    if (t.母任務id) settleMilestoneIfDone(t.母任務id);
+    recomputeStreakOnComplete();
+
+    state().persist();
+    events().emit('task:completed', { task: t, rewards });
+    return rewards;
+  }
+
+  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.5 向下取整)§4.2 */
+  function settleMilestoneIfDone(parentId) {
+    const c = char();
+    const parent = c.tasks.find((x) => x.id === parentId);
+    if (!parent || parent.狀態 === '完成') return;
+    const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
+    if (children.length === 0) return;
+    const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
+    if (!allDone) return;
+    parent.狀態 = '完成';
+    parent.完成時間 = new Date().toISOString();
+    const rew = applyRewards(computeRewards(parent.難度, C().milestoneParentRewardRatio));
+    c.stats.tasksCompleted++;
+    events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
+  }
+
+  /** 完成每日任務後,若今日應完成者全數達成 → 更新 Streak(§4.4) */
+  function recomputeStreakOnComplete() {
+    const c = char();
+    const today = utils().todayStr();
+    const req = requiredDailies(today);
+    if (req.length === 0) return;                 // 當日無應完成 → 凍結
+    if (!req.every((t) => t.lastCompletedDate === today)) return;
+    if (c.lastStreakDate === today) return;       // 今日已計
+    if (!c.lastStreakDate) {
+      c.streak = 1;
+    } else {
+      let broken = false;
+      let d = utils().addDays(c.lastStreakDate, 1);
+      while (utils().daysBetween(d, today) > 0) {  // d 嚴格小於 today
+        if (dayHasRequirement(d)) { broken = true; break; }
+        d = utils().addDays(d, 1);
+      }
+      c.streak = broken ? 1 : c.streak + 1;
+    }
+    c.lastStreakDate = today;
+    events().emit('streak:changed', { streak: c.streak });
+  }
 
   /**
-   * 每日檢查(app 啟動與跨日時呼叫):
-   * - 每日任務 00:00 重置(可設每週指定日)、週期任務每 N 天重生(§4.2)
-   * - Streak 判定:昨日應完成的每日任務全完成 → +1,否則歸零(只失加成)§4.4
-   * - 更新 lastDailyCheck
+   * 每日檢查(app 啟動與跨日時呼叫)§4.4:
+   * - Streak 斷線判定:lastStreakDate 與今日之間若有「應完成卻整天錯過」→ 歸零;
+   *   當日無應完成則凍結;切換時區當次採寬鬆(不斷)。
+   * - 跨日重置今日完成計數。
    */
-  function dailyCheck() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function dailyCheck() {
+    const c = char();
+    const today = utils().todayStr();
+    const off = utils().tzOffset();
+    const tzChanged = c.lastDailyTzOffset != null && c.lastDailyTzOffset !== off;
 
-  /** 查詢:篩選 類型/標籤/狀態;逾期僅標紅無懲罰(§4.5) */
-  function query(filter) { /* TODO(P1) */ throw new Error('not implemented'); }
+    if (c.lastStreakDate && c.lastStreakDate !== today && !tzChanged) {
+      let broken = false;
+      let d = utils().addDays(c.lastStreakDate, 1);
+      while (utils().daysBetween(d, today) > 0) {
+        if (dayHasRequirement(d)) { broken = true; break; }
+        d = utils().addDays(d, 1);
+      }
+      if (broken && c.streak !== 0) { c.streak = 0; events().emit('streak:changed', { streak: 0 }); }
+    }
 
-  /** 今日應完成的每日任務清單(主頁與 Streak 判定共用) */
-  function todayDailies() { /* TODO(P1) */ throw new Error('not implemented'); }
+    if (c.lastDailyLocalDate !== today) c.todayCompletedCount = 0;
+    c.lastDailyLocalDate = today;
+    c.lastDailyCheck = new Date().toISOString();
+    c.lastDailyTzOffset = off;
+    state().persist();
+  }
 
-  return { create, update, archive, remove, complete, dailyCheck, query, todayDailies };
+  /** 查詢:篩選 類型/標籤/狀態(§4) */
+  function query(filter = {}) {
+    return char().tasks.filter((t) => {
+      if (filter.狀態 && filter.狀態 !== '全部' && t.狀態 !== filter.狀態) return false;
+      if (filter.類型 && filter.類型 !== '全部' && t.類型 !== filter.類型) return false;
+      if (filter.標籤 && filter.標籤 !== '全部' && !(t.標籤 || []).includes(filter.標籤)) return false;
+      return true;
+    });
+  }
+
+  /** 今日應完成的每日任務清單(Streak 判定共用) */
+  function todayDailies() { return requiredDailies(utils().todayStr()); }
+
+  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者 */
+  function todayList() {
+    const today = utils().todayStr();
+    const wd = utils().weekdayOf(today);
+    return char().tasks.filter((t) => {
+      if (t.狀態 === '封存') return false;
+      if (t.類型 === '里程碑') return false;
+      if (t.類型 === '每日') return (t.weekdays || []).length === 0 || t.weekdays.includes(wd);
+      if (t.類型 === '週期') return isDue(t) || t.lastCompletedDate === today;
+      if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
+      return !!t.截止日 && t.截止日 <= today;
+    });
+  }
+
+  /** 所有使用中的標籤(篩選器用) */
+  function allTags() {
+    const s = new Set();
+    char().tasks.forEach((t) => (t.標籤 || []).forEach((x) => s.add(x)));
+    return [...s];
+  }
+
+  return {
+    create, update, archive, remove, complete, dailyCheck, query, todayDailies,
+    todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
+    TYPES, DIFFS,
+  };
 })();

@@ -4,33 +4,145 @@
  */
 QF.core.state = (() => {
   const C = () => QF.data.CONFIG;
+  const utils = () => QF.core.utils;
+  const events = () => QF.core.events;
   let save = null; // 記憶體中的存檔物件(§13.2 頂層 schema)
 
-  /** 建立全新存檔(含第一個角色) */
-  function newSave(characterName) {
-    // TODO(P1): 依 §13.2 頂層 + §13.3 角色物件初始化
-    throw new Error('not implemented');
+  /** 建立新角色物件(§13.3;練分身共用圖鑑)。全欄位初始化,方便未來階段與 migrate 容錯 */
+  function newCharacter(name) {
+    const commonSkills = (QF.data.SKILLS && QF.data.SKILLS.common)
+      ? QF.data.SKILLS.common.map((s) => s.id) : [];
+    return {
+      名稱: name || '冒險者',
+      level: 1, exp: 0,
+      class: null, classChangeCount: 0,
+      upgradeClass: null, upgradeUnlocked: [],
+      hiddenClassesUnlocked: [],
+      skillsOwned: { common: commonSkills, class: [], instructor: [] },
+      skillLoadout: [],
+      classTaskCounter: 0,
+      ap: 0,
+      gold: 0, stones: 0, rareStones: 0,
+      explorePoints: 0, tickets: {},
+      pity: {},
+      currentContinent: 'c1',
+      continents: {},
+      tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
+      inventory: { weapons: [], pets: [], misc: [], blueprints: [], materials: {} },
+      equippedWeapon: null, activePet: null,
+      tasks: [],
+      streak: 0, lastStreakDate: null,
+      lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
+      todayCompletedCount: 0,
+      stats: { tasksCompleted: 0, bossesKilled: 0, maxDayTasks: 0 },
+    };
   }
 
-  /** 建立新角色物件(練分身;圖鑑 codex 共用)§8.2 */
-  function newCharacter(name) { /* TODO(P1),P4 開放多槽 UI */ throw new Error('not implemented'); }
+  /** 建立全新存檔(含第一個角色)§13.2 */
+  function newSave(characterName) {
+    const now = new Date().toISOString();
+    save = {
+      version: C().version,
+      playerId: utils().uuid(),
+      createdAt: now,
+      updatedAt: now,
+      activeCharacter: 0,
+      characters: [newCharacter(characterName)],
+      codex: { weapons: [], pets: [], titles: [], badges: [] },
+      settings: { displayTitle: 'guild', theme: 'dark' },
+    };
+    persist();
+    return save;
+  }
+
+  /** 以預設值補齊缺欄位(深層);actual 既有值優先,額外欄位保留 */
+  function fillDefaults(defaults, actual) {
+    if (actual == null || typeof actual !== 'object') return defaults;
+    for (const k of Object.keys(defaults)) {
+      if (actual[k] === undefined) actual[k] = defaults[k];
+      else if (defaults[k] && typeof defaults[k] === 'object' && !Array.isArray(defaults[k])) {
+        actual[k] = fillDefaults(defaults[k], actual[k]);
+      }
+    }
+    return actual;
+  }
+
+  /** 版本遷移:缺欄位補預設、version 升級(§13.3、§17 容錯) */
+  function migrate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const chars = Array.isArray(raw.characters) && raw.characters.length
+      ? raw.characters.map((c) => fillDefaults(newCharacter(c && c.名稱), c || {}))
+      : [newCharacter('冒險者')];
+    return {
+      version: C().version,
+      playerId: raw.playerId || utils().uuid(),
+      createdAt: raw.createdAt || new Date().toISOString(),
+      updatedAt: raw.updatedAt || new Date().toISOString(),
+      activeCharacter: (typeof raw.activeCharacter === 'number' && raw.activeCharacter < chars.length)
+        ? raw.activeCharacter : 0,
+      characters: chars,
+      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [] }, raw.codex),
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
+    };
+  }
 
   /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
-  function load() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function load() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(C().saveKey)); } catch (e) { raw = null; }
+    if (!raw) {
+      try { raw = JSON.parse(localStorage.getItem(C().saveBackupKey)); } catch (e) { raw = null; }
+    }
+    save = raw ? migrate(raw) : null;
+    return save;
+  }
 
   /** 寫入:先把現行主檔複製到 backup 鍵,再寫主檔(§13.1);emit save:written */
-  function persist() { /* TODO(P1) */ throw new Error('not implemented'); }
-
-  /** 版本遷移:缺欄位補預設值,version 升級(§13.3、§17 容錯) */
-  function migrate(rawSave) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function persist() {
+    if (!save) return;
+    save.updatedAt = new Date().toISOString();
+    try {
+      const prev = localStorage.getItem(C().saveKey);
+      if (prev != null) localStorage.setItem(C().saveBackupKey, prev);
+      localStorage.setItem(C().saveKey, JSON.stringify(save));
+      events().emit('save:written');
+    } catch (e) {
+      console.error('存檔失敗', e);
+      if (QF.ui.components) QF.ui.components.toast('存檔失敗:' + e.message, 'error');
+    }
+  }
 
   /** 目前操作中角色物件(所有 systems 透過此取狀態) */
   function char() { return save.characters[save.activeCharacter]; }
 
-  /** 匯出存檔 JSON 檔下載 / 匯入(驗證 version 與必要欄位) */
-  function exportSave() { /* TODO(P1) */ throw new Error('not implemented'); }
-  function importSave(jsonText) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 匯出存檔 JSON 檔下載 */
+  function exportSave() {
+    const data = JSON.stringify(save, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `questfall_save_${utils().todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
 
-  return { newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
-           get save() { return save; } };
+  /** 匯入:驗證 version 與必要欄位 → migrate → 寫入 */
+  function importSave(jsonText) {
+    let raw;
+    try { raw = JSON.parse(jsonText); } catch (e) { throw new Error('JSON 格式錯誤,無法解析'); }
+    if (!raw || !Array.isArray(raw.characters) || !raw.playerId) {
+      throw new Error('存檔缺少必要欄位(playerId / characters)');
+    }
+    save = migrate(raw);
+    persist();
+    return save;
+  }
+
+  return {
+    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
+    get save() { return save; },
+  };
 })();

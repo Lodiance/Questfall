@@ -8,33 +8,181 @@
 /* Questfall 主樣式 — 深色主題預設、響應式單欄優先(§14) */
 
 :root {
-  /* TODO(P1): 完整色票 */
-  --bg: #12141a;
-  --surface: #1c1f28;
-  --text: #e8e6e0;
-  --text-dim: #9a97a0;
-  --accent: #e0a936;        /* 金幣/重點 */
-  --exp: #4caf7d;
-  --ap: #d05555;
-  /* 稀有度色(§9.2) */
-  --r-common: #cfcfcf;
-  --r-rare: #4d8fd0;
-  --r-epic: #9b59d0;
-  --r-legend: #e0b030;
-  --r-forbidden: #8b0f2f;
+  --bg: #14141b;
+  --surface: #1d1d27;
+  --surface-2: #23232f;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #ececf0;
+  --text-dim: #9ba0aa;
+  --text-mute: #6f6f7a;
+  --accent: #7f77dd;         /* 主色(紫) */
+  --accent-soft: #26314a;
+  --gold: #ef9f27;           /* 金幣/重點 */
+  --exp: #639922;
+  --ap: #d85a30;
+  --danger: #e24b4a;
+  --success: #5dcaa5;
+  /* 難度色 */
+  --d-s-bg: #35353f; --d-s-fg: #c2c2cc;
+  --d-m-bg: #185fa5; --d-m-fg: #d6e8fb;
+  --d-l-bg: #854f0b; --d-l-fg: #fac775;
+  --d-e-bg: #3c3489; --d-e-fg: #cecbf6;
+  /* 稀有度色(§9.2,P2 用) */
+  --r-common: #cfcfcf; --r-rare: #4d8fd0; --r-epic: #9b59d0; --r-legend: #e0b030; --r-forbidden: #8b0f2f;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+p { margin: 0 0 8px; }
 
-#page-container { padding-bottom: 64px; /* 底部導覽空間 */ }
+#page-container { max-width: 680px; margin: 0 auto; padding: 8px 12px 78px; }
+.page-pad { padding: 20px; color: var(--text-dim); }
+.muted { color: var(--text-dim); }
+.small { font-size: 12px; }
 
-/* TODO(P1): 導覽列、角色卡、任務清單、按鈕、表單 */
-/* TODO(P2): 戰鬥畫面、技能格、Boss HP 條、抽卡動畫 */
-/* TODO(P1): 慶祝動效 keyframes(完成任務/升級/出貨,CSS 即可) */
+/* ---------- 導覽列 ---------- */
+#main-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; justify-content: space-around; align-items: stretch;
+  background: #17171f; border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  max-width: 680px; margin: 0 auto;
+}
+.nav-item { flex: 1; background: none; border: 0; color: var(--text-mute); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; cursor: pointer; font: inherit; }
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-label { font-size: 10px; }
+.nav-item.active { color: var(--accent); }
 
+/* ---------- 按鈕 ---------- */
+.btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; transition: filter .12s, transform .05s; }
+.btn:hover { filter: brightness(1.15); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.btn.ghost { background: transparent; }
+.btn.danger { background: transparent; border-color: var(--danger); color: #f0a0a0; }
+
+/* ---------- 角色卡 ---------- */
+.char-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin: 6px 0 12px; }
+.char-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.avatar { width: 48px; height: 48px; border-radius: 12px; background: #2a2540; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.char-id { flex: 1; min-width: 0; }
+.char-name { font-size: 15px; font-weight: 600; }
+.char-title { font-size: 12px; color: var(--gold); margin-top: 2px; }
+.char-res { text-align: right; font-size: 13px; }
+.char-res .res { margin: 1px 0; }
+.char-res .dim { color: var(--text-dim); }
+
+.bar-row { margin-top: 10px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+.bar-label .ap-val { color: #f0997b; }
+.bar { height: 8px; background: #0f0f15; border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; background: var(--accent); transition: width .35s ease; }
+.bar.exp .bar-fill { background: var(--exp); }
+.bar.ap .bar-fill { background: var(--ap); }
+
+/* ---------- Streak ---------- */
+.streak-banner { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }
+.streak-icon { font-size: 18px; }
+.streak-title { font-size: 13px; font-weight: 500; }
+.streak-sub { font-size: 11px; color: var(--text-dim); }
+
+/* ---------- 區段標頭 ---------- */
+.section-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 8px; font-size: 13px; font-weight: 500; color: #cfcfd8; }
+
+/* ---------- 任務卡 ---------- */
+.task-list { display: flex; flex-direction: column; gap: 8px; }
+.task-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.task-card.is-done { opacity: 0.62; }
+.task-card.is-overdue { border-color: rgba(216, 90, 48, 0.4); }
+.task-card.subtask { margin-left: 18px; border-left: 2px solid var(--accent-soft); }
+.diff { flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.diff.d-s { background: var(--d-s-bg); color: var(--d-s-fg); }
+.diff.d-m { background: var(--d-m-bg); color: var(--d-m-fg); }
+.diff.d-l { background: var(--d-l-bg); color: var(--d-l-fg); }
+.diff.d-e { background: var(--d-e-bg); color: var(--d-e-fg); }
+.task-body { flex: 1; min-width: 0; }
+.task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-name.done { text-decoration: line-through; color: var(--text-dim); }
+.task-meta { font-size: 11px; color: var(--text-mute); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-meta.overdue { color: var(--ap); }
+.task-check { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); border: 0; color: var(--accent); font-size: 16px; cursor: pointer; }
+.task-check:hover { background: #30406a; }
+.task-done-mark { flex-shrink: 0; width: 30px; text-align: center; color: var(--success); font-size: 16px; }
+.task-actions { display: flex; gap: 2px; margin-left: 4px; }
+.mini { background: none; border: 0; color: var(--text-mute); font-size: 15px; cursor: pointer; padding: 4px; border-radius: 6px; }
+.mini:hover { background: var(--surface-2); color: var(--text); }
+
+.empty { text-align: center; color: var(--text-dim); padding: 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* ---------- 工具列 / 篩選 ---------- */
+.toolbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 12px; }
+.toolbar-title { font-size: 17px; font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.chips { display: flex; gap: 6px; }
+.chip { background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: transparent; color: #fff; }
+.sel, .in { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; }
+.sel { cursor: pointer; }
+
+/* ---------- 表單 ---------- */
+.form h3 { margin-bottom: 14px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; }
+.field .in, .field .sel { width: 100%; }
+.field-row { display: flex; gap: 10px; }
+.field-row .field { flex: 1; }
+.wd-row { display: flex; gap: 5px; }
+.wd { flex: 1; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); border-radius: 7px; padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.wd.on { background: var(--accent); border-color: transparent; color: #fff; }
+.reward-note { font-size: 11px; color: var(--text-mute); background: #16161d; border-radius: 8px; padding: 8px 10px; margin: 4px 0 12px; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.form-actions.left { justify-content: flex-start; flex-wrap: wrap; }
+
+/* ---------- 彈窗 ---------- */
+#modal-layer { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#modal-layer[hidden] { display: none; }
+.modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
+.modal.modal-wide { max-width: 460px; max-height: 88vh; overflow-y: auto; }
+.modal-msg { font-size: 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* ---------- Toast / 慶祝 ---------- */
+#toast-layer { position: fixed; left: 0; right: 0; bottom: 90px; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { background: #2a2a36; color: var(--text); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 16px; font-size: 13px; opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.celebrate { font-size: 20px; font-weight: 700; color: var(--exp); animation: floatUp 1.4s ease-out forwards; }
+.celebrate.level { color: var(--gold); font-size: 24px; }
+.celebrate.task { color: var(--success); }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(20px) scale(0.9); } 20% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(1.05); } }
+
+/* ---------- 匯入 ---------- */
+.help { margin-bottom: 12px; }
+.help summary { cursor: pointer; color: var(--text-dim); font-size: 13px; }
+.help-pre { background: #16161d; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; overflow-x: auto; color: var(--text-dim); white-space: pre; }
+.import-ta { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 10px; padding: 10px; font: inherit; font-size: 13px; resize: vertical; }
+.preview { margin-top: 12px; }
+.preview-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.prow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; margin-bottom: 5px; font-size: 12px; }
+.prow.ok { background: var(--surface); border-left: 3px solid var(--success); }
+.prow.err { background: rgba(226, 75, 74, 0.08); border-left: 3px solid var(--danger); }
+.prow-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow-meta { color: var(--text-dim); flex-shrink: 0; }
+.prow.err .prow-meta { color: #f0a0a0; }
+
+/* ---------- 設定 ---------- */
+.card.sect { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.kv { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--text-dim); }
+.kv span:last-child { color: var(--text); }
+.danger-zone { border-color: rgba(226, 75, 74, 0.3); }
+.ver { text-align: center; color: var(--text-mute); font-size: 11px; padding: 12px 0; }
+
+/* ---------- 桌面(P1 暫用置中 + 底部導覽;PC 專屬佈局 §14.1 待 P2 後另做) ---------- */
 @media (min-width: 900px) {
-  /* 桌面:側邊導覽佈局 */
+  #page-container { padding-top: 16px; }
 }
 
 </style>
@@ -331,29 +479,59 @@ QF.data.INSTRUCTORS = [
 QF.core.utils = (() => {
   /** uuid v4(playerId、任務 id、武器 instance id 用) */
   function uuid() {
-    return crypto.randomUUID ? crypto.randomUUID()
+    return (crypto && crypto.randomUUID) ? crypto.randomUUID()
       : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
           const r = (Math.random() * 16) | 0;
           return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
         });
   }
 
-  /** 本機時區日期字串 YYYY-MM-DD(§17:時區使用本機時間) */
+  /** 本機時區日期字串 YYYY-MM-DD(§4.4、§17:時區使用本機時間) */
   function todayStr(d = new Date()) {
-    // TODO(P1)
-    throw new Error('not implemented');
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
-  /** 兩日期字串相差天數 */
-  function daysBetween(a, b) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 解析 YYYY-MM-DD 為本機午夜 Date */
+  function parseDate(s) {
+    const [y, m, d] = String(s).split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+
+  /** 兩日期字串相差天數(b - a,以本機日界計) */
+  function daysBetween(a, b) {
+    if (!a || !b) return NaN;
+    return Math.round((parseDate(b) - parseDate(a)) / 86400000);
+  }
+
+  /** 日期字串加 n 天 → 日期字串 */
+  function addDays(s, n) {
+    const d = parseDate(s);
+    d.setDate(d.getDate() + n);
+    return todayStr(d);
+  }
+
+  /** 該日期是星期幾(0=日 … 6=六) */
+  function weekdayOf(s) { return parseDate(s).getDay(); }
+
+  /** 目前時區偏移(分鐘;§4.4 切換時區判定用) */
+  function tzOffset() { return new Date().getTimezoneOffset(); }
 
   /** 機率擲骰:roll(0.4) → 40% true */
   function roll(p) { return Math.random() < p; }
 
   /** 數字千分位格式化 */
-  function fmt(n) { return n.toLocaleString('zh-Hant'); }
+  function fmt(n) { return Number(n || 0).toLocaleString('zh-Hant'); }
 
-  return { uuid, todayStr, daysBetween, roll, fmt };
+  /** HTML 逸出(渲染使用者輸入時防破版) */
+  function esc(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, fmt, esc };
 })();
 
 /* ===== core/events.js ===== */
@@ -382,35 +560,147 @@ QF.core.events = (() => {
  */
 QF.core.state = (() => {
   const C = () => QF.data.CONFIG;
+  const utils = () => QF.core.utils;
+  const events = () => QF.core.events;
   let save = null; // 記憶體中的存檔物件(§13.2 頂層 schema)
 
-  /** 建立全新存檔(含第一個角色) */
-  function newSave(characterName) {
-    // TODO(P1): 依 §13.2 頂層 + §13.3 角色物件初始化
-    throw new Error('not implemented');
+  /** 建立新角色物件(§13.3;練分身共用圖鑑)。全欄位初始化,方便未來階段與 migrate 容錯 */
+  function newCharacter(name) {
+    const commonSkills = (QF.data.SKILLS && QF.data.SKILLS.common)
+      ? QF.data.SKILLS.common.map((s) => s.id) : [];
+    return {
+      名稱: name || '冒險者',
+      level: 1, exp: 0,
+      class: null, classChangeCount: 0,
+      upgradeClass: null, upgradeUnlocked: [],
+      hiddenClassesUnlocked: [],
+      skillsOwned: { common: commonSkills, class: [], instructor: [] },
+      skillLoadout: [],
+      classTaskCounter: 0,
+      ap: 0,
+      gold: 0, stones: 0, rareStones: 0,
+      explorePoints: 0, tickets: {},
+      pity: {},
+      currentContinent: 'c1',
+      continents: {},
+      tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
+      inventory: { weapons: [], pets: [], misc: [], blueprints: [], materials: {} },
+      equippedWeapon: null, activePet: null,
+      tasks: [],
+      streak: 0, lastStreakDate: null,
+      lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
+      todayCompletedCount: 0,
+      stats: { tasksCompleted: 0, bossesKilled: 0, maxDayTasks: 0 },
+    };
   }
 
-  /** 建立新角色物件(練分身;圖鑑 codex 共用)§8.2 */
-  function newCharacter(name) { /* TODO(P1),P4 開放多槽 UI */ throw new Error('not implemented'); }
+  /** 建立全新存檔(含第一個角色)§13.2 */
+  function newSave(characterName) {
+    const now = new Date().toISOString();
+    save = {
+      version: C().version,
+      playerId: utils().uuid(),
+      createdAt: now,
+      updatedAt: now,
+      activeCharacter: 0,
+      characters: [newCharacter(characterName)],
+      codex: { weapons: [], pets: [], titles: [], badges: [] },
+      settings: { displayTitle: 'guild', theme: 'dark' },
+    };
+    persist();
+    return save;
+  }
+
+  /** 以預設值補齊缺欄位(深層);actual 既有值優先,額外欄位保留 */
+  function fillDefaults(defaults, actual) {
+    if (actual == null || typeof actual !== 'object') return defaults;
+    for (const k of Object.keys(defaults)) {
+      if (actual[k] === undefined) actual[k] = defaults[k];
+      else if (defaults[k] && typeof defaults[k] === 'object' && !Array.isArray(defaults[k])) {
+        actual[k] = fillDefaults(defaults[k], actual[k]);
+      }
+    }
+    return actual;
+  }
+
+  /** 版本遷移:缺欄位補預設、version 升級(§13.3、§17 容錯) */
+  function migrate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const chars = Array.isArray(raw.characters) && raw.characters.length
+      ? raw.characters.map((c) => fillDefaults(newCharacter(c && c.名稱), c || {}))
+      : [newCharacter('冒險者')];
+    return {
+      version: C().version,
+      playerId: raw.playerId || utils().uuid(),
+      createdAt: raw.createdAt || new Date().toISOString(),
+      updatedAt: raw.updatedAt || new Date().toISOString(),
+      activeCharacter: (typeof raw.activeCharacter === 'number' && raw.activeCharacter < chars.length)
+        ? raw.activeCharacter : 0,
+      characters: chars,
+      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [] }, raw.codex),
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
+    };
+  }
 
   /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
-  function load() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function load() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(C().saveKey)); } catch (e) { raw = null; }
+    if (!raw) {
+      try { raw = JSON.parse(localStorage.getItem(C().saveBackupKey)); } catch (e) { raw = null; }
+    }
+    save = raw ? migrate(raw) : null;
+    return save;
+  }
 
   /** 寫入:先把現行主檔複製到 backup 鍵,再寫主檔(§13.1);emit save:written */
-  function persist() { /* TODO(P1) */ throw new Error('not implemented'); }
-
-  /** 版本遷移:缺欄位補預設值,version 升級(§13.3、§17 容錯) */
-  function migrate(rawSave) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function persist() {
+    if (!save) return;
+    save.updatedAt = new Date().toISOString();
+    try {
+      const prev = localStorage.getItem(C().saveKey);
+      if (prev != null) localStorage.setItem(C().saveBackupKey, prev);
+      localStorage.setItem(C().saveKey, JSON.stringify(save));
+      events().emit('save:written');
+    } catch (e) {
+      console.error('存檔失敗', e);
+      if (QF.ui.components) QF.ui.components.toast('存檔失敗:' + e.message, 'error');
+    }
+  }
 
   /** 目前操作中角色物件(所有 systems 透過此取狀態) */
   function char() { return save.characters[save.activeCharacter]; }
 
-  /** 匯出存檔 JSON 檔下載 / 匯入(驗證 version 與必要欄位) */
-  function exportSave() { /* TODO(P1) */ throw new Error('not implemented'); }
-  function importSave(jsonText) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 匯出存檔 JSON 檔下載 */
+  function exportSave() {
+    const data = JSON.stringify(save, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `questfall_save_${utils().todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
 
-  return { newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
-           get save() { return save; } };
+  /** 匯入:驗證 version 與必要欄位 → migrate → 寫入 */
+  function importSave(jsonText) {
+    let raw;
+    try { raw = JSON.parse(jsonText); } catch (e) { throw new Error('JSON 格式錯誤,無法解析'); }
+    if (!raw || !Array.isArray(raw.characters) || !raw.playerId) {
+      throw new Error('存檔缺少必要欄位(playerId / characters)');
+    }
+    save = migrate(raw);
+    persist();
+    return save;
+  }
+
+  return {
+    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
+    get save() { return save; },
+  };
 })();
 
 /* ===== systems/tasks.js ===== */
@@ -419,43 +709,263 @@ QF.core.state = (() => {
  * 職責:CRUD、完成結算(獎勵發放)、每日重置、Streak、逾期標示。
  */
 QF.systems.tasks = (() => {
-  /** 建立任務(§4.3 欄位;里程碑母任務以 母任務id 關聯) */
-  function create(fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const state = () => QF.core.state;
+  const utils = () => QF.core.utils;
+  const events = () => QF.core.events;
+  const char = () => QF.core.state.char();
 
-  /** 編輯;改難度時獎勵強制連動難度表,不可單獨調獎勵(§4.6、§12.3) */
-  function update(id, fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  const DIFFS = ['小', '中', '大', '史詩'];
 
-  function archive(id) { /* TODO(P1) */ throw new Error('not implemented'); }
-  function remove(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function find(id) { return char().tasks.find((t) => t.id === id); }
+  function isRecurring(t) { return t.類型 === '每日' || t.類型 === '週期'; }
+  function isDoneToday(t) { return !!t.lastCompletedDate && t.lastCompletedDate === utils().todayStr(); }
+
+  /** 逾期:有截止日、待辦、且截止日早於今日(§4.5,僅標示無懲罰) */
+  function isOverdue(t) {
+    if (t.狀態 !== '待辦' || !t.截止日) return false;
+    if (isRecurring(t)) return false;
+    return t.截止日 < utils().todayStr();
+  }
+
+  /** 週期任務是否到期(上次完成 + N 天;首次自建立日起算)§4.2 */
+  function isDue(t) {
+    if (t.類型 !== '週期') return true;
+    const n = t.intervalDays || 1;
+    if (!t.lastCompletedDate) return true;
+    return utils().daysBetween(t.lastCompletedDate, utils().todayStr()) >= n;
+  }
+
+  /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天)§4.4 */
+  function requiredDailies(dateStr) {
+    const wd = utils().weekdayOf(dateStr);
+    return char().tasks.filter((t) =>
+      t.類型 === '每日' && t.狀態 !== '封存' &&
+      ((t.weekdays || []).length === 0 || t.weekdays.includes(wd)));
+  }
+  function dayHasRequirement(dateStr) { return requiredDailies(dateStr).length > 0; }
+
+  /** 建立任務(§4.3 欄位) */
+  function create(fields) {
+    const t = {
+      id: utils().uuid(),
+      名稱: String(fields.名稱 || '').trim(),
+      描述: fields.描述 || '',
+      類型: TYPES.includes(fields.類型) ? fields.類型 : '一次性',
+      難度: DIFFS.includes(fields.難度) ? fields.難度 : '小',
+      截止日: fields.截止日 || null,
+      標籤: Array.isArray(fields.標籤) ? fields.標籤 : [],
+      母任務id: fields.母任務id || null,
+      intervalDays: fields.intervalDays || null,
+      weekdays: Array.isArray(fields.weekdays) ? fields.weekdays : [],
+      lastCompletedDate: null,
+      建立時間: new Date().toISOString(),
+      完成時間: null,
+      狀態: '待辦',
+    };
+    char().tasks.push(t);
+    state().persist();
+    events().emit('task:changed');
+    return t;
+  }
+
+  /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
+  function update(id, fields) {
+    const t = find(id);
+    if (!t) return;
+    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays'];
+    for (const k of allow) if (k in fields) t[k] = fields[k];
+    if (!TYPES.includes(t.類型)) t.類型 = '一次性';
+    if (!DIFFS.includes(t.難度)) t.難度 = '小';
+    state().persist();
+    events().emit('task:changed');
+    return t;
+  }
+
+  function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
+  function remove(id) {
+    const c = char();
+    const i = c.tasks.findIndex((t) => t.id === id);
+    if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
+  }
+
+  /** 依難度表計算獎勵(套 Streak 於 EXP/金幣;ratio 供里程碑母任務 ×0.5)§4.1、§4.4 */
+  function computeRewards(難度, ratio) {
+    const c = char();
+    const base = C().taskRewards[難度];
+    const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
+    return {
+      exp: Math.floor(base.exp * sm * ratio),
+      gold: Math.floor(base.gold * sm * ratio),
+      ap: Math.floor(base.ap * ratio),
+      explore: Math.floor(base.explore * ratio),
+      stoneRate: base.stoneRate,
+      stoneCount: Math.floor(base.stoneCount * ratio),
+      rareStoneRate: base.rareStoneRate * ratio,
+    };
+  }
+
+  /** 發放獎勵到角色(AP 無上限,§6.1);回傳實際獲得(含擲骰結果)供 UI */
+  function applyRewards(rew) {
+    const c = char();
+    QF.systems.progression.gainExp(rew.exp);
+    c.ap += rew.ap;                 // §6.1 儲存無上限
+    c.gold += rew.gold;
+    c.explorePoints += rew.explore; // P1 僅累積數值;轉券於 P2(§4.1)
+    let stonesGained = 0;
+    if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
+    let rareGained = 0;
+    if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
+    return Object.assign({}, rew, { stonesGained, rareGained });
+  }
+
+  function bumpDailyCount(c, today) {
+    if (c.lastDailyLocalDate !== today) { c.todayCompletedCount = 0; c.lastDailyLocalDate = today; }
+    c.todayCompletedCount++;
+    if (c.todayCompletedCount > c.stats.maxDayTasks) c.stats.maxDayTasks = c.todayCompletedCount;
+  }
 
   /**
-   * 完成任務 — 核心結算流程:
-   * 1. 依 CONFIG.taskRewards[難度] 計算基礎獎勵
-   * 2. 套 Streak 加成(EXP/金幣 ×(1+min(streak,30)×0.01))§4.4
-   * 3. 套職業被動、寵物被動(exp_all / daily_gold / small_exp_mult / stone_rate_add…)
-   * 4. 發放:EXP(progression.gainExp)、AP(上限80丟棄+接近上限提示)、金幣、
-   *    探險值(僅駐紮大陸;滿100轉券)、強化石擲骰
-   * 5. 里程碑:子任務全完成 → 母任務結算 ×0.5 向下取整(§4.2)
-   * 6. 職業任務計數 classTaskCounter++(§7.5)、stats 更新、教官試煉進度檢查
-   * 7. emit task:completed → persist
+   * 完成任務 — 核心結算(§4)。
+   * 里程碑母任務不可直接完成(由子步驟全完成自動結算)。
    */
-  function complete(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function complete(id) {
+    const c = char();
+    const t = find(id);
+    if (!t || t.狀態 === '封存' || t.類型 === '里程碑') return null;
+    const today = utils().todayStr();
+    if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
+
+    const rewards = applyRewards(computeRewards(t.難度, 1));
+
+    if (isRecurring(t)) {
+      t.lastCompletedDate = today;
+      t.完成時間 = new Date().toISOString();
+    } else {
+      t.狀態 = '完成';
+      t.完成時間 = new Date().toISOString();
+    }
+
+    c.stats.tasksCompleted++;
+    c.classTaskCounter++;           // §7.5(P2 職業技能線用;P1 先累計)
+    bumpDailyCount(c, today);
+
+    if (t.母任務id) settleMilestoneIfDone(t.母任務id);
+    recomputeStreakOnComplete();
+
+    state().persist();
+    events().emit('task:completed', { task: t, rewards });
+    return rewards;
+  }
+
+  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.5 向下取整)§4.2 */
+  function settleMilestoneIfDone(parentId) {
+    const c = char();
+    const parent = c.tasks.find((x) => x.id === parentId);
+    if (!parent || parent.狀態 === '完成') return;
+    const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
+    if (children.length === 0) return;
+    const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
+    if (!allDone) return;
+    parent.狀態 = '完成';
+    parent.完成時間 = new Date().toISOString();
+    const rew = applyRewards(computeRewards(parent.難度, C().milestoneParentRewardRatio));
+    c.stats.tasksCompleted++;
+    events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
+  }
+
+  /** 完成每日任務後,若今日應完成者全數達成 → 更新 Streak(§4.4) */
+  function recomputeStreakOnComplete() {
+    const c = char();
+    const today = utils().todayStr();
+    const req = requiredDailies(today);
+    if (req.length === 0) return;                 // 當日無應完成 → 凍結
+    if (!req.every((t) => t.lastCompletedDate === today)) return;
+    if (c.lastStreakDate === today) return;       // 今日已計
+    if (!c.lastStreakDate) {
+      c.streak = 1;
+    } else {
+      let broken = false;
+      let d = utils().addDays(c.lastStreakDate, 1);
+      while (utils().daysBetween(d, today) > 0) {  // d 嚴格小於 today
+        if (dayHasRequirement(d)) { broken = true; break; }
+        d = utils().addDays(d, 1);
+      }
+      c.streak = broken ? 1 : c.streak + 1;
+    }
+    c.lastStreakDate = today;
+    events().emit('streak:changed', { streak: c.streak });
+  }
 
   /**
-   * 每日檢查(app 啟動與跨日時呼叫):
-   * - 每日任務 00:00 重置(可設每週指定日)、週期任務每 N 天重生(§4.2)
-   * - Streak 判定:昨日應完成的每日任務全完成 → +1,否則歸零(只失加成)§4.4
-   * - 更新 lastDailyCheck
+   * 每日檢查(app 啟動與跨日時呼叫)§4.4:
+   * - Streak 斷線判定:lastStreakDate 與今日之間若有「應完成卻整天錯過」→ 歸零;
+   *   當日無應完成則凍結;切換時區當次採寬鬆(不斷)。
+   * - 跨日重置今日完成計數。
    */
-  function dailyCheck() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function dailyCheck() {
+    const c = char();
+    const today = utils().todayStr();
+    const off = utils().tzOffset();
+    const tzChanged = c.lastDailyTzOffset != null && c.lastDailyTzOffset !== off;
 
-  /** 查詢:篩選 類型/標籤/狀態;逾期僅標紅無懲罰(§4.5) */
-  function query(filter) { /* TODO(P1) */ throw new Error('not implemented'); }
+    if (c.lastStreakDate && c.lastStreakDate !== today && !tzChanged) {
+      let broken = false;
+      let d = utils().addDays(c.lastStreakDate, 1);
+      while (utils().daysBetween(d, today) > 0) {
+        if (dayHasRequirement(d)) { broken = true; break; }
+        d = utils().addDays(d, 1);
+      }
+      if (broken && c.streak !== 0) { c.streak = 0; events().emit('streak:changed', { streak: 0 }); }
+    }
 
-  /** 今日應完成的每日任務清單(主頁與 Streak 判定共用) */
-  function todayDailies() { /* TODO(P1) */ throw new Error('not implemented'); }
+    if (c.lastDailyLocalDate !== today) c.todayCompletedCount = 0;
+    c.lastDailyLocalDate = today;
+    c.lastDailyCheck = new Date().toISOString();
+    c.lastDailyTzOffset = off;
+    state().persist();
+  }
 
-  return { create, update, archive, remove, complete, dailyCheck, query, todayDailies };
+  /** 查詢:篩選 類型/標籤/狀態(§4) */
+  function query(filter = {}) {
+    return char().tasks.filter((t) => {
+      if (filter.狀態 && filter.狀態 !== '全部' && t.狀態 !== filter.狀態) return false;
+      if (filter.類型 && filter.類型 !== '全部' && t.類型 !== filter.類型) return false;
+      if (filter.標籤 && filter.標籤 !== '全部' && !(t.標籤 || []).includes(filter.標籤)) return false;
+      return true;
+    });
+  }
+
+  /** 今日應完成的每日任務清單(Streak 判定共用) */
+  function todayDailies() { return requiredDailies(utils().todayStr()); }
+
+  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者 */
+  function todayList() {
+    const today = utils().todayStr();
+    const wd = utils().weekdayOf(today);
+    return char().tasks.filter((t) => {
+      if (t.狀態 === '封存') return false;
+      if (t.類型 === '里程碑') return false;
+      if (t.類型 === '每日') return (t.weekdays || []).length === 0 || t.weekdays.includes(wd);
+      if (t.類型 === '週期') return isDue(t) || t.lastCompletedDate === today;
+      if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
+      return !!t.截止日 && t.截止日 <= today;
+    });
+  }
+
+  /** 所有使用中的標籤(篩選器用) */
+  function allTags() {
+    const s = new Set();
+    char().tasks.forEach((t) => (t.標籤 || []).forEach((x) => s.add(x)));
+    return [...s];
+  }
+
+  return {
+    create, update, archive, remove, complete, dailyCheck, query, todayDailies,
+    todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
+    TYPES, DIFFS,
+  };
 })();
 
 /* ===== systems/progression.js ===== */
@@ -464,11 +974,34 @@ QF.systems.tasks = (() => {
  * 職責:EXP/等級/稱號、總攻擊力、大陸探索度與里程碑、冒險者挑戰、教官試煉、塔進度。
  */
 QF.systems.progression = (() => {
-  /** 加 EXP,溢出自動連續升級(§3.1);同步餵寵物 EXP ×0.65(§10);emit level:up */
-  function gainExp(amount) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
 
-  /** 目前公會稱號(§3.2)與顯示稱號(公會階級或征服稱號,settings.displayTitle) */
-  function currentTitle() { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 加 EXP,溢出自動連續升級(§3.1);emit level:up。寵物 EXP 於 P3 串接(§10) */
+  function gainExp(amount) {
+    if (!amount || amount <= 0) return;
+    const c = char();
+    const from = c.level;
+    c.exp += amount;
+    while (c.exp >= C().expToNext(c.level)) {
+      c.exp -= C().expToNext(c.level);
+      c.level++;
+    }
+    if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
+  }
+
+  /** 依等級取公會稱號(§3.2) */
+  function titleForLevel(level) {
+    const titles = C().titles;
+    let name = titles[0][1];
+    for (const [min, n] of titles) if (level >= min) name = n;
+    return name;
+  }
+
+  /** 目前顯示稱號(P1 僅公會階級;征服稱號於 P2 後 settings.displayTitle 切換)§3.2 */
+  function currentTitle() {
+    return titleForLevel(char().level);
+  }
 
   /** 總攻擊力 = baseATK(level) + 武器ATK(含強化/突破) + 寵物被動(§3.3) */
   function totalATK() { /* TODO(P2) */ throw new Error('not implemented'); }
@@ -489,10 +1022,10 @@ QF.systems.progression = (() => {
   /** Boss 擊破後處理:征服標記/稱號、塔解鎖判定(6陸全破)、塔層推進(§2.4、§6.6) */
   function onBossDefeated(bossRef) { /* TODO(P2/P4) */ throw new Error('not implemented'); }
 
-  /** 隱藏職業條件檢查(月蝕:單日10任務+塔50層)§8.4 */
+  /** 隱藏職業條件檢查(§8.5;c4 後觸發) */
   function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
 
-  return { gainExp, currentTitle, totalATK, addExplore, setContinent,
+  return { gainExp, titleForLevel, currentTitle, totalATK, addExplore, setContinent,
            startChallenge, checkChallenge, checkInstructorTrial,
            onBossDefeated, checkHiddenClassUnlock };
 })();
@@ -676,28 +1209,142 @@ QF.systems.classes = (() => {
  * 解析→預覽(不寫入)→確認建立。畸形輸入不崩潰(§17)。
  */
 QF.systems.importer = (() => {
-  /** 自動偵測格式:含逗號表頭 → CSV,否則簡易文字 */
-  function detect(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  const DIFFS = ['小', '中', '大', '史詩'];
+  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+
+  const char = () => QF.core.state.char();
+
+  /** 自動偵測格式:含 CSV 表頭/逗號 → CSV,行首為 [難度] → 簡易文字 */
+  function detect(text) {
+    const first = String(text || '').trim().split(/\r?\n/)[0] || '';
+    if (/名稱\s*,/.test(first)) return 'csv';
+    if (/^\s*\[/.test(first)) return 'text';
+    return first.includes(',') ? 'csv' : 'text';
+  }
+
+  function splitTags(s) {
+    return String(s || '').split(/[\s;、,]+/).map((x) => x.replace(/^#/, '').trim()).filter(Boolean);
+  }
+
+  function validDate(s) { return !s || /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+  /** 建立一筆解析結果(共用驗證) */
+  function makeRow(raw, f) {
+    if (!f.名稱) return { ok: false, error: '缺少任務名稱', raw };
+    if (!DIFFS.includes(f.難度)) return { ok: false, error: `難度「${f.難度 || ''}」無效(小/中/大/史詩)`, raw };
+    if (!TYPES.includes(f.類型)) return { ok: false, error: `類型「${f.類型}」無效`, raw };
+    if (!validDate(f.截止日)) return { ok: false, error: `截止日格式應為 YYYY-MM-DD`, raw };
+    if (f.類型 === '週期' && !(f.intervalDays > 0)) return { ok: false, error: '週期任務需指定間隔天數(週期:N 或 every:N)', raw };
+    return { ok: true, task: f, raw };
+  }
 
   /**
-   * CSV 解析(§5.1):欄位 名稱,類型,難度,截止日,標籤,母任務,備註
-   * - 母任務欄填名稱,同批中母須先於子出現
-   * - 備註 every:3 = 週期間隔
-   * 回傳 [{ok, task?|error?, raw}] 逐筆結果
+   * CSV 解析(§5.1):名稱,類型,難度,截止日,標籤,母任務,備註
+   * 備註 every:N = 週期間隔。
    */
-  function parseCSV(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function parseCSV(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    // 若首行為表頭則略過
+    if (/名稱\s*,/.test(lines[0])) lines.shift();
+    return lines.map((line) => {
+      const cols = line.split(',').map((x) => x.trim());
+      const [名稱, 類型r, 難度, 截止日, 標籤, 母任務, 備註] = cols;
+      const 類型 = 類型r || '一次性';
+      let intervalDays = null;
+      const m = /every:(\d+)/i.exec(備註 || '');
+      if (m) intervalDays = parseInt(m[1], 10);
+      const f = {
+        名稱: (名稱 || '').trim(),
+        類型, 難度: 難度 || '',
+        截止日: 截止日 || null,
+        標籤: splitTags(標籤),
+        母任務名: (母任務 || '').trim() || null,
+        intervalDays,
+        weekdays: [],
+      };
+      return makeRow(line, f);
+    });
+  }
 
   /**
-   * 簡易文字解析(§5.2):[難度][類型] 名稱 @日期 #標籤 >母任務
-   * - [難度]必填;[類型]預設一次性;[週期:N]
-   * - 錯誤行標紅附原因,不阻擋其他行
+   * 簡易文字解析(§5.2):[難度][類型] 名稱 @YYYY-MM-DD #標籤 >母任務
+   * [難度]必填;[類型]預設一次性;[週期:N]。
    */
-  function parseText(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function parseText(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return lines.map((line) => {
+      const brackets = [...line.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].trim());
+      let rest = line.replace(/\[[^\]]*\]/g, '').trim();
+      let 難度 = '', 類型 = '一次性', intervalDays = null;
+      for (const b of brackets) {
+        if (DIFFS.includes(b)) 難度 = b;
+        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = b;
+        else if (/^週期[:：]?\s*(\d+)$/.test(b)) { 類型 = '週期'; intervalDays = parseInt(b.match(/(\d+)/)[1], 10); }
+        else if (b === '週期') 類型 = '週期';
+      }
+      // 母任務 >name
+      let 母任務名 = null;
+      const pm = /(?:^|\s)>\s*([^@#]+?)(?:\s+[@#]|$)/.exec(rest);
+      if (pm) { 母任務名 = pm[1].trim(); rest = rest.replace(pm[0], ' '); }
+      // 截止日 @date
+      let 截止日 = null;
+      const dm = /(?:^|\s)@(\d{4}-\d{2}-\d{2})/.exec(rest);
+      if (dm) { 截止日 = dm[1]; rest = rest.replace(dm[0], ' '); }
+      // 標籤 #tag
+      const 標籤 = [...rest.matchAll(/#([^\s#@>]+)/g)].map((x) => x[1]);
+      rest = rest.replace(/#[^\s#@>]+/g, ' ');
+      const 名稱 = rest.replace(/\s+/g, ' ').trim();
+      return makeRow(line, { 名稱, 類型, 難度, 截止日, 標籤, 母任務名, intervalDays, weekdays: [] });
+    });
+  }
 
-  /** 預覽結果 → 確認寫入(逐筆呼叫 tasks.create,處理母子關聯) */
-  function commit(previewRows) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function findExistingByName(name) {
+    return char().tasks.find((t) => t.狀態 !== '封存' && t.名稱 === name);
+  }
 
-  return { detect, parseCSV, parseText, commit };
+  /** 偵測 + 解析 + 母任務關聯標註 → 預覽用 */
+  function preview(text) {
+    const format = detect(text);
+    const rows = format === 'csv' ? parseCSV(text) : parseText(text);
+    const seen = new Set();
+    for (const r of rows) {
+      if (r.ok && r.task.母任務名) {
+        const p = r.task.母任務名;
+        const before = seen.has(p);
+        const existing = !!findExistingByName(p);
+        if (!before && !existing) {
+          const laterInBatch = rows.some((x) => x.ok && x.task.名稱 === p);
+          r.ok = false;
+          r.error = laterInBatch ? `母任務「${p}」需先於子任務出現` : `找不到母任務「${p}」`;
+        }
+      }
+      if (r.ok) seen.add(r.task.名稱);
+    }
+    return { format, rows };
+  }
+
+  /** 預覽結果 → 確認寫入(逐筆 tasks.create,處理母子關聯) */
+  function commit(rows) {
+    const nameToId = {};
+    const created = [];
+    for (const r of rows) {
+      if (!r.ok) continue;
+      const f = r.task;
+      let 母任務id = null;
+      if (f.母任務名) 母任務id = nameToId[f.母任務名] || (findExistingByName(f.母任務名) || {}).id || null;
+      const t = QF.systems.tasks.create({
+        名稱: f.名稱, 描述: '', 類型: f.類型, 難度: f.難度,
+        截止日: f.截止日 || null, 標籤: f.標籤 || [], 母任務id,
+        intervalDays: f.intervalDays || null, weekdays: f.weekdays || [],
+      });
+      nameToId[f.名稱] = t.id;
+      created.push(t);
+    }
+    return created;
+  }
+
+  return { detect, parseCSV, parseText, preview, commit };
 })();
 
 /* ===== systems/ai_prompt.js ===== */
@@ -741,28 +1388,127 @@ QF.systems.battlecode = (() => {
  * ui/components — 共用 UI 元件與動效
  */
 QF.ui.components = (() => {
-  /** 通用:h('div', {class:'x'}, children) 建元素小工具 */
-  function h(tag, attrs = {}, children = []) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 建元素小工具:h('div', {class:'x', onClick:fn}, [children|text]) */
+  function h(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null) continue;
+      if (k === 'class' || k === 'className') el.className = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'dataset') Object.assign(el.dataset, v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else el.setAttribute(k, v);
+    }
+    const kids = Array.isArray(children) ? children : [children];
+    for (const ch of kids) {
+      if (ch == null || ch === false) continue;
+      el.appendChild((typeof ch === 'string' || typeof ch === 'number') ? document.createTextNode(String(ch)) : ch);
+    }
+    return el;
+  }
 
-  /** Toast 提示(如「戰意已滿,去挑戰 Boss 吧」§6.1) */
-  function toast(msg) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** Toast 提示 */
+  function toast(msg, type) {
+    const layer = document.getElementById('toast-layer');
+    if (!layer) return;
+    const el = h('div', { class: 'toast' + (type ? ' ' + type : ''), text: msg });
+    layer.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2600);
+  }
 
   /** 確認彈窗 */
-  function confirmModal(msg, onOk) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function confirmModal(msg, onOk, opts = {}) {
+    const layer = document.getElementById('modal-layer');
+    layer.hidden = false;
+    layer.innerHTML = '';
+    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+    const box = h('div', { class: 'modal' }, [
+      h('p', { class: 'modal-msg', text: msg }),
+      h('div', { class: 'modal-actions' }, [
+        h('button', { class: 'btn ghost', text: opts.cancelText || '取消', onClick: close }),
+        h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), text: opts.okText || '確認',
+          onClick: () => { close(); onOk && onOk(); } }),
+      ]),
+    ]);
+    layer.appendChild(box);
+    layer.onclick = (e) => { if (e.target === layer) close(); };
+  }
 
-  /** 慶祝動效:完成任務/升級/出貨(史詩以上)— CSS 動畫(§14) */
-  function celebrate(kind) { /* TODO(P1) */ throw new Error('not implemented'); }
+  /** 顯示自訂內容彈窗(表單用);回傳 close 函式 */
+  function modal(node) {
+    const layer = document.getElementById('modal-layer');
+    layer.hidden = false;
+    layer.innerHTML = '';
+    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+    const box = h('div', { class: 'modal modal-wide' }, [node]);
+    layer.appendChild(box);
+    layer.onclick = (e) => { if (e.target === layer) close(); };
+    return close;
+  }
+
+  /** 慶祝動效:完成任務/升級/出貨 — 浮出文字(CSS §14) */
+  function celebrate(kind, text) {
+    const layer = document.getElementById('toast-layer');
+    if (!layer) return;
+    const el = h('div', { class: 'celebrate' + (kind ? ' ' + kind : ''), text: text || '' });
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+
+  const DIFF_CLASS = { 小: 's', 中: 'm', 大: 'l', 史詩: 'e' };
 
   /** 任務卡片(清單共用;逾期標紅、難度色、快速完成按鈕) */
-  function taskCard(task) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function taskCard(task, opts = {}) {
+    const T = QF.systems.tasks;
+    const doneToday = T.isRecurring(task) ? T.isDoneToday(task) : task.狀態 === '完成';
+    const overdue = T.isOverdue(task);
+    const metaParts = [task.類型];
+    if (task.類型 === '週期' && task.intervalDays) metaParts[0] = `週期 · 每${task.intervalDays}天`;
+    if ((task.標籤 || []).length) metaParts.push(task.標籤.map((t) => '#' + t).join(' '));
+    const metaText = overdue ? `逾期 · ${task.截止日 || ''}`
+      : (task.截止日 ? metaParts.join(' · ') + ' · 截止 ' + task.截止日 : metaParts.join(' · '));
 
-  /** 進度條(EXP 條 / AP 槽 / 探索度 / Boss HP 共用) */
-  function progressBar(value, max, cls) { /* TODO(P1) */ throw new Error('not implemented'); }
+    const kids = [
+      h('span', { class: 'diff d-' + (DIFF_CLASS[task.難度] || 's'), text: task.難度 }),
+      h('div', { class: 'task-body' }, [
+        h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
+        h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
+      ]),
+    ];
+    if (doneToday) {
+      kids.push(h('span', { class: 'task-done-mark', html: '✓' }));
+    } else if (opts.showComplete !== false && task.類型 !== '里程碑') {
+      kids.push(h('button', {
+        class: 'task-check', 'aria-label': '完成任務', html: '✓',
+        onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },
+      }));
+    }
+    const card = h('div', {
+      class: 'task-card' + (doneToday ? ' is-done' : '') + (overdue ? ' is-overdue' : ''),
+      dataset: { id: task.id },
+    }, kids);
+    if (opts.onClick) card.addEventListener('click', () => opts.onClick(task));
+    return card;
+  }
 
-  /** 稀有度徽章(顏色依 --r-* 變數) */
+  function defaultComplete(task) {
+    const rew = QF.systems.tasks.complete(task.id);
+    if (rew) celebrate('task', '+' + rew.exp + ' EXP');
+  }
+
+  /** 進度條(EXP 條 / AP 槽 / 探索度 共用) */
+  function progressBar(value, max, cls) {
+    const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+    return h('div', { class: 'bar ' + (cls || '') }, [h('div', { class: 'bar-fill', style: { width: pct + '%' } })]);
+  }
+
+  /** 稀有度徽章(P2) */
   function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
 
-  return { h, toast, confirmModal, celebrate, taskCard, progressBar, rarityBadge };
+  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge };
 })();
 
 /* ===== ui/pages/home.js ===== */
@@ -771,18 +1517,249 @@ QF.ui.components = (() => {
  * 今日任務清單、Streak、快速完成按鈕。
  */
 QF.ui.pages.home = {
-  render(container) { /* TODO(P1) */ },
-  // 訂閱 task:completed / level:up / ap:changed 刷新
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, P = QF.systems.progression,
+      T = QF.systems.tasks, U = QF.core.utils, cfg = QF.data.CONFIG, evs = QF.core.events;
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page home' });
+
+      const need = cfg.expToNext(c.level);
+      page.appendChild(C.h('div', { class: 'char-card' }, [
+        C.h('div', { class: 'char-top' }, [
+          C.h('div', { class: 'avatar', text: '🗡️' }),
+          C.h('div', { class: 'char-id' }, [
+            C.h('div', { class: 'char-name', text: c.名稱 }),
+            C.h('div', { class: 'char-title', text: P.currentTitle() + ' · Lv.' + c.level }),
+          ]),
+          C.h('div', { class: 'char-res' }, [
+            C.h('div', { class: 'res', text: '🪙 ' + U.fmt(c.gold) }),
+            C.h('div', { class: 'res dim', text: '💎 ' + U.fmt(c.stones) }),
+          ]),
+        ]),
+        C.h('div', { class: 'bar-row' }, [
+          C.h('div', { class: 'bar-label' }, [C.h('span', { text: 'EXP' }), C.h('span', { text: U.fmt(c.exp) + ' / ' + U.fmt(need) })]),
+          C.progressBar(c.exp, need, 'exp'),
+        ]),
+        C.h('div', { class: 'bar-row' }, [
+          C.h('div', { class: 'bar-label' }, [C.h('span', { text: '戰意槽 AP' }), C.h('span', { class: 'ap-val', text: String(c.ap) })]),
+          C.progressBar(Math.min(c.ap, cfg.apMax), cfg.apMax, 'ap'),
+        ]),
+      ]));
+
+      if (c.streak > 0) {
+        const pct = Math.round(Math.min(c.streak, cfg.streak.maxDays) * cfg.streak.bonusPerDay * 100);
+        page.appendChild(C.h('div', { class: 'streak-banner' }, [
+          C.h('span', { class: 'streak-icon', text: '🔥' }),
+          C.h('div', {}, [
+            C.h('div', { class: 'streak-title', text: '連續達成 ' + c.streak + ' 天' }),
+            C.h('div', { class: 'streak-sub', text: 'EXP · 金幣 +' + pct + '%' }),
+          ]),
+        ]));
+      }
+
+      const list = T.todayList();
+      const done = list.filter((t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成').length;
+      page.appendChild(C.h('div', { class: 'section-head' }, [
+        C.h('span', { text: '今日任務' }),
+        C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+      ]));
+
+      const listEl = C.h('div', { class: 'task-list' });
+      if (!list.length) {
+        listEl.appendChild(C.h('div', { class: 'empty' }, [
+          C.h('p', { text: '今天沒有排定任務。' }),
+          C.h('button', { class: 'btn primary', text: '＋ 新增任務', onClick: () => QF.ui.router.goto('tasks', { add: true }) }),
+        ]));
+      } else {
+        // 未完成在前
+        list.slice().sort((a, b) => {
+          const da = T.isRecurring(a) ? T.isDoneToday(a) : a.狀態 === '完成';
+          const db = T.isRecurring(b) ? T.isDoneToday(b) : b.狀態 === '完成';
+          return (da ? 1 : 0) - (db ? 1 : 0);
+        }).forEach((t) => listEl.appendChild(C.taskCard(t)));
+      }
+      page.appendChild(listEl);
+      container.appendChild(page);
+    }
+
+    const handler = () => draw();
+    const names = ['task:completed', 'task:changed', 'level:up', 'streak:changed', 'save:written'];
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+
+    evs.on('level:up', this._lvl = (p) => C.celebrate('level', '升級! Lv.' + p.to));
+    const prevOff = this._off;
+    this._off = () => { prevOff(); evs.off('level:up', this._lvl); };
+
+    draw();
+  },
 };
 
 /* ===== ui/pages/tasks.js ===== */
 /**
  * 任務管理(§14):全部任務(篩選:類型/標籤/狀態)、新增/編輯表單、
  * 里程碑樹狀顯示、逾期標紅、封存。
- * 編輯難度時 UI 顯示「難度與獎勵連動,無法單獨調整獎勵」(§12.3)。
+ * 編輯難度時顯示「難度與獎勵連動,無法單獨調整獎勵」(§12.3)。
  */
 QF.ui.pages.tasks = {
-  render(container) { /* TODO(P1) */ },
+  render(container, params) {
+    const C = QF.ui.components, S = QF.core.state, T = QF.systems.tasks, evs = QF.core.events;
+    const filter = { 狀態: '待辦', 類型: '全部', 標籤: '全部' };
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page tasks' });
+
+      page.appendChild(C.h('div', { class: 'toolbar' }, [
+        C.h('div', { class: 'toolbar-title', text: '任務管理' }),
+        C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
+      ]));
+
+      // 篩選列
+      const statusChips = C.h('div', { class: 'chips' }, ['待辦', '完成', '封存', '全部'].map((s) =>
+        C.h('button', { class: 'chip' + (filter.狀態 === s ? ' on' : ''), text: s, onClick: () => { filter.狀態 = s; draw(); } })));
+      const typeSel = C.h('select', { class: 'sel', onChange: (e) => { filter.類型 = e.target.value; draw(); } },
+        ['全部', ...T.TYPES].map((v) => C.h('option', { value: v, text: v, selected: filter.類型 === v ? 'selected' : null })));
+      const tags = T.allTags();
+      const tagSel = C.h('select', { class: 'sel', onChange: (e) => { filter.標籤 = e.target.value; draw(); } },
+        ['全部', ...tags].map((v) => C.h('option', { value: v, text: v === '全部' ? '全部標籤' : '#' + v, selected: filter.標籤 === v ? 'selected' : null })));
+      page.appendChild(C.h('div', { class: 'filters' }, [statusChips, typeSel, tagSel]));
+
+      // 清單:里程碑母任務 + 縮排子任務
+      const rows = T.query(filter);
+      const list = C.h('div', { class: 'task-list' });
+      if (!rows.length) {
+        list.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '沒有符合的任務。' })]));
+      } else {
+        const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
+        const shown = new Set();
+        // 先渲染母任務(里程碑)帶子任務
+        rows.filter((t) => t.類型 === '里程碑').forEach((parent) => {
+          list.appendChild(row(parent));
+          shown.add(parent.id);
+          c.tasks.filter((x) => x.母任務id === parent.id).forEach((child) => {
+            const el = row(child); el.classList.add('subtask'); list.appendChild(el); shown.add(child.id);
+          });
+        });
+        rows.filter((t) => !shown.has(t.id)).forEach((t) => {
+          const el = row(t);
+          if (t.母任務id && byId[t.母任務id]) el.classList.add('subtask');
+          list.appendChild(el);
+        });
+      }
+      page.appendChild(list);
+      container.appendChild(page);
+    }
+
+    function row(t) {
+      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' });
+      // 操作列:封存 / 刪除
+      const actions = C.h('div', { class: 'task-actions' }, [
+        C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
+        t.狀態 !== '封存'
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
+          : C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmModal('確定刪除此任務?', () => T.remove(t.id), { danger: true, okText: '刪除' }); } }),
+      ]);
+      card.appendChild(actions);
+      return card;
+    }
+
+    function openForm(task) {
+      const isEdit = !!task;
+      const c = S.char();
+      const f = {
+        名稱: task ? task.名稱 : '',
+        類型: task ? task.類型 : '一次性',
+        難度: task ? task.難度 : '中',
+        截止日: task ? (task.截止日 || '') : '',
+        標籤: task ? (task.標籤 || []).join(' ') : '',
+        母任務id: task ? (task.母任務id || '') : '',
+        intervalDays: task ? (task.intervalDays || 3) : 3,
+        weekdays: task ? (task.weekdays || []).slice() : [],
+      };
+      const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
+
+      const nameIn = C.h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
+      const typeSel = C.h('select', { class: 'in' }, T.TYPES.map((v) => C.h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
+      const diffSel = C.h('select', { class: 'in' }, T.DIFFS.map((v) => C.h('option', { value: v, text: v, selected: f.難度 === v ? 'selected' : null })));
+      const dateIn = C.h('input', { class: 'in', type: 'date', value: f.截止日 });
+      const tagIn = C.h('input', { class: 'in', value: f.標籤, placeholder: '標籤(空白分隔,免 #)' });
+      const parentSel = C.h('select', { class: 'in' }, [C.h('option', { value: '', text: '(無母任務)' }),
+        ...parents.map((p) => C.h('option', { value: p.id, text: p.名稱, selected: f.母任務id === p.id ? 'selected' : null }))]);
+      const intervalIn = C.h('input', { class: 'in', type: 'number', min: '1', value: String(f.intervalDays) });
+      typeSel.value = f.類型; diffSel.value = f.難度; parentSel.value = f.母任務id || '';
+      const WD = ['日', '一', '二', '三', '四', '五', '六'];
+      const wdBtns = WD.map((lbl, i) => C.h('button', {
+        type: 'button', class: 'wd' + (f.weekdays.includes(i) ? ' on' : ''), text: lbl,
+        onClick: (e) => { e.preventDefault(); const el = e.currentTarget; if (f.weekdays.includes(i)) { f.weekdays = f.weekdays.filter((x) => x !== i); el.classList.remove('on'); } else { f.weekdays.push(i); el.classList.add('on'); } },
+      }));
+      const wdRow = C.h('div', { class: 'field cond', dataset: { cond: 'daily' } }, [C.h('label', { text: '每週指定(空=每天)' }), C.h('div', { class: 'wd-row' }, wdBtns)]);
+      const intervalRow = C.h('div', { class: 'field cond', dataset: { cond: 'interval' } }, [C.h('label', { text: '週期間隔(天)' }), intervalIn]);
+
+      const rewardNote = C.h('div', { class: 'reward-note' });
+      function updateReward() {
+        const r = QF.data.CONFIG.taskRewards[diffSel.value] || QF.data.CONFIG.taskRewards[f.難度];
+        if (!r) return;
+        rewardNote.textContent = `獎勵(難度連動,不可單獨調整):EXP ${r.exp} · AP ${r.ap} · 金幣 ${r.gold} · 探險 ${r.explore}`;
+      }
+      function updateCond() {
+        wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
+        intervalRow.style.display = typeSel.value === '週期' ? '' : 'none';
+      }
+      diffSel.addEventListener('change', updateReward);
+      typeSel.addEventListener('change', updateCond);
+      updateReward(); updateCond();
+
+      const form = C.h('div', { class: 'form' }, [
+        C.h('h3', { text: isEdit ? '編輯任務' : '新增任務' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '名稱' }), nameIn]),
+        C.h('div', { class: 'field-row' }, [
+          C.h('div', { class: 'field' }, [C.h('label', { text: '類型' }), typeSel]),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '難度' }), diffSel]),
+        ]),
+        intervalRow, wdRow,
+        C.h('div', { class: 'field-row' }, [
+          C.h('div', { class: 'field' }, [C.h('label', { text: '截止日(選填)' }), dateIn]),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '母任務(里程碑)' }), parentSel]),
+        ]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '標籤' }), tagIn]),
+        rewardNote,
+        C.h('div', { class: 'form-actions' }, [
+          C.h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
+          C.h('button', {
+            class: 'btn primary', text: isEdit ? '儲存' : '建立',
+            onClick: () => {
+              const fields = {
+                名稱: nameIn.value.trim(), 類型: typeSel.value, 難度: diffSel.value,
+                截止日: dateIn.value || null,
+                標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
+                母任務id: parentSel.value || null,
+                intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
+                weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
+              };
+              if (!fields.名稱) { C.toast('請輸入任務名稱', 'error'); return; }
+              if (isEdit) T.update(task.id, fields); else T.create(fields);
+              close();
+            },
+          }),
+        ]),
+      ]);
+      const close = C.modal(form);
+      nameIn.focus();
+    }
+
+    const handler = () => draw();
+    ['task:changed', 'task:completed'].forEach((e) => evs.on(e, handler));
+    this._off = () => ['task:changed', 'task:completed'].forEach((e) => evs.off(e, handler));
+
+    draw();
+    if (params && params.add) openForm();
+    if (params && params.edit) { const t = S.char().tasks.find((x) => x.id === params.edit); if (t) openForm(t); }
+  },
 };
 
 /* ===== ui/pages/publish.js ===== */
@@ -800,7 +1777,89 @@ QF.ui.pages.publish = {
  * (逐筆列出解析結果、錯誤行標紅附原因)→ 確認後寫入。
  */
 QF.ui.pages.import = {
-  render(container) { /* TODO(P1):呼叫 QF.systems.importer */ },
+  render(container) {
+    const C = QF.ui.components, I = QF.systems.importer;
+
+    const page = C.h('div', { class: 'page import' });
+    page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '匯入任務' })]));
+
+    const help = C.h('details', { class: 'help' }, [
+      C.h('summary', { text: '格式說明(CSV / 簡易文字,自動偵測)' }),
+      C.h('pre', {
+        class: 'help-pre', text:
+`CSV(首行表頭):
+名稱,類型,難度,截止日,標籤,母任務,備註
+背50個NLP單字,每日,中,2026-08-01,學習,,
+撰寫第三章大綱,一次性,中,2026-08-05,研究,完成論文第三章,
+整理實驗紀錄,週期,小,,研究,,every:3
+
+簡易文字(一行一任務):
+[中][每日] 背50個NLP單字 @2026-08-01 #學習
+[史詩][里程碑] 完成論文第三章 @2026-09-15 #研究
+[中] 撰寫第三章大綱 @2026-08-05 #研究 >完成論文第三章
+[小][週期:3] 整理實驗紀錄 #研究`,
+      }),
+    ]);
+    page.appendChild(help);
+
+    const ta = C.h('textarea', { class: 'import-ta', rows: '8', placeholder: '貼上 CSV 或簡易文字…' });
+    page.appendChild(ta);
+
+    const btnRow = C.h('div', { class: 'form-actions left' }, [
+      C.h('button', { class: 'btn primary', text: '預覽', onClick: () => doPreview() }),
+      C.h('button', { class: 'btn ghost', text: '清空', onClick: () => { ta.value = ''; previewBox.innerHTML = ''; } }),
+    ]);
+    page.appendChild(btnRow);
+
+    const previewBox = C.h('div', { class: 'preview' });
+    page.appendChild(previewBox);
+    container.appendChild(page);
+
+    function doPreview() {
+      previewBox.innerHTML = '';
+      const text = ta.value.trim();
+      if (!text) { C.toast('請先貼上內容'); return; }
+      const { format, rows } = I.preview(text);
+      const okRows = rows.filter((r) => r.ok);
+      previewBox.appendChild(C.h('div', { class: 'preview-head' }, [
+        C.h('span', { text: `偵測格式:${format === 'csv' ? 'CSV' : '簡易文字'}` }),
+        C.h('span', { class: 'muted', text: `可匯入 ${okRows.length} 筆 / 共 ${rows.length} 筆` }),
+      ]));
+
+      rows.forEach((r) => {
+        if (r.ok) {
+          const t = r.task;
+          const meta = [t.類型, t.難度];
+          if (t.截止日) meta.push('@' + t.截止日);
+          if (t.母任務名) meta.push('▸ ' + t.母任務名);
+          if ((t.標籤 || []).length) meta.push(t.標籤.map((x) => '#' + x).join(' '));
+          previewBox.appendChild(C.h('div', { class: 'prow ok' }, [
+            C.h('span', { class: 'prow-name', text: t.名稱 }),
+            C.h('span', { class: 'prow-meta', text: meta.join(' · ') }),
+          ]));
+        } else {
+          previewBox.appendChild(C.h('div', { class: 'prow err' }, [
+            C.h('span', { class: 'prow-name', text: r.raw }),
+            C.h('span', { class: 'prow-meta', text: '⚠ ' + r.error }),
+          ]));
+        }
+      });
+
+      if (okRows.length) {
+        previewBox.appendChild(C.h('div', { class: 'form-actions' }, [
+          C.h('button', {
+            class: 'btn primary', text: `確認匯入 ${okRows.length} 筆`,
+            onClick: () => {
+              const created = I.commit(rows);
+              C.toast(`已匯入 ${created.length} 筆任務`, 'success');
+              ta.value = ''; previewBox.innerHTML = '';
+              QF.ui.router.goto('tasks');
+            },
+          }),
+        ]));
+      }
+    }
+  },
 };
 
 /* ===== ui/pages/worldmap.js ===== */
@@ -879,46 +1938,160 @@ QF.ui.pages.codex = {
 
 /* ===== ui/pages/settings.js ===== */
 /**
- * 設定(§13、§14):角色槽管理(練分身)、存檔匯出/匯入、
- * 戰績碼(匯出/貼上好友碼並列比較)、獎池 JSON 匯入、顯示稱號選擇。
+ * 設定(§13、§14):角色名稱、存檔匯出/匯入、重置。
+ * P3:戰績碼 / 獎池匯入;P4:多角色槽 / 顯示稱號切換。
  */
 QF.ui.pages.settings = {
-  render(container) { /* TODO(P1):存檔匯出入;P3:戰績碼/獎池匯入;P4:多角色槽 */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
+
+    function draw() {
+      const c = S.char(), save = S.save;
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page settings' });
+      page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '設定' })]));
+
+      // 角色
+      const nameIn = C.h('input', { class: 'in', value: c.名稱 });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '角色' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '名稱' }), nameIn]),
+        C.h('div', { class: 'kv' }, [C.h('span', { text: '稱號' }), C.h('span', { text: QF.systems.progression.currentTitle() + ' · Lv.' + c.level })]),
+        C.h('div', { class: 'kv' }, [C.h('span', { text: '完成任務數' }), C.h('span', { text: String(c.stats.tasksCompleted) })]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn primary', text: '儲存名稱', onClick: () => { const v = nameIn.value.trim(); if (v) { c.名稱 = v; S.persist(); C.toast('已儲存', 'success'); draw(); } } }),
+        ]),
+      ]));
+
+      // 存檔
+      const fileIn = C.h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' },
+        onChange: (e) => {
+          const file = e.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try { S.importSave(String(reader.result)); C.toast('存檔已匯入', 'success'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); draw(); }
+            catch (err) { C.toast('匯入失敗:' + err.message, 'error'); }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        } });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '存檔' }),
+        C.h('p', { class: 'muted small', text: '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。' }),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '⬇ 匯出存檔', onClick: () => S.exportSave() }),
+          C.h('button', { class: 'btn', text: '⬆ 匯入存檔', onClick: () => fileIn.click() }),
+          fileIn,
+        ]),
+      ]));
+
+      // 危險區
+      page.appendChild(C.h('div', { class: 'card sect danger-zone' }, [
+        C.h('h3', { text: '重置' }),
+        C.h('p', { class: 'muted small', text: '刪除目前存檔並重新開始(建議先匯出備份)。' }),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn danger', text: '重置存檔', onClick: () => C.confirmModal('確定刪除存檔並重新開始?此動作無法復原。', () => {
+            try { localStorage.removeItem(QF.data.CONFIG.saveKey); localStorage.removeItem(QF.data.CONFIG.saveBackupKey); } catch (e) { /* ignore */ }
+            S.newSave('冒險者'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); QF.ui.router.goto('home');
+          }, { danger: true, okText: '重置' }) }),
+        ]),
+      ]));
+
+      // 後續階段
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '即將開放' }),
+        C.h('p', { class: 'muted small', text: '戰績碼比較、獎池匯入(P3)、多角色槽 / 顯示稱號切換(P4)。' }),
+      ]));
+
+      page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));
+      container.appendChild(page);
+    }
+
+    const handler = () => draw();
+    evs.on('save:written', handler);
+    this._off = () => evs.off('save:written', handler);
+    draw();
+  },
 };
 
 /* ===== ui/router.js ===== */
 /**
  * ui/router — 單頁導覽(§14)+ app 啟動
- * 各頁面模組介面:{ render(container, params), title, navIcon?, hidden? }
+ * 各頁面模組介面:{ render(container, params), _off?() }
+ * ready:false 的頁面於後續階段開放(P1 僅 home/tasks/import/settings)。
  */
 QF.ui.router = (() => {
-  /** 頁面註冊表(§14 頁面結構) */
   const routes = {
-    home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: true },
-    tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: true },
-    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   nav: false },
-    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: false },
-    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   nav: true },
-    continent: { page: () => QF.ui.pages.continent, title: '大陸',       nav: false },
-    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     nav: false },
-    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    nav: false },
-    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: true },
-    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: true },
-    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: true },
-    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: false },
-    settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: false },
+    home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: '主頁', icon: '🏠', ready: true },
+    tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: '任務', icon: '📋', ready: true },
+    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: '匯入', icon: '📥', ready: true },
+    settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
+    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
+    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   ready: false },
+    continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: false },
+    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
+    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: false },
+    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       ready: false },
+    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  ready: false },
+    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  ready: false },
+    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
-  /** 導頁:goto('continent', {id:'c1'}) */
-  function goto(route, params) { /* TODO(P1) */ throw new Error('not implemented'); }
+  let current = null;
+  let currentPageObj = null;
+
+  /** 導頁:goto('tasks', {edit:id}) */
+  function goto(route, params) {
+    const r = routes[route];
+    if (!r || !r.ready) { QF.ui.components.toast('此功能將於後續階段開放'); return; }
+    const container = document.getElementById('page-container');
+    if (currentPageObj && typeof currentPageObj._off === 'function') {
+      try { currentPageObj._off(); } catch (e) { /* ignore */ }
+      currentPageObj._off = null;
+    }
+    const page = r.page();
+    current = route;
+    currentPageObj = page;
+    container.innerHTML = '';
+    try {
+      page.render(container, params || {});
+    } catch (e) {
+      console.error(e);
+      container.appendChild(QF.ui.components.h('div', { class: 'page-pad', text: '頁面載入錯誤:' + e.message }));
+    }
+    updateNavActive();
+    window.scrollTo(0, 0);
+  }
+
+  function updateNavActive() {
+    document.querySelectorAll('#main-nav .nav-item').forEach((el) => {
+      el.classList.toggle('active', el.dataset.route === current);
+    });
+  }
 
   /** 產生底部/側邊導覽列 */
-  function renderNav() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function renderNav() {
+    const nav = document.getElementById('main-nav');
+    nav.innerHTML = '';
+    Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
+      nav.appendChild(QF.ui.components.h('button', {
+        class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),
+      }, [
+        QF.ui.components.h('span', { class: 'nav-icon', text: r.icon }),
+        QF.ui.components.h('span', { class: 'nav-label', text: r.nav }),
+      ]));
+    });
+    updateNavActive();
+  }
 
-  /** app 啟動:載存檔(無則新手建角)→ dailyCheck → renderNav → goto('home') */
+  /** app 啟動:載存檔(無則建角)→ dailyCheck → renderNav → home */
   function boot() {
-    // TODO(P1)
-    console.log('Questfall 骨架已載入 — boot() 尚未實作');
+    const S = QF.core.state;
+    let save = S.load();
+    if (!save) save = S.newSave('冒險者');
+    QF.systems.tasks.dailyCheck();
+    renderNav();
+    goto('home');
   }
 
   return { routes, goto, renderNav, boot };

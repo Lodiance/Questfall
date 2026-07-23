@@ -1,31 +1,179 @@
 /* Questfall 主樣式 — 深色主題預設、響應式單欄優先(§14) */
 
 :root {
-  /* TODO(P1): 完整色票 */
-  --bg: #12141a;
-  --surface: #1c1f28;
-  --text: #e8e6e0;
-  --text-dim: #9a97a0;
-  --accent: #e0a936;        /* 金幣/重點 */
-  --exp: #4caf7d;
-  --ap: #d05555;
-  /* 稀有度色(§9.2) */
-  --r-common: #cfcfcf;
-  --r-rare: #4d8fd0;
-  --r-epic: #9b59d0;
-  --r-legend: #e0b030;
-  --r-forbidden: #8b0f2f;
+  --bg: #14141b;
+  --surface: #1d1d27;
+  --surface-2: #23232f;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #ececf0;
+  --text-dim: #9ba0aa;
+  --text-mute: #6f6f7a;
+  --accent: #7f77dd;         /* 主色(紫) */
+  --accent-soft: #26314a;
+  --gold: #ef9f27;           /* 金幣/重點 */
+  --exp: #639922;
+  --ap: #d85a30;
+  --danger: #e24b4a;
+  --success: #5dcaa5;
+  /* 難度色 */
+  --d-s-bg: #35353f; --d-s-fg: #c2c2cc;
+  --d-m-bg: #185fa5; --d-m-fg: #d6e8fb;
+  --d-l-bg: #854f0b; --d-l-fg: #fac775;
+  --d-e-bg: #3c3489; --d-e-fg: #cecbf6;
+  /* 稀有度色(§9.2,P2 用) */
+  --r-common: #cfcfcf; --r-rare: #4d8fd0; --r-epic: #9b59d0; --r-legend: #e0b030; --r-forbidden: #8b0f2f;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+p { margin: 0 0 8px; }
 
-#page-container { padding-bottom: 64px; /* 底部導覽空間 */ }
+#page-container { max-width: 680px; margin: 0 auto; padding: 8px 12px 78px; }
+.page-pad { padding: 20px; color: var(--text-dim); }
+.muted { color: var(--text-dim); }
+.small { font-size: 12px; }
 
-/* TODO(P1): 導覽列、角色卡、任務清單、按鈕、表單 */
-/* TODO(P2): 戰鬥畫面、技能格、Boss HP 條、抽卡動畫 */
-/* TODO(P1): 慶祝動效 keyframes(完成任務/升級/出貨,CSS 即可) */
+/* ---------- 導覽列 ---------- */
+#main-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; justify-content: space-around; align-items: stretch;
+  background: #17171f; border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  max-width: 680px; margin: 0 auto;
+}
+.nav-item { flex: 1; background: none; border: 0; color: var(--text-mute); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; cursor: pointer; font: inherit; }
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-label { font-size: 10px; }
+.nav-item.active { color: var(--accent); }
 
+/* ---------- 按鈕 ---------- */
+.btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; transition: filter .12s, transform .05s; }
+.btn:hover { filter: brightness(1.15); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.btn.ghost { background: transparent; }
+.btn.danger { background: transparent; border-color: var(--danger); color: #f0a0a0; }
+
+/* ---------- 角色卡 ---------- */
+.char-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin: 6px 0 12px; }
+.char-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.avatar { width: 48px; height: 48px; border-radius: 12px; background: #2a2540; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.char-id { flex: 1; min-width: 0; }
+.char-name { font-size: 15px; font-weight: 600; }
+.char-title { font-size: 12px; color: var(--gold); margin-top: 2px; }
+.char-res { text-align: right; font-size: 13px; }
+.char-res .res { margin: 1px 0; }
+.char-res .dim { color: var(--text-dim); }
+
+.bar-row { margin-top: 10px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+.bar-label .ap-val { color: #f0997b; }
+.bar { height: 8px; background: #0f0f15; border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; background: var(--accent); transition: width .35s ease; }
+.bar.exp .bar-fill { background: var(--exp); }
+.bar.ap .bar-fill { background: var(--ap); }
+
+/* ---------- Streak ---------- */
+.streak-banner { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }
+.streak-icon { font-size: 18px; }
+.streak-title { font-size: 13px; font-weight: 500; }
+.streak-sub { font-size: 11px; color: var(--text-dim); }
+
+/* ---------- 區段標頭 ---------- */
+.section-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 8px; font-size: 13px; font-weight: 500; color: #cfcfd8; }
+
+/* ---------- 任務卡 ---------- */
+.task-list { display: flex; flex-direction: column; gap: 8px; }
+.task-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.task-card.is-done { opacity: 0.62; }
+.task-card.is-overdue { border-color: rgba(216, 90, 48, 0.4); }
+.task-card.subtask { margin-left: 18px; border-left: 2px solid var(--accent-soft); }
+.diff { flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.diff.d-s { background: var(--d-s-bg); color: var(--d-s-fg); }
+.diff.d-m { background: var(--d-m-bg); color: var(--d-m-fg); }
+.diff.d-l { background: var(--d-l-bg); color: var(--d-l-fg); }
+.diff.d-e { background: var(--d-e-bg); color: var(--d-e-fg); }
+.task-body { flex: 1; min-width: 0; }
+.task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-name.done { text-decoration: line-through; color: var(--text-dim); }
+.task-meta { font-size: 11px; color: var(--text-mute); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-meta.overdue { color: var(--ap); }
+.task-check { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); border: 0; color: var(--accent); font-size: 16px; cursor: pointer; }
+.task-check:hover { background: #30406a; }
+.task-done-mark { flex-shrink: 0; width: 30px; text-align: center; color: var(--success); font-size: 16px; }
+.task-actions { display: flex; gap: 2px; margin-left: 4px; }
+.mini { background: none; border: 0; color: var(--text-mute); font-size: 15px; cursor: pointer; padding: 4px; border-radius: 6px; }
+.mini:hover { background: var(--surface-2); color: var(--text); }
+
+.empty { text-align: center; color: var(--text-dim); padding: 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* ---------- 工具列 / 篩選 ---------- */
+.toolbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 12px; }
+.toolbar-title { font-size: 17px; font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.chips { display: flex; gap: 6px; }
+.chip { background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: transparent; color: #fff; }
+.sel, .in { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; }
+.sel { cursor: pointer; }
+
+/* ---------- 表單 ---------- */
+.form h3 { margin-bottom: 14px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; }
+.field .in, .field .sel { width: 100%; }
+.field-row { display: flex; gap: 10px; }
+.field-row .field { flex: 1; }
+.wd-row { display: flex; gap: 5px; }
+.wd { flex: 1; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); border-radius: 7px; padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.wd.on { background: var(--accent); border-color: transparent; color: #fff; }
+.reward-note { font-size: 11px; color: var(--text-mute); background: #16161d; border-radius: 8px; padding: 8px 10px; margin: 4px 0 12px; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.form-actions.left { justify-content: flex-start; flex-wrap: wrap; }
+
+/* ---------- 彈窗 ---------- */
+#modal-layer { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#modal-layer[hidden] { display: none; }
+.modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
+.modal.modal-wide { max-width: 460px; max-height: 88vh; overflow-y: auto; }
+.modal-msg { font-size: 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* ---------- Toast / 慶祝 ---------- */
+#toast-layer { position: fixed; left: 0; right: 0; bottom: 90px; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { background: #2a2a36; color: var(--text); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 16px; font-size: 13px; opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.celebrate { font-size: 20px; font-weight: 700; color: var(--exp); animation: floatUp 1.4s ease-out forwards; }
+.celebrate.level { color: var(--gold); font-size: 24px; }
+.celebrate.task { color: var(--success); }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(20px) scale(0.9); } 20% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(1.05); } }
+
+/* ---------- 匯入 ---------- */
+.help { margin-bottom: 12px; }
+.help summary { cursor: pointer; color: var(--text-dim); font-size: 13px; }
+.help-pre { background: #16161d; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; overflow-x: auto; color: var(--text-dim); white-space: pre; }
+.import-ta { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 10px; padding: 10px; font: inherit; font-size: 13px; resize: vertical; }
+.preview { margin-top: 12px; }
+.preview-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.prow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; margin-bottom: 5px; font-size: 12px; }
+.prow.ok { background: var(--surface); border-left: 3px solid var(--success); }
+.prow.err { background: rgba(226, 75, 74, 0.08); border-left: 3px solid var(--danger); }
+.prow-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow-meta { color: var(--text-dim); flex-shrink: 0; }
+.prow.err .prow-meta { color: #f0a0a0; }
+
+/* ---------- 設定 ---------- */
+.card.sect { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.kv { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--text-dim); }
+.kv span:last-child { color: var(--text); }
+.danger-zone { border-color: rgba(226, 75, 74, 0.3); }
+.ver { text-align: center; color: var(--text-mute); font-size: 11px; padding: 12px 0; }
+
+/* ---------- 桌面(P1 暫用置中 + 底部導覽;PC 專屬佈局 §14.1 待 P2 後另做) ---------- */
 @media (min-width: 900px) {
-  /* 桌面:側邊導覽佈局 */
+  #page-container { padding-top: 16px; }
 }
