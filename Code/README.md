@@ -74,6 +74,7 @@ Code/
 
 ### P2 首陸+戰鬥+抽卡+職業 —— Lv.1 玩到擊破首陸 Boss
 - 晨曦草海全內容;抽卡引擎 + c1 池;武器強化/突破;探險值轉券與消耗上線。
+- **世界地圖總覽(§2.5)**:`ui/pages/worldmap` 進度總覽 + 大陸下鑽細節(概況/掉落圖鑑/關主),讀 `CONTINENTS`/`GACHA_POOLS`/`BOSSES` + 角色 `continents`;c1 細節此階完成,其餘大陸細節隨 P3 資料到位,塔入口 P4。
 - **戰鬥:每場可投入 AP 上限**(`apCapPerBattle`,大陸 Boss=80);超出留槽不可用。§6.1 提示改「已達 {Boss} 挑戰門檻」——需 `challengeApThreshold`(進 CONFIG/BOSSES)。
 - **職業:8 職 + 轉職 + 逐技能保留規則**(§8.2):目標職業技能線含有才保留;通用/教官永久保留;`classTaskCounter` 轉職歸零。
 - **A 案起始武器**(§8.2):`CONFIG.starterWeaponByClass`;classes 選職/轉職時若缺本職武器類型 → forge 發普通級起始武器。
