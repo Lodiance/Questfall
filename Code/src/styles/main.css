@@ -1,0 +1,31 @@
+/* Questfall 主樣式 — 深色主題預設、響應式單欄優先(§14) */
+
+:root {
+  /* TODO(P1): 完整色票 */
+  --bg: #12141a;
+  --surface: #1c1f28;
+  --text: #e8e6e0;
+  --text-dim: #9a97a0;
+  --accent: #e0a936;        /* 金幣/重點 */
+  --exp: #4caf7d;
+  --ap: #d05555;
+  /* 稀有度色(§9.2) */
+  --r-common: #cfcfcf;
+  --r-rare: #4d8fd0;
+  --r-epic: #9b59d0;
+  --r-legend: #e0b030;
+  --r-forbidden: #8b0f2f;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", sans-serif; }
+
+#page-container { padding-bottom: 64px; /* 底部導覽空間 */ }
+
+/* TODO(P1): 導覽列、角色卡、任務清單、按鈕、表單 */
+/* TODO(P2): 戰鬥畫面、技能格、Boss HP 條、抽卡動畫 */
+/* TODO(P1): 慶祝動效 keyframes(完成任務/升級/出貨,CSS 即可) */
+
+@media (min-width: 900px) {
+  /* 桌面:側邊導覽佈局 */
+}

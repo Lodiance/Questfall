@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Questfall — 任務冒險錄</title>
+<style>
+/*INJECT:CSS*/
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 頁面容器:router 將各頁 render 到此(§14) -->
+  <main id="page-container"></main>
+
+  <!-- 底部導覽(手機)/ 側邊導覽(桌面),由 router 產生 -->
+  <nav id="main-nav"></nav>
+
+  <!-- 全域彈窗層:確認框、慶祝動效、抽卡動畫 -->
+  <div id="modal-layer" hidden></div>
+  <div id="toast-layer"></div>
+</div>
+<script>
+'use strict';
+/** 全域命名空間 */
+window.QF = { data: {}, core: {}, systems: {}, ui: { pages: {} } };
+/*INJECT:JS*/
+</script>
+</body>
+</html>

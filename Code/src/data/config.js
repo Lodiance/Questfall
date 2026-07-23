@@ -1,0 +1,89 @@
+/**
+ * CONFIG — 全部可調數值集中於此(規格原則 4、§13.4)
+ * 禁止在邏輯層寫魔術數字。
+ */
+QF.data.CONFIG = {
+  version: '1.0.0',
+  saveKey: 'questfall_save_v1',
+  saveBackupKey: 'questfall_save_v1_backup',
+
+  /* §4.1 任務難度獎勵表 */
+  taskRewards: {
+    小:   { exp: 10,  ap: 1,  gold: 5,   explore: 2,  stoneRate: 0.15, stoneCount: 1, rareStoneRate: 0 },
+    中:   { exp: 30,  ap: 3,  gold: 15,  explore: 6,  stoneRate: 0.40, stoneCount: 1, rareStoneRate: 0 },
+    大:   { exp: 70,  ap: 6,  gold: 40,  explore: 14, stoneRate: 0.80, stoneCount: 2, rareStoneRate: 0 },
+    史詩: { exp: 150, ap: 12, gold: 100, explore: 30, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.20 },
+  },
+  milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
+
+  /* §4.4 Streak */
+  streak: { bonusPerDay: 0.01, maxDays: 30 }, // 上限 +30%,EXP 與金幣適用
+
+  /* §3 成長 */
+  expToNext: (n) => Math.round(100 * Math.pow(n, 1.5)),
+  baseATK: (level) => 10 + level * 2,
+  titles: [ // §3.2 [minLevel, 稱號]
+    [1, '見習冒險者'], [10, '銅牌冒險者'], [20, '銀牌冒險者'], [30, '金牌冒險者'],
+    [40, '白金冒險者'], [50, '秘銀冒險者'], [60, '山銅冒險者'], [70, '聖銀冒險者'],
+    [80, '龍金冒險者'], [90, '傳說冒險者'],
+  ],
+
+  /* §6 戰鬥 */
+  apMax: 80,
+  skillSlots: 6,
+  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerElite: 0.20 }, // §6.5
+  mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §2.2 探索度里程碑 */
+  exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
+
+  /* §2.4 中央攻略塔 */
+  tower: {
+    floors: 100,
+    eliteEvery: 10,
+    bossHp: (n) => Math.round(65000 * Math.pow(1.045, n)),
+    eliteMultiplier: 1.6,
+    finalMultiplier: 2.5,
+  },
+
+  /* §9 抽卡 */
+  gacha: {
+    explorePerTicket: 100,
+    baseRates: { 普通: 0.60, 稀有: 0.30, 史詩: 0.08, 傳說: 0.0195, 禁忌: 0.0005 },
+    petShareOfLegend: 0.30, // 寵物佔傳說出貨 30%
+    // §9.3 保底(各大陸池獨立):rare = 10內必出稀有↑
+    pity: {
+      c1: { rare: 10, epic: 50, legend: 120 },
+      c2: { rare: 10, epic: 45, legend: 110 },
+      c3: { rare: 9,  epic: 40, legend: 100 },
+      c4: { rare: 9,  epic: 35, legend: 90 },
+      c5: { rare: 8,  epic: 30, legend: 80 },
+      c6: { rare: 8,  epic: 25, legend: 70 },
+    },
+    // §9.4 Boss/挑戰獎勵券
+    ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
+  },
+
+  /* §9.6 武器強化 */
+  forge: {
+    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06),
+    stoneCost: (n) => n * 2,
+    goldCost: (n) => n * 30,
+    rareStoneFromLevel: 10, // +10 以上每級另需稀有強化石 1
+    enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
+    breakthroughMax: 5,
+    breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+  },
+
+  /* §10 寵物 */
+  pet: { expRatio: 0.65, passiveGrowth: 0.02 },
+
+  /* §8.2 轉職 */
+  classChange: { minLevel: 5, scrollBasePrice: 50000 }, // 價格 = base × 已轉職次數
+
+  /* §7.5 職業技能線解鎖 */
+  classSkillUnlock: { skill2Tasks: 30 }, // 技能3 = 擊破任一 Boss
+
+  /* §8.4 隱藏職業條件 */
+  hiddenClass: { eclipse: { dayTasks: 10, towerFloor: 50 } },
+};

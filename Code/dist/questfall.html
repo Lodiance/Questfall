@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Questfall — 任務冒險錄</title>
+<style>
+/* Questfall 主樣式 — 深色主題預設、響應式單欄優先(§14) */
+
+:root {
+  /* TODO(P1): 完整色票 */
+  --bg: #12141a;
+  --surface: #1c1f28;
+  --text: #e8e6e0;
+  --text-dim: #9a97a0;
+  --accent: #e0a936;        /* 金幣/重點 */
+  --exp: #4caf7d;
+  --ap: #d05555;
+  /* 稀有度色(§9.2) */
+  --r-common: #cfcfcf;
+  --r-rare: #4d8fd0;
+  --r-epic: #9b59d0;
+  --r-legend: #e0b030;
+  --r-forbidden: #8b0f2f;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, "Noto Sans TC", sans-serif; }
+
+#page-container { padding-bottom: 64px; /* 底部導覽空間 */ }
+
+/* TODO(P1): 導覽列、角色卡、任務清單、按鈕、表單 */
+/* TODO(P2): 戰鬥畫面、技能格、Boss HP 條、抽卡動畫 */
+/* TODO(P1): 慶祝動效 keyframes(完成任務/升級/出貨,CSS 即可) */
+
+@media (min-width: 900px) {
+  /* 桌面:側邊導覽佈局 */
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 頁面容器:router 將各頁 render 到此(§14) -->
+  <main id="page-container"></main>
+
+  <!-- 底部導覽(手機)/ 側邊導覽(桌面),由 router 產生 -->
+  <nav id="main-nav"></nav>
+
+  <!-- 全域彈窗層:確認框、慶祝動效、抽卡動畫 -->
+  <div id="modal-layer" hidden></div>
+  <div id="toast-layer"></div>
+</div>
+<script>
+'use strict';
+/** 全域命名空間 */
+window.QF = { data: {}, core: {}, systems: {}, ui: { pages: {} } };
+/* ===== data/config.js ===== */
+/**
+ * CONFIG — 全部可調數值集中於此(規格原則 4、§13.4)
+ * 禁止在邏輯層寫魔術數字。
+ */
+QF.data.CONFIG = {
+  version: '1.0.0',
+  saveKey: 'questfall_save_v1',
+  saveBackupKey: 'questfall_save_v1_backup',
+
+  /* §4.1 任務難度獎勵表 */
+  taskRewards: {
+    小:   { exp: 10,  ap: 1,  gold: 5,   explore: 2,  stoneRate: 0.15, stoneCount: 1, rareStoneRate: 0 },
+    中:   { exp: 30,  ap: 3,  gold: 15,  explore: 6,  stoneRate: 0.40, stoneCount: 1, rareStoneRate: 0 },
+    大:   { exp: 70,  ap: 6,  gold: 40,  explore: 14, stoneRate: 0.80, stoneCount: 2, rareStoneRate: 0 },
+    史詩: { exp: 150, ap: 12, gold: 100, explore: 30, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.20 },
+  },
+  milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
+
+  /* §4.4 Streak */
+  streak: { bonusPerDay: 0.01, maxDays: 30 }, // 上限 +30%,EXP 與金幣適用
+
+  /* §3 成長 */
+  expToNext: (n) => Math.round(100 * Math.pow(n, 1.5)),
+  baseATK: (level) => 10 + level * 2,
+  titles: [ // §3.2 [minLevel, 稱號]
+    [1, '見習冒險者'], [10, '銅牌冒險者'], [20, '銀牌冒險者'], [30, '金牌冒險者'],
+    [40, '白金冒險者'], [50, '秘銀冒險者'], [60, '山銅冒險者'], [70, '聖銀冒險者'],
+    [80, '龍金冒險者'], [90, '傳說冒險者'],
+  ],
+
+  /* §6 戰鬥 */
+  apMax: 80,
+  skillSlots: 6,
+  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerElite: 0.20 }, // §6.5
+  mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §2.2 探索度里程碑 */
+  exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
+
+  /* §2.4 中央攻略塔 */
+  tower: {
+    floors: 100,
+    eliteEvery: 10,
+    bossHp: (n) => Math.round(65000 * Math.pow(1.045, n)),
+    eliteMultiplier: 1.6,
+    finalMultiplier: 2.5,
+  },
+
+  /* §9 抽卡 */
+  gacha: {
+    explorePerTicket: 100,
+    baseRates: { 普通: 0.60, 稀有: 0.30, 史詩: 0.08, 傳說: 0.0195, 禁忌: 0.0005 },
+    petShareOfLegend: 0.30, // 寵物佔傳說出貨 30%
+    // §9.3 保底(各大陸池獨立):rare = 10內必出稀有↑
+    pity: {
+      c1: { rare: 10, epic: 50, legend: 120 },
+      c2: { rare: 10, epic: 45, legend: 110 },
+      c3: { rare: 9,  epic: 40, legend: 100 },
+      c4: { rare: 9,  epic: 35, legend: 90 },
+      c5: { rare: 8,  epic: 30, legend: 80 },
+      c6: { rare: 8,  epic: 25, legend: 70 },
+    },
+    // §9.4 Boss/挑戰獎勵券
+    ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
+  },
+
+  /* §9.6 武器強化 */
+  forge: {
+    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06),
+    stoneCost: (n) => n * 2,
+    goldCost: (n) => n * 30,
+    rareStoneFromLevel: 10, // +10 以上每級另需稀有強化石 1
+    enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
+    breakthroughMax: 5,
+    breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+  },
+
+  /* §10 寵物 */
+  pet: { expRatio: 0.65, passiveGrowth: 0.02 },
+
+  /* §8.2 轉職 */
+  classChange: { minLevel: 5, scrollBasePrice: 50000 }, // 價格 = base × 已轉職次數
+
+  /* §7.5 職業技能線解鎖 */
+  classSkillUnlock: { skill2Tasks: 30 }, // 技能3 = 擊破任一 Boss
+
+  /* §8.4 隱藏職業條件 */
+  hiddenClass: { eclipse: { dayTasks: 10, towerFloor: 50 } },
+};
+
+/* ===== data/continents.js ===== */
+/**
+ * CONTINENTS — 六大起始大陸(§2.1–2.3)
+ * flavor 風味描述於實作時撰寫(繁中約 30 字)。
+ */
+QF.data.CONTINENTS = [
+  { id: 'c1', 名稱: '晨曦草海', 主題: '新手草原', 解鎖等級: 1,  難度係數: 1.0, 武器池主題: '基礎鐵製武器',
+    挑戰: { 天數: 7,  任務數: 8,  中型以上: 2 },  flavor: '' /* TODO(P2) */ },
+  { id: 'c2', 名稱: '燼日沙境', 主題: '烈日沙漠', 解鎖等級: 10, 難度係數: 1.5, 武器池主題: '炎系/曲刃武器',
+    挑戰: { 天數: 7,  任務數: 10, 中型以上: 3 },  flavor: '' /* TODO(P3) */ },
+  { id: 'c3', 名稱: '霜語冰原', 主題: '霜雪之地', 解鎖等級: 20, 難度係數: 2.2, 武器池主題: '冰系/水晶武器',
+    挑戰: { 天數: 7,  任務數: 12, 中型以上: 4 },  flavor: '' /* TODO(P3) */ },
+  { id: 'c4', 名稱: '霧隱古森', 主題: '迷霧森林', 解鎖等級: 30, 難度係數: 3.0, 武器池主題: '木靈/毒系武器',
+    挑戰: { 天數: 10, 任務數: 16, 中型以上: 6 },  flavor: '' /* TODO(P3) */ },
+  { id: 'c5', 名稱: '焚天熔嶺', 主題: '火山',     解鎖等級: 40, 難度係數: 4.0, 武器池主題: '熔岩/黑曜武器',
+    挑戰: { 天數: 10, 任務數: 20, 中型以上: 8 },  flavor: '' /* TODO(P3) */ },
+  { id: 'c6', 名稱: '星懸浮嶼', 主題: '浮空島',   解鎖等級: 50, 難度係數: 5.5, 武器池主題: '星辰/風系武器',
+    挑戰: { 天數: 14, 任務數: 28, 中型以上: 10 }, flavor: '' /* TODO(P3) */ },
+];
+
+/* ===== data/skills.js ===== */
+/**
+ * SKILLS — 技能資料(§7)
+ * 結構:{ id, 名稱, 來源, AP消耗, 倍率, 效果, 描述 }
+ * 效果 type ∈ none | debuff_amp | combo_stack | self_stun | double_next | ap_refund
+ * (效果引擎在 systems/combat.js,需可擴充新 type)
+ * 職業技能定義於 data/classes.js 各職業 skills 內。
+ */
+QF.data.SKILLS = {
+  /* §7.2 通用技能(初始擁有) */
+  common: [
+    { id: 'sk_swift',  名稱: '疾斬',   來源: '通用', AP消耗: 1, 倍率: 1.0, 效果: { type: 'none' }, 描述: '基本攻擊' },
+    { id: 'sk_break',  名稱: '破甲',   來源: '通用', AP消耗: 2, 倍率: 0.8, 效果: { type: 'debuff_amp', value: 0.2, duration: 3 }, 描述: '傷害×0.8,其後3招傷害+20%' },
+    { id: 'sk_heavy',  名稱: '重擊',   來源: '通用', AP消耗: 4, 倍率: 2.5, 效果: { type: 'none' }, 描述: '強力一擊' },
+    { id: 'sk_charge', 名稱: '蓄力斬', 來源: '通用', AP消耗: 6, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 }, 描述: '下一招傷害−50%(硬直)' },
+  ],
+
+  /* §7.3 教官技能(轉職後保留,屬玩家) */
+  instructor: [
+    { id: 'sk_ins_c1', 名稱: '晨風步', 來源: '教官:c1', AP消耗: 1,  倍率: 0.9, 效果: { type: 'ap_refund', chance: 0.2 }, 描述: '20% 機率退回 AP' },
+    { id: 'sk_ins_c2', 名稱: '燼日爆', 來源: '教官:c2', AP消耗: 5,  倍率: 3.0, 效果: { type: 'vs_elite_bonus', value: 0.25 }, 描述: '對強化層主額外+25%' }, // TODO(P3): combat 支援此 type
+    { id: 'sk_ins_c3', 名稱: '冰晶棘', 來源: '教官:c3', AP消耗: 3,  倍率: 1.2, 效果: { type: 'debuff_amp', value: 0.3, duration: 2 }, 描述: '其後2招傷害+30%' },
+    { id: 'sk_ins_c4', 名稱: '霧隱襲', 來源: '教官:c4', AP消耗: 2,  倍率: 1.5, 效果: { type: 'first_strike_mult', value: 2 }, 描述: '若為本場第一招×2' }, // TODO(P3)
+    { id: 'sk_ins_c5', 名稱: '熔火怒', 來源: '教官:c5', AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.4, duration: 1 }, 描述: '硬直:下一招−40%' },
+    { id: 'sk_ins_c6', 名稱: '星隕擊', 來源: '教官:c6', AP消耗: 10, 倍率: 6.5, 效果: { type: 'once_per_battle' }, 描述: '每場限用一次' }, // TODO(P3)
+  ],
+};
+
+/* ===== data/classes.js ===== */
+/**
+ * CLASSES — 八基礎職 + 隱藏職(§8)
+ * passive.type 由 systems 各處查詢套用(tasks/combat/gacha/forge)。
+ * skills:技能線 3 技,解鎖條件見 §7.5(轉職得1、30任務得2、破Boss得3)。
+ * 技能數值:§8.3。多段攻擊以 hits 表示;細部效果 TODO(P2) 於 combat 引擎支援。
+ */
+QF.data.CLASSES = [
+  { id: 'cls_sword',  名稱: '劍士',   武器類型: '單手劍',   被動: { type: 'exp_all', value: 0.05 },
+    skills: [
+      { id: 'sk_sword_1', 名稱: '連斬',     AP消耗: 2, 倍率: 1.3, 效果: { type: 'combo_stack', value: 0.10 } },
+      { id: 'sk_sword_2', 名稱: '燕返',     AP消耗: 4, 倍率: 2.2, 效果: { type: 'debuff_amp', value: 0.3, duration: 1 } },
+      { id: 'sk_sword_3', 名稱: '秘剣一閃', AP消耗: 7, 倍率: 4.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.5 } }, // TODO(P2)
+    ] },
+  { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 2 },
+    skills: [
+      { id: 'sk_great_1', 名稱: '裂地斬',   AP消耗: 5,  倍率: 3.0, 效果: { type: 'none' } },
+      { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
+      { id: 'sk_great_3', 名稱: '破軍之勢', AP消耗: 10, 倍率: 6.0, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.05 } }, // TODO(P2)
+    ] },
+  { id: 'cls_dual',   名稱: '影舞者', 武器類型: '雙刀',     被動: { type: 'combo_stack_amp', value: 0.5 },
+    skills: [
+      { id: 'sk_dual_1', 名稱: '雙蝶',     AP消耗: 2, 倍率: 0.7, hits: 2, 效果: { type: 'combo_stack', value: 0.08 } },
+      { id: 'sk_dual_2', 名稱: '影分身',   AP消耗: 3, 倍率: 1.6, 效果: { type: 'ap_refund', chance: 0.2 } },
+      { id: 'sk_dual_3', 名稱: '千刃亂舞', AP消耗: 9, 倍率: 1.0, hits: 6, 效果: { type: 'combo_consume' } }, // 每段吃combo加成 TODO(P2)
+    ] },
+  { id: 'cls_lance',  名稱: '龍騎',   武器類型: '長槍',     被動: { type: 'boss_dmg', value: 0.08 },
+    skills: [
+      { id: 'sk_lance_1', 名稱: '突刺',   AP消耗: 2,  倍率: 1.4, 效果: { type: 'none' } },
+      { id: 'sk_lance_2', 名稱: '貫穿',   AP消耗: 5,  倍率: 2.8, 效果: { type: 'debuff_amp', value: 0.15, duration: 2 } },
+      { id: 'sk_lance_3', 名稱: '屠龍撃', AP消耗: 10, 倍率: 7.0, 效果: { type: 'once_per_battle' } },
+    ] },
+  { id: 'cls_bow',    名稱: '遊俠',   武器類型: '弓',       被動: { type: 'daily_gold', value: 0.25 },
+    skills: [
+      { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'none' } },
+      { id: 'sk_bow_2', 名稱: '三連矢', AP消耗: 3, 倍率: 0.7, hits: 3, 效果: { type: 'none' } },
+      { id: 'sk_bow_3', 名稱: '破魔箭', AP消耗: 6, 倍率: 3.5, 效果: { type: 'vs_tower_bonus', value: 0.2 } }, // TODO(P4)
+    ] },
+  { id: 'cls_dagger', 名稱: '刺客',   武器類型: '匕首',     被動: { type: 'small_exp_mult', value: 2 },
+    skills: [
+      { id: 'sk_dag_1', 名稱: '急襲',     AP消耗: 1, 倍率: 1.1, 效果: { type: 'first_strike_mult', value: 1.5 } },
+      { id: 'sk_dag_2', 名稱: '弱點看破', AP消耗: 2, 倍率: 0.5, 效果: { type: 'debuff_amp', value: 0.15, duration: 4 } },
+      { id: 'sk_dag_3', 名稱: '絕影',     AP消耗: 5, 倍率: 3.2, 效果: { type: 'low_ap_mult', threshold: 10, value: 1.5 } }, // TODO(P2)
+    ] },
+  { id: 'cls_hammer', 名稱: '撼地者', 武器類型: '戰錘',     被動: { type: 'stone_rate_add', value: 0.15 },
+    skills: [
+      { id: 'sk_ham_1', 名稱: '錘擊',   AP消耗: 3,  倍率: 1.8, 效果: { type: 'none' } },
+      { id: 'sk_ham_2', 名稱: '震盪波', AP消耗: 6,  倍率: 3.2, 效果: { type: 'debuff_amp', value: 0.4, duration: 1 } },
+      { id: 'sk_ham_3', 名稱: '天崩',   AP消耗: 12, 倍率: 8.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+    ] },
+  { id: 'cls_staff',  名稱: '秘術師', 武器類型: '法杖',     被動: { type: 'instructor_ap_discount', value: 1, min: 1 },
+    skills: [
+      { id: 'sk_stf_1', 名稱: '魔彈', AP消耗: 2, 倍率: 1.2, 效果: { type: 'none' } },
+      { id: 'sk_stf_2', 名稱: '詠唱', AP消耗: 3, 倍率: 0,   效果: { type: 'debuff_amp', value: 0.35, duration: 3 } },
+      { id: 'sk_stf_3', 名稱: '星爆', AP消耗: 8, 倍率: 5.5, 效果: { type: 'buff_synergy', value: 0.3 } }, // TODO(P2)
+    ] },
+];
+
+/* §8.4 隱藏職業(v1:劍聖實作、月蝕資料佔位) */
+QF.data.HIDDEN_CLASSES = [
+  { id: 'cls_saint',   名稱: '劍聖', 武器類型: '雙持單手劍', 入手: { type: 'gacha_item', itemId: 'wp_crimson_twin' },
+    特色: { extraSkillSlot: 1, coexistWith: 'cls_sword' },
+    skills: [ /* TODO(P4): 劍聖技能線 */ ] },
+  { id: 'cls_eclipse', 名稱: '月蝕', 武器類型: '鐮刀', 入手: { type: 'achievement', dayTasks: 10, towerFloor: 50 },
+    特色: { allSkillApDiscount: 1, min: 1 },
+    skills: [ /* v1 佔位,不實作 */ ] },
+];
+
+/* ===== data/gacha_pools.js ===== */
+/**
+ * GACHA_POOLS — 獎池定義(§9.5、§9.6)
+ * 每大陸池 v1:武器 8(普3/稀3/史2)+ 傳說 1 + 寵物 1;c6 另加禁忌「緋色雙星」。
+ * 條目結構:{ id, 名稱, 類型, 子類型, 稀有度, 所屬大陸, 圖示, 基礎ATK, 效果 }
+ * 類型可為任意字串(武器/寵物/造型/服飾/…),渲染層依類型分派,未知顯示「收藏品」。
+ * 基礎ATK 範圍(×大陸難度係數):普通8–12 稀有16–22 史詩30–40 傳說55–70 禁忌100。
+ * 支援執行期匯入合併:QF.systems.gacha.importPools(json)。
+ */
+QF.data.GACHA_POOLS = {
+  c1: [
+    // TODO(P2): 晨曦草海池 — 基礎鐵製武器 ×8 + 傳說1 + 寵物1(名稱/emoji 實作時生成)
+    // 範例條目:
+    { id: 'wp_iron_sword', 名稱: '鐵製長劍', 類型: '武器', 子類型: '單手劍', 稀有度: '普通',
+      所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
+  ],
+  c2: [ /* TODO(P3): 炎系/曲刃 */ ],
+  c3: [ /* TODO(P3): 冰系/水晶 */ ],
+  c4: [ /* TODO(P3): 木靈/毒系 */ ],
+  c5: [ /* TODO(P3): 熔岩/黑曜 */ ],
+  c6: [
+    /* TODO(P3): 星辰/風系 */
+    // §9.2 禁忌武器(只存在於 c6 池;圖鑑達成前不顯示於機率表)
+    { id: 'wp_crimson_twin', 名稱: '緋色雙星', 類型: '武器', 子類型: '雙持單手劍', 稀有度: '禁忌',
+      所屬大陸: 'c6', 圖示: '🌠', 基礎ATK: 100, 效果: { unlockClass: 'cls_saint' } },
+  ],
+};
+
+/* ===== data/bosses.js ===== */
+/**
+ * BOSSES — 大陸 Boss(§6.7)
+ * 塔層主 HP 用 CONFIG.tower.bossHp(n) 動態計算,不在此列。
+ * 名稱/圖示 TODO 實作時生成。
+ */
+QF.data.BOSSES = [
+  { id: 'boss_c1', 大陸: 'c1', 名稱: '', 圖示: '', 預期等級: 8,  hp: 3200 },
+  { id: 'boss_c2', 大陸: 'c2', 名稱: '', 圖示: '', 預期等級: 18, hp: 7800 },
+  { id: 'boss_c3', 大陸: 'c3', 名稱: '', 圖示: '', 預期等級: 28, hp: 15000 },
+  { id: 'boss_c4', 大陸: 'c4', 名稱: '', 圖示: '', 預期等級: 38, hp: 26000 },
+  { id: 'boss_c5', 大陸: 'c5', 名稱: '', 圖示: '', 預期等級: 48, hp: 42000 },
+  { id: 'boss_c6', 大陸: 'c6', 名稱: '', 圖示: '', 預期等級: 58, hp: 65000 },
+];
+
+/* ===== data/instructors.js ===== */
+/**
+ * INSTRUCTORS — 各大陸教官與試煉(§7.3)
+ * 試煉屬無懲罰:失敗可無限重試。
+ * trial.type 由 systems/progression.checkInstructorTrial() 判定。
+ */
+QF.data.INSTRUCTORS = [
+  { 大陸: 'c1', 名稱: '', skillId: 'sk_ins_c1',
+    trial: { type: 'consecutive_days', days: 5, tasksPerDay: 3, 描述: '連續 5 天每天完成 ≥3 任務' } },
+  { 大陸: 'c2', 名稱: '', skillId: 'sk_ins_c2',
+    trial: { type: 'tasks_in_days', days: 7, count: 3, minDifficulty: '大', 描述: '7 天內完成 3 個大型任務' } },
+  { 大陸: 'c3', 名稱: '', skillId: 'sk_ins_c3',
+    trial: { type: 'complete_difficulty', difficulty: '史詩', count: 1, 描述: '完成 1 個史詩任務' } },
+  { 大陸: 'c4', 名稱: '', skillId: 'sk_ins_c4',
+    trial: { type: 'tag_count', tag: '學習', count: 10, 描述: '累積 10 個含 #學習 標籤任務' } },
+  { 大陸: 'c5', 名稱: '', skillId: 'sk_ins_c5',
+    trial: { type: 'single_day_tasks', count: 6, 描述: '單日完成 6 個任務' } },
+  { 大陸: 'c6', 名稱: '', skillId: 'sk_ins_c6',
+    trial: { type: 'streak', value: 14, 描述: 'Streak 達 14' } },
+];
+
+/* ===== core/utils.js ===== */
+/** core/utils — 共用工具 */
+QF.core.utils = (() => {
+  /** uuid v4(playerId、任務 id、武器 instance id 用) */
+  function uuid() {
+    return crypto.randomUUID ? crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        });
+  }
+
+  /** 本機時區日期字串 YYYY-MM-DD(§17:時區使用本機時間) */
+  function todayStr(d = new Date()) {
+    // TODO(P1)
+    throw new Error('not implemented');
+  }
+
+  /** 兩日期字串相差天數 */
+  function daysBetween(a, b) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 機率擲骰:roll(0.4) → 40% true */
+  function roll(p) { return Math.random() < p; }
+
+  /** 數字千分位格式化 */
+  function fmt(n) { return n.toLocaleString('zh-Hant'); }
+
+  return { uuid, todayStr, daysBetween, roll, fmt };
+})();
+
+/* ===== core/events.js ===== */
+/**
+ * core/events — 輕量 pub/sub
+ * systems 發事件、UI 訂閱刷新;避免邏輯層直接碰 DOM。
+ *
+ * 事件一覽(骨架約定,實作時補齊 payload):
+ *  task:completed {task, rewards}     level:up {from, to}
+ *  streak:changed {streak}            ap:changed {ap} / ap:full
+ *  explore:milestone {大陸id, 里程碑}  boss:defeated {bossId}
+ *  gacha:result {items}               save:written
+ */
+QF.core.events = (() => {
+  const listeners = {};
+  function on(event, fn) { (listeners[event] ||= []).push(fn); }
+  function off(event, fn) { listeners[event] = (listeners[event] || []).filter((f) => f !== fn); }
+  function emit(event, payload) { (listeners[event] || []).forEach((f) => f(payload)); }
+  return { on, off, emit };
+})();
+
+/* ===== core/state.js ===== */
+/**
+ * core/state — 存檔管理(§13)
+ * localStorage 主存檔 + 單層備援;多角色槽;版本遷移。
+ */
+QF.core.state = (() => {
+  const C = () => QF.data.CONFIG;
+  let save = null; // 記憶體中的存檔物件(§13.2 頂層 schema)
+
+  /** 建立全新存檔(含第一個角色) */
+  function newSave(characterName) {
+    // TODO(P1): 依 §13.2 頂層 + §13.3 角色物件初始化
+    throw new Error('not implemented');
+  }
+
+  /** 建立新角色物件(練分身;圖鑑 codex 共用)§8.2 */
+  function newCharacter(name) { /* TODO(P1),P4 開放多槽 UI */ throw new Error('not implemented'); }
+
+  /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
+  function load() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 寫入:先把現行主檔複製到 backup 鍵,再寫主檔(§13.1);emit save:written */
+  function persist() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 版本遷移:缺欄位補預設值,version 升級(§13.3、§17 容錯) */
+  function migrate(rawSave) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 目前操作中角色物件(所有 systems 透過此取狀態) */
+  function char() { return save.characters[save.activeCharacter]; }
+
+  /** 匯出存檔 JSON 檔下載 / 匯入(驗證 version 與必要欄位) */
+  function exportSave() { /* TODO(P1) */ throw new Error('not implemented'); }
+  function importSave(jsonText) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  return { newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
+           get save() { return save; } };
+})();
+
+/* ===== systems/tasks.js ===== */
+/**
+ * systems/tasks — 任務系統:遊戲唯一輸入(§4)
+ * 職責:CRUD、完成結算(獎勵發放)、每日重置、Streak、逾期標示。
+ */
+QF.systems.tasks = (() => {
+  /** 建立任務(§4.3 欄位;里程碑母任務以 母任務id 關聯) */
+  function create(fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 編輯;改難度時獎勵強制連動難度表,不可單獨調獎勵(§4.6、§12.3) */
+  function update(id, fields) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  function archive(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+  function remove(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /**
+   * 完成任務 — 核心結算流程:
+   * 1. 依 CONFIG.taskRewards[難度] 計算基礎獎勵
+   * 2. 套 Streak 加成(EXP/金幣 ×(1+min(streak,30)×0.01))§4.4
+   * 3. 套職業被動、寵物被動(exp_all / daily_gold / small_exp_mult / stone_rate_add…)
+   * 4. 發放:EXP(progression.gainExp)、AP(上限80丟棄+接近上限提示)、金幣、
+   *    探險值(僅駐紮大陸;滿100轉券)、強化石擲骰
+   * 5. 里程碑:子任務全完成 → 母任務結算 ×0.5 向下取整(§4.2)
+   * 6. 職業任務計數 classTaskCounter++(§7.5)、stats 更新、教官試煉進度檢查
+   * 7. emit task:completed → persist
+   */
+  function complete(id) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /**
+   * 每日檢查(app 啟動與跨日時呼叫):
+   * - 每日任務 00:00 重置(可設每週指定日)、週期任務每 N 天重生(§4.2)
+   * - Streak 判定:昨日應完成的每日任務全完成 → +1,否則歸零(只失加成)§4.4
+   * - 更新 lastDailyCheck
+   */
+  function dailyCheck() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 查詢:篩選 類型/標籤/狀態;逾期僅標紅無懲罰(§4.5) */
+  function query(filter) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 今日應完成的每日任務清單(主頁與 Streak 判定共用) */
+  function todayDailies() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  return { create, update, archive, remove, complete, dailyCheck, query, todayDailies };
+})();
+
+/* ===== systems/progression.js ===== */
+/**
+ * systems/progression — 成長與世界進度(§2、§3)
+ * 職責:EXP/等級/稱號、總攻擊力、大陸探索度與里程碑、冒險者挑戰、教官試煉、塔進度。
+ */
+QF.systems.progression = (() => {
+  /** 加 EXP,溢出自動連續升級(§3.1);同步餵寵物 EXP ×0.65(§10);emit level:up */
+  function gainExp(amount) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 目前公會稱號(§3.2)與顯示稱號(公會階級或征服稱號,settings.displayTitle) */
+  function currentTitle() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 總攻擊力 = baseATK(level) + 武器ATK(含強化/突破) + 寵物被動(§3.3) */
+  function totalATK() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 加探索度(僅駐紮大陸/塔層);跨越 30/60/90 門檻 emit explore:milestone(§2.2) */
+  function addExplore(amount) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 切換駐紮大陸(僅限已解鎖;進度保留)§2.1 */
+  function setContinent(id) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 冒險者挑戰:開始計時 / 進度檢查 / 結算(失敗無損失可重來;通過發金幣+徽章+券)§2.3 */
+  function startChallenge(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function checkChallenge() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 教官試煉進度判定(trial.type 分派;達成 → 習得教官技能)§7.3 */
+  function checkInstructorTrial() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** Boss 擊破後處理:征服標記/稱號、塔解鎖判定(6陸全破)、塔層推進(§2.4、§6.6) */
+  function onBossDefeated(bossRef) { /* TODO(P2/P4) */ throw new Error('not implemented'); }
+
+  /** 隱藏職業條件檢查(月蝕:單日10任務+塔50層)§8.4 */
+  function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
+
+  return { gainExp, currentTitle, totalATK, addExplore, setContinent,
+           startChallenge, checkChallenge, checkInstructorTrial,
+           onBossDefeated, checkHiddenClassUnlock };
+})();
+
+/* ===== systems/combat.js ===== */
+/**
+ * systems/combat — Boss 戰引擎(§6)+ 效果引擎(§7.1)
+ * 回合出招制、無敵方攻擊。戰鬥中不可換技能配置。
+ */
+QF.systems.combat = (() => {
+  let battle = null; // 進行中戰鬥狀態:{ bossRef, bossHp, apSpent, activeEffects[], usedOncePerBattle[], strikeCount }
+
+  /**
+   * 開戰(§6.4):bossRef = {kind:'continent'|'towerNormal'|'towerElite'|'towerFinal', id|floor}
+   * 已擊破的 Boss 不可再挑戰(§6.6)。
+   */
+  function start(bossRef) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 出招:
+   * 1. 檢查 AP 足夠(含秘術師教官技折扣被動)、once_per_battle 限制
+   * 2. 單招傷害 = floor(總攻擊力 × 技能倍率 × 增益乘積)§6.3;多段 hits 逐段結算
+   * 3. 套本職武器 Boss +10%、龍騎 boss_dmg、寵物 Boss傷害被動
+   * 4. 結算技能效果 → activeEffects(duration 以「招」遞減)
+   * 5. 回傳 {damage, bossHp, effects} 供 UI 顯示
+   */
+  function useSkill(skillId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 效果引擎 — type 分派表,可擴充新 type 不改主流程(規格原則 4):
+   *   none | debuff_amp | combo_stack | self_stun | double_next | ap_refund
+   *   (P2+:vs_elite_bonus, first_strike_mult, once_per_battle, follow_up,
+   *    ap_spent_scaling, combo_consume, low_ap_mult, buff_synergy, vs_tower_bonus)
+   */
+  const effectHandlers = {
+    none: () => 1,
+    debuff_amp: (fx, st) => { /* TODO(P2) */ },
+    combo_stack: (fx, st) => { /* TODO(P2): 影舞者被動 ×1.5(§8.1) */ },
+    self_stun: (fx, st) => { /* TODO(P2) */ },
+    double_next: (fx, st) => { /* TODO(P2) */ },
+    ap_refund: (fx, st) => { /* TODO(P2) */ },
+  };
+
+  /** 撤退(視同失敗)§6.4 */
+  function retreat() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 失敗結算(§6.5):損耗 = floor(消耗AP × 損耗率),其餘退回;Boss 滿血重生。
+   * 損耗率依 bossRef.kind 查 CONFIG.apLossRate。
+   */
+  function settleDefeat() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 勝利結算(§6.6):金幣+強化石+抽卡券(CONFIG.gacha.ticketRewards)
+   * → progression.onBossDefeated;該 Boss 永久不可再挑戰。
+   */
+  function settleVictory() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  return { start, useSkill, retreat, effectHandlers,
+           get battle() { return battle; } };
+})();
+
+/* ===== systems/gacha.js ===== */
+/**
+ * systems/gacha — 抽卡引擎(§9)
+ */
+QF.systems.gacha = (() => {
+  /** 探險值滿 100 自動轉券(tasks.complete 內呼叫;溢出保留)§9.1 */
+  function convertExplorePoints() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 抽一次(指定大陸池):
+   * 1. 扣該大陸券
+   * 2. 決定稀有度:基礎機率(§9.2)+ 保底覆寫(§9.3,各池獨立計數,出貨重置)
+   * 3. 傳說級內 30% 出寵物
+   * 4. 從池中該稀有度隨機抽條目
+   * 5. 重複武器 → 轉突破素材(§9.5);緋色雙星 → 解鎖劍聖(§8.4)
+   * 6. 寫圖鑑 codex、emit gacha:result
+   */
+  function draw(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 顯示用機率表(禁忌未達成圖鑑前隱藏)§9.2 */
+  function displayRates(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 保底進度查詢(UI 用) */
+  function pityStatus(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 匯入獎池 JSON 合併(設定頁;驗證條目結構,未知類型照收)§9.5 */
+  function importPools(json) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  return { convertExplorePoints, draw, displayRates, pityStatus, importPools };
+})();
+
+/* ===== systems/forge.js ===== */
+/**
+ * systems/forge — 武器強化/突破、背包與裝備(§9.6)
+ */
+QF.systems.forge = (() => {
+  /** 武器實體目前 ATK = 基礎ATK + 強化等級 × round(基礎ATK×0.06) */
+  function weaponATK(instance) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 強化 +1:成本 強化石 n×2 + 金幣 n×30;+10 以上另需稀有強化石 1。
+   * 上限依稀有度(CONFIG.forge.enhanceCap)+ 突破加成。
+   */
+  function enhance(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 突破:消耗突破素材,ATK 上限 +10%,最多 5 次(§9.5) */
+  function breakthrough(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 裝備武器(不限職業;本職類型才吃流派被動與 Boss +10%,§8.2) */
+  function equip(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 是否裝備本職武器(被動生效判定,classes/combat 共用) */
+  function isMainClassWeapon() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  return { weaponATK, enhance, breakthrough, equip, isMainClassWeapon };
+})();
+
+/* ===== systems/pets.js ===== */
+/**
+ * systems/pets — 寵物系統(§10)
+ * 超稀有輔助,不參與出招;同時出戰 1 隻。
+ */
+QF.systems.pets = (() => {
+  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家公式 */
+  function gainExp(playerExpGained) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  /** 出戰寵物切換 */
+  function setActive(petInstanceId) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  /**
+   * 被動加成查詢(tasks/gacha/combat 呼叫):
+   * type ∈ exp | gold | stone_rate | boss_dmg
+   * 加成 = 基礎值 × (1 + 寵物等級 × 0.02)
+   */
+  function passiveBonus(type) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  return { gainExp, setActive, passiveBonus };
+})();
+
+/* ===== systems/classes.js ===== */
+/**
+ * systems/classes — 職業系統(§8)
+ */
+QF.systems.classes = (() => {
+  /**
+   * 轉職(Lv.5 起;不可逆):
+   * - 首次選職免費;重轉需轉職卷軸(金幣 50,000 × 已轉職次數)§8.2
+   * - 任何轉職後:職業技能全清空重新收集(教官/通用保留)§7.4
+   * - 轉入隱藏職業首次不耗卷軸(§8.4)
+   * - classChangeCount++、classTaskCounter 歸零
+   */
+  function changeClass(classId) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 購買轉職卷軸(公會商店;金幣僅來自任務) */
+  function buyScroll() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /**
+   * 職業技能線解鎖檢查(§7.5):
+   * 技1 轉職即得;技2 該職業累計30任務;技3 該職業擊破任一 Boss。
+   * tasks.complete / combat.settleVictory 後呼叫。
+   */
+  function checkSkillUnlocks() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 流派被動查詢(裝備本職武器才生效,§8.2);回傳 {type, value} 或 null */
+  function activePassive() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 技能格配置(6格,劍聖+1;可混搭通用/職業/教官)§6.2 */
+  function setLoadout(skillIds) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  /** 玩家目前可用技能總表(通用+已解鎖職業技+已習得教官技) */
+  function ownedSkills() { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  return { changeClass, buyScroll, checkSkillUnlocks, activePassive, setLoadout, ownedSkills };
+})();
+
+/* ===== systems/importer.js ===== */
+/**
+ * systems/importer — 雙格式匯入(§5)
+ * 解析→預覽(不寫入)→確認建立。畸形輸入不崩潰(§17)。
+ */
+QF.systems.importer = (() => {
+  /** 自動偵測格式:含逗號表頭 → CSV,否則簡易文字 */
+  function detect(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /**
+   * CSV 解析(§5.1):欄位 名稱,類型,難度,截止日,標籤,母任務,備註
+   * - 母任務欄填名稱,同批中母須先於子出現
+   * - 備註 every:3 = 週期間隔
+   * 回傳 [{ok, task?|error?, raw}] 逐筆結果
+   */
+  function parseCSV(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /**
+   * 簡易文字解析(§5.2):[難度][類型] 名稱 @日期 #標籤 >母任務
+   * - [難度]必填;[類型]預設一次性;[週期:N]
+   * - 錯誤行標紅附原因,不阻擋其他行
+   */
+  function parseText(text) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 預覽結果 → 確認寫入(逐筆呼叫 tasks.create,處理母子關聯) */
+  function commit(previewRows) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  return { detect, parseCSV, parseText, commit };
+})();
+
+/* ===== systems/ai_prompt.js ===== */
+/**
+ * systems/ai_prompt — AI 任務發布:提示詞模板流(§12)
+ * 不呼叫任何 API(規格原則 6)。
+ */
+QF.systems.aiPrompt = (() => {
+  /**
+   * 提示詞模板全文(§12.2;注意修正原稿錯字「검視」→「檢視」)。
+   * {名稱}{描述}{耗時}{截止日}{是/否}{標籤} 為插值欄位。
+   */
+  const TEMPLATE = `你是《Questfall — 任務冒險錄》的任務設計師。…`; // TODO(P3): 貼入 §12.2 全文
+
+  /** 表單資料 → 完整提示詞字串 */
+  function generate(form) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  /** 複製到剪貼簿(navigator.clipboard,含 fallback) */
+  function copyToClipboard(text) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  return { TEMPLATE, generate, copyToClipboard };
+})();
+
+/* ===== systems/battlecode.js ===== */
+/**
+ * systems/battlecode — 戰績碼(好友比較過渡方案,§13.3)
+ * base64 短字串 + 簡易校驗和;純同樂,不做防篡改。
+ */
+QF.systems.battlecode = (() => {
+  /** 匯出:{名稱, level, 稱號, towerFloor, bossesKilled, tasksCompleted} + checksum → base64 */
+  function exportCode() { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  /** 解析好友戰績碼(校驗失敗回 null);UI 並列比較 */
+  function parseCode(code) { /* TODO(P3) */ throw new Error('not implemented'); }
+
+  return { exportCode, parseCode };
+})();
+
+/* ===== ui/components.js ===== */
+/**
+ * ui/components — 共用 UI 元件與動效
+ */
+QF.ui.components = (() => {
+  /** 通用:h('div', {class:'x'}, children) 建元素小工具 */
+  function h(tag, attrs = {}, children = []) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** Toast 提示(如「戰意已滿,去挑戰 Boss 吧」§6.1) */
+  function toast(msg) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 確認彈窗 */
+  function confirmModal(msg, onOk) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 慶祝動效:完成任務/升級/出貨(史詩以上)— CSS 動畫(§14) */
+  function celebrate(kind) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 任務卡片(清單共用;逾期標紅、難度色、快速完成按鈕) */
+  function taskCard(task) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 進度條(EXP 條 / AP 槽 / 探索度 / Boss HP 共用) */
+  function progressBar(value, max, cls) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 稀有度徽章(顏色依 --r-* 變數) */
+  function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
+
+  return { h, toast, confirmModal, celebrate, taskCard, progressBar, rarityBadge };
+})();
+
+/* ===== ui/pages/home.js ===== */
+/**
+ * 冒險者主頁(§14):角色卡(名稱/稱號/等級/EXP條/AP槽/金幣)、
+ * 今日任務清單、Streak、快速完成按鈕。
+ */
+QF.ui.pages.home = {
+  render(container) { /* TODO(P1) */ },
+  // 訂閱 task:completed / level:up / ap:changed 刷新
+};
+
+/* ===== ui/pages/tasks.js ===== */
+/**
+ * 任務管理(§14):全部任務(篩選:類型/標籤/狀態)、新增/編輯表單、
+ * 里程碑樹狀顯示、逾期標紅、封存。
+ * 編輯難度時 UI 顯示「難度與獎勵連動,無法單獨調整獎勵」(§12.3)。
+ */
+QF.ui.pages.tasks = {
+  render(container) { /* TODO(P1) */ },
+};
+
+/* ===== ui/pages/publish.js ===== */
+/**
+ * 發布任務 AI(§12、§14):表單(名稱[必填]、描述、預估耗時、截止日、拆解?、標籤)
+ * + 「產生提示詞並複製」+ 使用說明(貼到自己的 Claude 對話 → 回貼匯入頁)。
+ */
+QF.ui.pages.publish = {
+  render(container) { /* TODO(P3):呼叫 QF.systems.aiPrompt */ },
+};
+
+/* ===== ui/pages/import.js ===== */
+/**
+ * 匯入(§5、§14):貼上框(自動偵測 CSV/簡易文字)→ 預覽確認畫面
+ * (逐筆列出解析結果、錯誤行標紅附原因)→ 確認後寫入。
+ */
+QF.ui.pages.import = {
+  render(container) { /* TODO(P1):呼叫 QF.systems.importer */ },
+};
+
+/* ===== ui/pages/worldmap.js ===== */
+/**
+ * 世界地圖(§2、§14):6 大陸卡片(鎖定/駐紮/已征服狀態)、
+ * 切換駐紮、中央攻略塔入口(6 陸全破後解鎖)。
+ */
+QF.ui.pages.worldmap = {
+  render(container) { /* TODO(P2) */ },
+};
+
+/* ===== ui/pages/continent.js ===== */
+/**
+ * 大陸頁(§2.2、§14):探索度條與里程碑(30/60/90)、教官試煉、
+ * 冒險者挑戰(計時/進度)、Boss 入口(90% 解鎖)、該大陸圖鑑進度。
+ */
+QF.ui.pages.continent = {
+  render(container, params /* {id} */) { /* TODO(P2) */ },
+};
+
+/* ===== ui/pages/tower.js ===== */
+/**
+ * 攻略塔(§2.4、§14):目前層數(/100)、本層探索度、層主入口、
+ * 爬塔記錄;通關 100 層後顯示二週目開關(v1 僅預留)。
+ */
+QF.ui.pages.tower = {
+  render(container) { /* TODO(P4) */ },
+};
+
+/* ===== ui/pages/battle.js ===== */
+/**
+ * Boss 戰(§6.4、§14):
+ * 戰前:Boss 名稱/HP、目前 AP、技能配置(可調)→「開戰」。
+ * 戰中:6 技能格出招、傷害顯示、Boss HP 條、增益/減益圖示(剩餘招數)、撤退鈕。
+ * 結算:勝利/失敗畫面(AP 損耗明細)。
+ */
+QF.ui.pages.battle = {
+  render(container, params /* {bossRef} */) { /* TODO(P2):呼叫 QF.systems.combat */ },
+};
+
+/* ===== ui/pages/gacha.js ===== */
+/**
+ * 抽卡(§9、§14):選池(已解鎖大陸)、券數、機率表(禁忌未達成前隱藏)、
+ * 保底進度、抽卡動畫(簡易)、出貨慶祝(史詩以上)。
+ */
+QF.ui.pages.gacha = {
+  render(container) { /* TODO(P2):呼叫 QF.systems.gacha */ },
+};
+
+/* ===== ui/pages/inventory.js ===== */
+/**
+ * 背包/鍛造(§9.6、§10、§14):武器列表(裝備/強化/突破,成本顯示)、
+ * 寵物列表(出戰切換)、素材數量。
+ */
+QF.ui.pages.inventory = {
+  render(container) { /* TODO(P2):呼叫 QF.systems.forge / pets */ },
+};
+
+/* ===== ui/pages/guild.js ===== */
+/**
+ * 技能/職業 公會頁(§7、§8、§14):轉職(含卷軸購買/不可逆確認)、
+ * 職業技能線進度、6 格技能配置介面(拖放或點選)、教官技能一覽。
+ */
+QF.ui.pages.guild = {
+  render(container) { /* TODO(P2):呼叫 QF.systems.classes */ },
+};
+
+/* ===== ui/pages/codex.js ===== */
+/**
+ * 圖鑑(§14):武器/寵物/稱號/徽章收集狀態(未得顯示剪影);
+ * 帳號共用(codex 跨角色槽)。禁忌達成後機率表才顯示該級(§9.2)。
+ */
+QF.ui.pages.codex = {
+  render(container) { /* TODO(P4) */ },
+};
+
+/* ===== ui/pages/settings.js ===== */
+/**
+ * 設定(§13、§14):角色槽管理(練分身)、存檔匯出/匯入、
+ * 戰績碼(匯出/貼上好友碼並列比較)、獎池 JSON 匯入、顯示稱號選擇。
+ */
+QF.ui.pages.settings = {
+  render(container) { /* TODO(P1):存檔匯出入;P3:戰績碼/獎池匯入;P4:多角色槽 */ },
+};
+
+/* ===== ui/router.js ===== */
+/**
+ * ui/router — 單頁導覽(§14)+ app 啟動
+ * 各頁面模組介面:{ render(container, params), title, navIcon?, hidden? }
+ */
+QF.ui.router = (() => {
+  /** 頁面註冊表(§14 頁面結構) */
+  const routes = {
+    home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: true },
+    tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: true },
+    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   nav: false },
+    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: false },
+    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   nav: true },
+    continent: { page: () => QF.ui.pages.continent, title: '大陸',       nav: false },
+    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     nav: false },
+    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    nav: false },
+    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: true },
+    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: true },
+    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: true },
+    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: false },
+    settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: false },
+  };
+
+  /** 導頁:goto('continent', {id:'c1'}) */
+  function goto(route, params) { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** 產生底部/側邊導覽列 */
+  function renderNav() { /* TODO(P1) */ throw new Error('not implemented'); }
+
+  /** app 啟動:載存檔(無則新手建角)→ dailyCheck → renderNav → goto('home') */
+  function boot() {
+    // TODO(P1)
+    console.log('Questfall 骨架已載入 — boot() 尚未實作');
+  }
+
+  return { routes, goto, renderNav, boot };
+})();
+
+document.addEventListener('DOMContentLoaded', () => QF.ui.router.boot());
+
+</script>
+</body>
+</html>
