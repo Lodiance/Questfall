@@ -84,19 +84,25 @@ QF.systems.tasks = (() => {
     if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
   }
 
-  /** 依難度表計算獎勵(套 Streak 於 EXP/金幣;ratio 供里程碑母任務 ×0.5)§4.1、§4.4 */
-  function computeRewards(難度, ratio) {
+  /** 依難度表計算獎勵(Streak + 流派被動;ratio 供里程碑母任務 ×0.5)§4.1、§4.4、§8.1 */
+  function computeRewards(task, ratio) {
     const c = char();
-    const base = C().taskRewards[難度];
+    const base = C().taskRewards[task.難度];
     const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
+    let exp = base.exp * sm, gold = base.gold * sm, ap = base.ap;
+    let stoneRate = base.stoneRate, stoneCount = base.stoneCount, rareStoneRate = base.rareStoneRate;
+    const pv = QF.systems.classes.activePassive();
+    if (pv) {
+      if (pv.type === 'exp_all') exp *= (1 + pv.value);
+      else if (pv.type === 'small_exp_mult' && task.難度 === '小') exp *= pv.value;
+      if (pv.type === 'daily_gold' && task.類型 === '每日') gold *= (1 + pv.value);
+      if (pv.type === 'epic_ap_bonus' && task.難度 === '史詩') ap += pv.value;
+      if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
+    }
     return {
-      exp: Math.floor(base.exp * sm * ratio),
-      gold: Math.floor(base.gold * sm * ratio),
-      ap: Math.floor(base.ap * ratio),
-      explore: Math.floor(base.explore * ratio),
-      stoneRate: base.stoneRate,
-      stoneCount: Math.floor(base.stoneCount * ratio),
-      rareStoneRate: base.rareStoneRate * ratio,
+      exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
+      explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
+      rareStoneRate: rareStoneRate * ratio,
     };
   }
 
@@ -132,7 +138,7 @@ QF.systems.tasks = (() => {
     const today = utils().todayStr();
     if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
 
-    const rewards = applyRewards(computeRewards(t.難度, 1));
+    const rewards = applyRewards(computeRewards(t, 1));
 
     if (isRecurring(t)) {
       t.lastCompletedDate = today;
@@ -149,6 +155,7 @@ QF.systems.tasks = (() => {
     if (t.母任務id) settleMilestoneIfDone(t.母任務id);
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
+    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
 
     state().persist();
     events().emit('task:completed', { task: t, rewards });
@@ -166,7 +173,7 @@ QF.systems.tasks = (() => {
     if (!allDone) return;
     parent.狀態 = '完成';
     parent.完成時間 = new Date().toISOString();
-    const rew = applyRewards(computeRewards(parent.難度, C().milestoneParentRewardRatio));
+    const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
     c.stats.tasksCompleted++;
     events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
   }

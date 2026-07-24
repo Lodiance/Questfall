@@ -48,17 +48,38 @@ QF.systems.combat = (() => {
       bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
-      effects: [], usedOnce: [], log: [], result: null,
+      effects: [], usedOnce: [], log: [], result: null, lastSkillId: null,
     };
     QF.core.events.emit('battle:start', { boss });
     return { ok: true };
   }
 
-  function activeMult() {
-    let m = 1;
-    battle.effects.forEach((e) => { if (e.type === 'debuff_amp') m *= (1 + e.value); });
-    if (battle.pendingSelfStun) m *= Math.max(0, 1 - battle.pendingSelfStun);
-    if (battle.pendingDouble) m *= 2;
+  function passive() { return (QF.systems.classes && QF.systems.classes.activePassive) ? QF.systems.classes.activePassive() : null; }
+
+  /** 教官技能 AP 折扣(秘術師流派被動)§8.1 */
+  function apCostOf(sk) {
+    let ap = sk.AP消耗;
+    const pv = passive();
+    if (pv && pv.type === 'instructor_ap_discount' && /教官/.test(sk.來源 || '')) ap = Math.max(pv.min || 1, ap - pv.value);
+    return ap;
+  }
+
+  /** 本招增益乘積(§6.3、§7.1;含條件型效果與流派被動) */
+  function castMult(sk) {
+    const fx = sk.效果 || { type: 'none' }; const b = battle; let m = 1;
+    b.effects.forEach((e) => { if (e.type === 'debuff_amp') m *= (1 + e.value); });
+    if (b.pendingSelfStun) m *= Math.max(0, 1 - b.pendingSelfStun);
+    if (b.pendingDouble) m *= 2;
+    const pv = passive();
+    const amp = (pv && pv.type === 'combo_stack_amp') ? (1 + pv.value) : 1; // 影舞者
+    if (fx.type === 'combo_stack') m *= (1 + (b.comboStack + fx.value) * amp);
+    else if (fx.type === 'combo_consume') m *= (1 + b.comboStack * amp);
+    if (fx.type === 'first_strike_mult' && b.strikeCount === 0) m *= fx.value;
+    if (fx.type === 'follow_up' && b.lastSkillId === fx.after) m *= (1 + fx.value);
+    if (fx.type === 'ap_spent_scaling') m *= (1 + Math.floor(b.apSpent / fx.per) * fx.value);
+    if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
+    if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
+    if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     return m;
   }
 
@@ -66,18 +87,15 @@ QF.systems.combat = (() => {
   function estimate(skillId) {
     if (!battle) return 0;
     const sk = skillById(skillId); if (!sk) return 0;
-    const fx = sk.效果 || {};
-    let m = activeMult();
-    if (fx.type === 'combo_stack') m *= (1 + battle.comboStack + fx.value);
     const atk = QF.systems.progression.totalATK();
-    let d = Math.floor(atk * sk.倍率 * m) * (sk.hits || 1);
+    let d = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
     if (QF.systems.forge.isMainClassWeapon()) d = Math.floor(d * (1 + C().mainClassWeaponBossBonus));
     return d;
   }
 
   function minUsableCost() {
     const used = battle.usedOnce;
-    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map((s) => s.AP消耗);
+    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map(apCostOf);
     return costs.length ? Math.min(...costs) : Infinity;
   }
 
@@ -87,17 +105,12 @@ QF.systems.combat = (() => {
     const sk = skillById(skillId);
     if (!sk || !inLoadout(skillId)) return { ok: false, msg: '技能不在配置' };
     const fx = sk.效果 || { type: 'none' };
-    const apCost = sk.AP消耗;
+    const apCost = apCostOf(sk);
     if (fx.type === 'once_per_battle' && battle.usedOnce.includes(skillId)) return { ok: false, msg: '本場已用過' };
     if (battle.apSpent + apCost > battle.apCap) return { ok: false, msg: 'AP 不足' };
 
-    let m = activeMult();
-    battle.pendingSelfStun = 0; battle.pendingDouble = false;
-    if (fx.type === 'combo_stack') { battle.comboStack += fx.value; m *= (1 + battle.comboStack); }
-    else battle.comboStack = 0;
-
     const atk = QF.systems.progression.totalATK();
-    let dmg = Math.floor(atk * sk.倍率 * m) * (sk.hits || 1);
+    let dmg = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
     if (QF.systems.forge.isMainClassWeapon()) dmg = Math.floor(dmg * (1 + C().mainClassWeaponBossBonus));
 
     battle.apSpent += apCost;
@@ -105,13 +118,18 @@ QF.systems.combat = (() => {
     battle.bossHp -= dmg; battle.strikeCount++;
     if (fx.type === 'once_per_battle') battle.usedOnce.push(skillId);
 
-    // 既有效果 duration 遞減
-    battle.effects.forEach((e) => e.remaining--);
-    battle.effects = battle.effects.filter((e) => e.remaining > 0);
-    // 套用本招效果
-    if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    // combo 狀態
+    if (fx.type === 'combo_stack') battle.comboStack += fx.value;
+    else battle.comboStack = 0; // combo_consume 亦歸零(已消耗)
+    // pending 清除(本招已套用),再由本招設定給下一招
+    battle.pendingSelfStun = 0; battle.pendingDouble = false;
     if (fx.type === 'self_stun') battle.pendingSelfStun = fx.value;
     if (fx.type === 'double_next') battle.pendingDouble = true;
+    // 既有 duration 效果遞減 + 套用本招 debuff_amp
+    battle.effects.forEach((e) => e.remaining--);
+    battle.effects = battle.effects.filter((e) => e.remaining > 0);
+    if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    battle.lastSkillId = skillId;
 
     battle.log.unshift({ name: sk.名稱, dmg, bossHp: Math.max(0, battle.bossHp) });
     if (battle.log.length > 8) battle.log.pop();

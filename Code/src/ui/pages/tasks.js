@@ -17,7 +17,10 @@ QF.ui.pages.tasks = {
 
       page.appendChild(C.h('div', { class: 'toolbar' }, [
         C.h('div', { class: 'toolbar-title', text: '任務管理' }),
-        C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
+        C.h('div', { class: 'toolbar-actions' }, [
+          C.h('button', { class: 'btn', text: '匯入', onClick: () => QF.ui.router.goto('import') }),
+          C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
+        ]),
       ]));
 
       // 篩選列

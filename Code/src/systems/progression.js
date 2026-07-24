@@ -146,6 +146,7 @@ QF.systems.progression = (() => {
       const s = QF.core.state.save; if (!s.codex.titles.includes('conquer:' + id)) s.codex.titles.push('conquer:' + id);
       const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
       if (all) c.tower.unlocked = true;
+      if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); } // 職業技3(§7.5)
       QF.core.events.emit('boss:defeated', { continent: id });
     }
   }

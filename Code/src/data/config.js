@@ -35,9 +35,12 @@ QF.data.CONFIG = {
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
 
-  /* §8.2 A 案起始武器(P2 無職業先給通用鐵劍;各職本職起始武器待 P2c/P3) */
+  /* §8.2 A 案起始武器(無職業給通用鐵劍;選職/晉升缺本職武器時發對應見習武器) */
   starterWeapon: 'wp_iron_sword',
-  starterWeaponByClass: {},
+  starterWeaponByClass: {
+    cls_sword: 'sw_sword', cls_great: 'sw_great', cls_dual: 'sw_dual', cls_lance: 'sw_lance',
+    cls_bow: 'sw_bow', cls_dagger: 'sw_dagger', cls_hammer: 'sw_hammer', cls_staff: 'sw_staff',
+  },
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },

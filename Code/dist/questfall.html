@@ -308,6 +308,23 @@ p { margin: 0 0 8px; }
 .sk-meta { font-size: 9.5px; color: var(--text-dim); margin-top: 2px; }
 .sk-est { font-size: 11px; color: var(--gold); margin-top: 3px; }
 
+/* ---------- 公會 / 職業 ---------- */
+.toolbar-actions { display: flex; gap: 6px; }
+.class-card { background: #1f1d2b; border: 1px solid var(--border); border-radius: 13px; padding: 14px; margin-bottom: 12px; }
+.class-head { display: flex; align-items: center; justify-content: space-between; }
+.class-name { font-size: 17px; font-weight: 600; }
+.class-passive { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: 12.5px; color: var(--text-dim); }
+.class-passive.on { color: #8fd694; }
+.skill-slot.empty { color: var(--text-mute); display: flex; align-items: center; justify-content: center; font-size: 18px; border-style: dashed; cursor: default; }
+.skill-pool { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 20px; padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+.sk-chip.on { background: #2a2540; border-color: var(--accent); color: #c9c4ee; }
+.sk-src { font-size: 9px; color: var(--text-dim); }
+.class-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; cursor: pointer; }
+.class-opt:hover { border-color: var(--accent); }
+.class-opt.cur { opacity: 0.6; cursor: default; }
+.co-name { font-size: 14px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }
@@ -398,9 +415,12 @@ QF.data.CONFIG = {
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
 
-  /* §8.2 A 案起始武器(P2 無職業先給通用鐵劍;各職本職起始武器待 P2c/P3) */
+  /* §8.2 A 案起始武器(無職業給通用鐵劍;選職/晉升缺本職武器時發對應見習武器) */
   starterWeapon: 'wp_iron_sword',
-  starterWeaponByClass: {},
+  starterWeaponByClass: {
+    cls_sword: 'sw_sword', cls_great: 'sw_great', cls_dual: 'sw_dual', cls_lance: 'sw_lance',
+    cls_bow: 'sw_bow', cls_dagger: 'sw_dagger', cls_hammer: 'sw_hammer', cls_staff: 'sw_staff',
+  },
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
@@ -608,6 +628,18 @@ QF.data.GACHA_POOLS = {
       所屬大陸: 'c6', 圖示: '🌠', 基礎ATK: 100, 效果: { unlockClass: 'cls_saint' } },
   ],
 };
+
+/** §8.2 A 案:各職本職「見習武器」(不進抽卡池,選職時發放;gacha 索引一併收錄) */
+QF.data.STARTER_WEAPONS = [
+  { id: 'sw_sword',  名稱: '見習劍',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 8, 效果: null },
+  { id: 'sw_great',  名稱: '見習大劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '普通', 所屬大陸: 'c1', 圖示: '⚔️', 基礎ATK: 8, 效果: null },
+  { id: 'sw_dual',   名稱: '見習雙刀', 類型: '武器', 子類型: '雙刀',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🔪', 基礎ATK: 8, 效果: null },
+  { id: 'sw_lance',  名稱: '見習長槍', 類型: '武器', 子類型: '長槍',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🔱', 基礎ATK: 8, 效果: null },
+  { id: 'sw_bow',    名稱: '見習弓',   類型: '武器', 子類型: '弓',       稀有度: '普通', 所屬大陸: 'c1', 圖示: '🏹', 基礎ATK: 8, 效果: null },
+  { id: 'sw_dagger', 名稱: '見習匕首', 類型: '武器', 子類型: '匕首',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🗡', 基礎ATK: 8, 效果: null },
+  { id: 'sw_hammer', 名稱: '見習鎚',   類型: '武器', 子類型: '戰錘',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🔨', 基礎ATK: 8, 效果: null },
+  { id: 'sw_staff',  名稱: '見習法杖', 類型: '武器', 子類型: '法杖',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🪄', 基礎ATK: 8, 效果: null },
+];
 
 /* ===== data/bosses.js ===== */
 /**
@@ -964,19 +996,25 @@ QF.systems.tasks = (() => {
     if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
   }
 
-  /** 依難度表計算獎勵(套 Streak 於 EXP/金幣;ratio 供里程碑母任務 ×0.5)§4.1、§4.4 */
-  function computeRewards(難度, ratio) {
+  /** 依難度表計算獎勵(Streak + 流派被動;ratio 供里程碑母任務 ×0.5)§4.1、§4.4、§8.1 */
+  function computeRewards(task, ratio) {
     const c = char();
-    const base = C().taskRewards[難度];
+    const base = C().taskRewards[task.難度];
     const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
+    let exp = base.exp * sm, gold = base.gold * sm, ap = base.ap;
+    let stoneRate = base.stoneRate, stoneCount = base.stoneCount, rareStoneRate = base.rareStoneRate;
+    const pv = QF.systems.classes.activePassive();
+    if (pv) {
+      if (pv.type === 'exp_all') exp *= (1 + pv.value);
+      else if (pv.type === 'small_exp_mult' && task.難度 === '小') exp *= pv.value;
+      if (pv.type === 'daily_gold' && task.類型 === '每日') gold *= (1 + pv.value);
+      if (pv.type === 'epic_ap_bonus' && task.難度 === '史詩') ap += pv.value;
+      if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
+    }
     return {
-      exp: Math.floor(base.exp * sm * ratio),
-      gold: Math.floor(base.gold * sm * ratio),
-      ap: Math.floor(base.ap * ratio),
-      explore: Math.floor(base.explore * ratio),
-      stoneRate: base.stoneRate,
-      stoneCount: Math.floor(base.stoneCount * ratio),
-      rareStoneRate: base.rareStoneRate * ratio,
+      exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
+      explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
+      rareStoneRate: rareStoneRate * ratio,
     };
   }
 
@@ -1012,7 +1050,7 @@ QF.systems.tasks = (() => {
     const today = utils().todayStr();
     if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
 
-    const rewards = applyRewards(computeRewards(t.難度, 1));
+    const rewards = applyRewards(computeRewards(t, 1));
 
     if (isRecurring(t)) {
       t.lastCompletedDate = today;
@@ -1029,6 +1067,7 @@ QF.systems.tasks = (() => {
     if (t.母任務id) settleMilestoneIfDone(t.母任務id);
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
+    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
 
     state().persist();
     events().emit('task:completed', { task: t, rewards });
@@ -1046,7 +1085,7 @@ QF.systems.tasks = (() => {
     if (!allDone) return;
     parent.狀態 = '完成';
     parent.完成時間 = new Date().toISOString();
-    const rew = applyRewards(computeRewards(parent.難度, C().milestoneParentRewardRatio));
+    const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
     c.stats.tasksCompleted++;
     events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
   }
@@ -1293,6 +1332,7 @@ QF.systems.progression = (() => {
       const s = QF.core.state.save; if (!s.codex.titles.includes('conquer:' + id)) s.codex.titles.push('conquer:' + id);
       const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
       if (all) c.tower.unlocked = true;
+      if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); } // 職業技3(§7.5)
       QF.core.events.emit('boss:defeated', { continent: id });
     }
   }
@@ -1355,17 +1395,38 @@ QF.systems.combat = (() => {
       bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
-      effects: [], usedOnce: [], log: [], result: null,
+      effects: [], usedOnce: [], log: [], result: null, lastSkillId: null,
     };
     QF.core.events.emit('battle:start', { boss });
     return { ok: true };
   }
 
-  function activeMult() {
-    let m = 1;
-    battle.effects.forEach((e) => { if (e.type === 'debuff_amp') m *= (1 + e.value); });
-    if (battle.pendingSelfStun) m *= Math.max(0, 1 - battle.pendingSelfStun);
-    if (battle.pendingDouble) m *= 2;
+  function passive() { return (QF.systems.classes && QF.systems.classes.activePassive) ? QF.systems.classes.activePassive() : null; }
+
+  /** 教官技能 AP 折扣(秘術師流派被動)§8.1 */
+  function apCostOf(sk) {
+    let ap = sk.AP消耗;
+    const pv = passive();
+    if (pv && pv.type === 'instructor_ap_discount' && /教官/.test(sk.來源 || '')) ap = Math.max(pv.min || 1, ap - pv.value);
+    return ap;
+  }
+
+  /** 本招增益乘積(§6.3、§7.1;含條件型效果與流派被動) */
+  function castMult(sk) {
+    const fx = sk.效果 || { type: 'none' }; const b = battle; let m = 1;
+    b.effects.forEach((e) => { if (e.type === 'debuff_amp') m *= (1 + e.value); });
+    if (b.pendingSelfStun) m *= Math.max(0, 1 - b.pendingSelfStun);
+    if (b.pendingDouble) m *= 2;
+    const pv = passive();
+    const amp = (pv && pv.type === 'combo_stack_amp') ? (1 + pv.value) : 1; // 影舞者
+    if (fx.type === 'combo_stack') m *= (1 + (b.comboStack + fx.value) * amp);
+    else if (fx.type === 'combo_consume') m *= (1 + b.comboStack * amp);
+    if (fx.type === 'first_strike_mult' && b.strikeCount === 0) m *= fx.value;
+    if (fx.type === 'follow_up' && b.lastSkillId === fx.after) m *= (1 + fx.value);
+    if (fx.type === 'ap_spent_scaling') m *= (1 + Math.floor(b.apSpent / fx.per) * fx.value);
+    if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
+    if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
+    if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     return m;
   }
 
@@ -1373,18 +1434,15 @@ QF.systems.combat = (() => {
   function estimate(skillId) {
     if (!battle) return 0;
     const sk = skillById(skillId); if (!sk) return 0;
-    const fx = sk.效果 || {};
-    let m = activeMult();
-    if (fx.type === 'combo_stack') m *= (1 + battle.comboStack + fx.value);
     const atk = QF.systems.progression.totalATK();
-    let d = Math.floor(atk * sk.倍率 * m) * (sk.hits || 1);
+    let d = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
     if (QF.systems.forge.isMainClassWeapon()) d = Math.floor(d * (1 + C().mainClassWeaponBossBonus));
     return d;
   }
 
   function minUsableCost() {
     const used = battle.usedOnce;
-    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map((s) => s.AP消耗);
+    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map(apCostOf);
     return costs.length ? Math.min(...costs) : Infinity;
   }
 
@@ -1394,17 +1452,12 @@ QF.systems.combat = (() => {
     const sk = skillById(skillId);
     if (!sk || !inLoadout(skillId)) return { ok: false, msg: '技能不在配置' };
     const fx = sk.效果 || { type: 'none' };
-    const apCost = sk.AP消耗;
+    const apCost = apCostOf(sk);
     if (fx.type === 'once_per_battle' && battle.usedOnce.includes(skillId)) return { ok: false, msg: '本場已用過' };
     if (battle.apSpent + apCost > battle.apCap) return { ok: false, msg: 'AP 不足' };
 
-    let m = activeMult();
-    battle.pendingSelfStun = 0; battle.pendingDouble = false;
-    if (fx.type === 'combo_stack') { battle.comboStack += fx.value; m *= (1 + battle.comboStack); }
-    else battle.comboStack = 0;
-
     const atk = QF.systems.progression.totalATK();
-    let dmg = Math.floor(atk * sk.倍率 * m) * (sk.hits || 1);
+    let dmg = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
     if (QF.systems.forge.isMainClassWeapon()) dmg = Math.floor(dmg * (1 + C().mainClassWeaponBossBonus));
 
     battle.apSpent += apCost;
@@ -1412,13 +1465,18 @@ QF.systems.combat = (() => {
     battle.bossHp -= dmg; battle.strikeCount++;
     if (fx.type === 'once_per_battle') battle.usedOnce.push(skillId);
 
-    // 既有效果 duration 遞減
-    battle.effects.forEach((e) => e.remaining--);
-    battle.effects = battle.effects.filter((e) => e.remaining > 0);
-    // 套用本招效果
-    if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    // combo 狀態
+    if (fx.type === 'combo_stack') battle.comboStack += fx.value;
+    else battle.comboStack = 0; // combo_consume 亦歸零(已消耗)
+    // pending 清除(本招已套用),再由本招設定給下一招
+    battle.pendingSelfStun = 0; battle.pendingDouble = false;
     if (fx.type === 'self_stun') battle.pendingSelfStun = fx.value;
     if (fx.type === 'double_next') battle.pendingDouble = true;
+    // 既有 duration 效果遞減 + 套用本招 debuff_amp
+    battle.effects.forEach((e) => e.remaining--);
+    battle.effects = battle.effects.filter((e) => e.remaining > 0);
+    if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    battle.lastSkillId = skillId;
 
     battle.log.unshift({ name: sk.名稱, dmg, bossHp: Math.max(0, battle.bossHp) });
     if (battle.log.length > 8) battle.log.pop();
@@ -1484,6 +1542,7 @@ QF.systems.gacha = (() => {
     index = {};
     const pools = QF.data.GACHA_POOLS || {};
     for (const cid in pools) (pools[cid] || []).forEach((it) => { if (it && it.id) index[it.id] = it; });
+    (QF.data.STARTER_WEAPONS || []).forEach((it) => { if (it && it.id) index[it.id] = it; }); // §8.2 見習武器
   }
   function itemRef(ref) { if (!index) buildIndex(); return index[ref] || null; }
   function poolOf(cid) { return (QF.data.GACHA_POOLS || {})[cid] || []; }
@@ -1715,35 +1774,106 @@ QF.systems.pets = (() => {
  * systems/classes — 職業系統(§8)
  */
 QF.systems.classes = (() => {
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
+
+  function classById(id) {
+    return (QF.data.CLASSES || []).find((x) => x.id === id)
+      || (QF.data.HIDDEN_CLASSES || []).find((x) => x.id === id) || null;
+  }
+  function skill(id) { return QF.systems.combat.skillById(id); }
+
+  /** 再轉職價格(首次選職免費;§8.2:50000 × 已轉職次數)*/
+  function scrollPrice() { return C().classChange.scrollBasePrice * (char().classChangeCount + 1); }
+
+  /** 缺本職武器 → 發對應見習武器並裝備(§8.2 A案) */
+  function grantStarterIfNeeded(cls) {
+    const c = char();
+    const has = (c.inventory.weapons || []).some((w) => { const it = QF.systems.forge.itemRef(w.ref); return it && it.子類型 === cls.武器類型; });
+    if (!has) { const ref = C().starterWeaponByClass[cls.id]; if (ref) { const iid = QF.systems.forge.grantStarter(ref); c.equippedWeapon = iid; } }
+  }
+
+  function cleanLoadout() {
+    const c = char();
+    const owned = new Set([...(c.skillsOwned.common || []), ...(c.skillsOwned.instructor || []), ...(c.skillsOwned.class || [])]);
+    c.skillLoadout = (c.skillLoadout || []).filter((id) => owned.has(id));
+  }
+
   /**
-   * 轉職(Lv.5 起;不可逆):
-   * - 首次選職免費;重轉需轉職卷軸(金幣 50,000 × 已轉職次數)§8.2
-   * - 任何轉職後:職業技能全清空重新收集(教官/通用保留)§7.4
-   * - 轉入隱藏職業首次不耗卷軸(§8.4)
-   * - classChangeCount++、classTaskCounter 歸零
+   * 轉職(§8.2、§7.4):
+   * - Lv.5 起;首次免費,重轉需金幣(轉職卷軸)。
+   * - 逐技能保留:目標職業技能線含有才保留(基礎職互不共享 → 全清)。
+   * - 技1 轉職即得;classTaskCounter 歸零;缺本職武器發見習武器。
    */
-  function changeClass(classId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function changeClass(classId) {
+    const c = char(); const cls = classById(classId);
+    if (!cls) return { ok: false, msg: '無此職業' };
+    if (c.level < C().classChange.minLevel) return { ok: false, msg: `Lv.${C().classChange.minLevel} 起可轉職` };
+    if (c.class === classId) return { ok: false, msg: '已是該職業' };
+    const first = c.class === null;
+    if (!first) {
+      const price = scrollPrice();
+      if (c.gold < price) return { ok: false, msg: `轉職卷軸需 ${price.toLocaleString()} 金幣` };
+      c.gold -= price; c.classChangeCount++;
+    }
+    const targetIds = new Set((cls.skills || []).map((s) => s.id));
+    c.skillsOwned.class = (c.skillsOwned.class || []).filter((id) => targetIds.has(id)); // §7.4 逐技能保留
+    c.class = classId; c.classTaskCounter = 0; c.classBossKilled = false;
+    const s1 = (cls.skills || [])[0];
+    if (s1 && !c.skillsOwned.class.includes(s1.id)) c.skillsOwned.class.push(s1.id);
+    grantStarterIfNeeded(cls);
+    cleanLoadout();
+    QF.core.state.persist(); QF.core.events.emit('class:changed', { classId });
+    return { ok: true };
+  }
 
-  /** 購買轉職卷軸(公會商店;金幣僅來自任務) */
-  function buyScroll() { /* TODO(P2) */ throw new Error('not implemented'); }
+  function buyScroll() { return { price: scrollPrice() }; }
 
-  /**
-   * 職業技能線解鎖檢查(§7.5):
-   * 技1 轉職即得;技2 該職業累計30任務;技3 該職業擊破任一 Boss。
-   * tasks.complete / combat.settleVictory 後呼叫。
-   */
-  function checkSkillUnlocks() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 技能線解鎖(§7.5):技2=30 任務;技3=以該職業擊破 Boss */
+  function checkSkillUnlocks() {
+    const c = char(); if (!c.class) return;
+    const cls = classById(c.class); if (!cls || !cls.skills) return;
+    const owned = c.skillsOwned.class;
+    const s2 = cls.skills[1], s3 = cls.skills[2];
+    if (s2 && !owned.includes(s2.id) && c.classTaskCounter >= C().classSkillUnlock.skill2Tasks) {
+      owned.push(s2.id); QF.core.events.emit('skill:unlocked', { id: s2.id, 名稱: s2.名稱 });
+    }
+    if (s3 && !owned.includes(s3.id) && c.classBossKilled) {
+      owned.push(s3.id); QF.core.events.emit('skill:unlocked', { id: s3.id, 名稱: s3.名稱 });
+    }
+  }
 
-  /** 流派被動查詢(裝備本職武器才生效,§8.2);回傳 {type, value} 或 null */
-  function activePassive() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 流派被動(裝備本職武器才生效,§8.2);回傳 {type,value,...} 或 null */
+  function activePassive() {
+    const c = char(); if (!c.class) return null;
+    const cls = classById(c.class); if (!cls) return null;
+    if (!QF.systems.forge.isMainClassWeapon()) return null;
+    return cls.被動 || null;
+  }
 
-  /** 技能格配置(6格,劍聖+1;可混搭通用/職業/教官)§6.2 */
-  function setLoadout(skillIds) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function maxSlots() {
+    let n = C().skillSlots;
+    const cls = classById(char().class);
+    if (cls && cls.特色 && cls.特色.extraSkillSlot) n += cls.特色.extraSkillSlot; // 劍聖 +1
+    return n;
+  }
 
-  /** 玩家目前可用技能總表(通用+已解鎖職業技+已習得教官技) */
-  function ownedSkills() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 設定出戰配置(6 格;僅限已擁有技能)§6.2 */
+  function setLoadout(skillIds) {
+    const c = char();
+    const owned = new Set([...(c.skillsOwned.common || []), ...(c.skillsOwned.instructor || []), ...(c.skillsOwned.class || [])]);
+    c.skillLoadout = skillIds.filter((id) => owned.has(id)).slice(0, maxSlots());
+    QF.core.state.persist(); QF.core.events.emit('loadout:changed');
+  }
 
-  return { changeClass, buyScroll, checkSkillUnlocks, activePassive, setLoadout, ownedSkills };
+  /** 玩家可用技能(通用 + 已解鎖職業 + 已習得教官) */
+  function ownedSkills() {
+    const c = char();
+    return [...(c.skillsOwned.common || []), ...(c.skillsOwned.class || []), ...(c.skillsOwned.instructor || [])]
+      .map(skill).filter(Boolean);
+  }
+
+  return { classById, changeClass, buyScroll, scrollPrice, checkSkillUnlocks, activePassive, setLoadout, ownedSkills, maxSlots };
 })();
 
 /* ===== systems/importer.js ===== */
@@ -2215,7 +2345,10 @@ QF.ui.pages.tasks = {
 
       page.appendChild(C.h('div', { class: 'toolbar' }, [
         C.h('div', { class: 'toolbar-title', text: '任務管理' }),
-        C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
+        C.h('div', { class: 'toolbar-actions' }, [
+          C.h('button', { class: 'btn', text: '匯入', onClick: () => QF.ui.router.goto('import') }),
+          C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
+        ]),
       ]));
 
       // 篩選列
@@ -3010,11 +3143,120 @@ QF.ui.pages.inventory = {
 
 /* ===== ui/pages/guild.js ===== */
 /**
- * 技能/職業 公會頁(§7、§8、§14):轉職(含卷軸購買/不可逆確認)、
- * 職業技能線進度、6 格技能配置介面(拖放或點選)、教官技能一覽。
+ * 技能/職業 公會頁(§7、§8、§14):轉職(不可逆確認/卷軸)、職業技能線進度、
+ * 6 格出戰配置(點選)、教官/通用技能一覽。
  */
 QF.ui.pages.guild = {
-  render(container) { /* TODO(P2):呼叫 QF.systems.classes */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, X = QF.systems.classes, K = QF.systems.combat, evs = QF.core.events;
+    const PASSIVE_DESC = {
+      exp_all: '全任務 EXP +5%', epic_ap_bonus: '史詩任務 AP +2', combo_stack_amp: '連段效果 +50%',
+      boss_dmg: 'Boss 戰全傷害 +8%', daily_gold: '每日任務金幣 +25%', small_exp_mult: '小型任務 EXP ×2',
+      stone_rate_add: '強化石掉率 +15%', instructor_ap_discount: '教官技能 AP −1',
+    };
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page guild' });
+      page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '技能 / 職業' })]));
+
+      // 職業卡
+      const cls = c.class ? X.classById(c.class) : null;
+      const passiveActive = !!X.activePassive();
+      page.appendChild(C.h('div', { class: 'class-card' }, [
+        C.h('div', { class: 'class-head' }, [
+          C.h('div', { class: 'class-name', text: cls ? cls.名稱 : '流浪者' }),
+          c.level >= QF.data.CONFIG.classChange.minLevel
+            ? C.h('button', { class: 'btn', text: c.class ? '轉職' : '選擇職業', onClick: () => openClassModal() })
+            : C.h('span', { class: 'muted small', text: 'Lv.5 起可選職' }),
+        ]),
+        cls ? C.h('div', { class: 'class-passive' + (passiveActive ? ' on' : '') },
+          [C.h('span', { text: '流派被動:' + (PASSIVE_DESC[cls.被動.type] || '') }),
+           C.h('span', { class: 'muted small', text: passiveActive ? '✓ 生效中' : '需裝備本職武器(' + cls.武器類型 + ')' })])
+          : C.h('div', { class: 'muted small', text: '無職業被動。Lv.5 起於此選職。' }),
+      ]));
+
+      // 職業技能線
+      if (cls && cls.skills && cls.skills.length) {
+        const owned = c.skillsOwned.class || [];
+        const line = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '職業技能線' })]);
+        const cond = ['轉職即得', `以本職完成 ${QF.data.CONFIG.classSkillUnlock.skill2Tasks} 任務(${Math.min(c.classTaskCounter, 30)}/30)`, '以本職擊破任一 Boss'];
+        cls.skills.forEach((s, i) => {
+          const got = owned.includes(s.id);
+          line.appendChild(C.h('div', { class: 'kv' }, [
+            C.h('span', { text: (got ? '✓ ' : '🔒 ') + s.名稱 + ` · AP${s.AP消耗} ×${s.倍率}` }),
+            C.h('span', { class: 'muted small', text: got ? '已習得' : cond[i] }),
+          ]));
+        });
+        page.appendChild(line);
+      }
+
+      // 出戰配置
+      page.appendChild(loadoutPanel(c));
+
+      container.appendChild(page);
+    }
+
+    function loadoutPanel(c) {
+      const max = X.maxSlots();
+      const load = (c.skillLoadout || []).slice(0, max);
+      const panel = C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: `出戰配置(${load.length}/${max})` }),
+        C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '點配置中技能移除;點下方技能加入。' }),
+      ]);
+      const slots = C.h('div', { class: 'skill-grid' });
+      for (let i = 0; i < max; i++) {
+        const id = load[i];
+        const sk = id ? K.skillById(id) : null;
+        slots.appendChild(sk
+          ? C.h('button', { class: 'skill-slot', onClick: () => X.setLoadout(load.filter((x) => x !== id)) },
+              [C.h('div', { class: 'sk-name', text: sk.名稱 }), C.h('div', { class: 'sk-meta', text: `AP${sk.AP消耗} ×${sk.倍率}` })])
+          : C.h('div', { class: 'skill-slot empty', text: '＋' }));
+      }
+      panel.appendChild(slots);
+
+      panel.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 6px' }, text: '可用技能' }));
+      const pool = C.h('div', { class: 'skill-pool' });
+      X.ownedSkills().forEach((sk) => {
+        const inLoad = load.includes(sk.id);
+        const src = sk.來源 && sk.來源.startsWith('教官') ? '教' : (sk.來源 === '通用' ? '通' : '職');
+        pool.appendChild(C.h('button', { class: 'sk-chip' + (inLoad ? ' on' : ''),
+          onClick: () => { if (inLoad) X.setLoadout(load.filter((x) => x !== sk.id)); else if (load.length < max) X.setLoadout([...load, sk.id]); else C.toast('配置已滿'); } },
+          [C.h('span', { class: 'sk-src', text: src }), document.createTextNode(' ' + sk.名稱)]));
+      });
+      panel.appendChild(pool);
+      return panel;
+    }
+
+    function openClassModal() {
+      const c = S.char();
+      const list = C.h('div', { class: 'form' }, [C.h('h3', { text: c.class ? '轉職(不可逆)' : '選擇職業' })]);
+      if (c.class) list.appendChild(C.h('div', { class: 'reward-note', text: `平行轉職不可逆,且職業技能重新收集。卷軸費用:${X.scrollPrice().toLocaleString()} 金幣(現有 ${c.gold.toLocaleString()})。` }));
+      (QF.data.CLASSES || []).forEach((cl) => {
+        const isCur = c.class === cl.id;
+        list.appendChild(C.h('div', { class: 'class-opt' + (isCur ? ' cur' : ''), onClick: isCur ? null : () => pick(cl) }, [
+          C.h('div', {}, [C.h('div', { class: 'co-name', text: cl.名稱 + '(' + cl.武器類型 + ')' }),
+            C.h('div', { class: 'muted small', text: PASSIVE_DESC[cl.被動.type] || '' })]),
+          isCur ? C.h('span', { class: 'tag-eq', text: '目前' }) : C.h('span', { class: 'muted', text: '›' }),
+        ]));
+      });
+      list.appendChild(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
+      const close = C.modal(list);
+
+      function pick(cl) {
+        const doIt = () => { const r = X.changeClass(cl.id); if (!r.ok) C.toast(r.msg, 'error'); else { close(); C.toast('已轉職為 ' + cl.名稱, 'success'); } };
+        if (c.class) C.confirmModal(`轉職為「${cl.名稱}」?此動作不可逆,職業技能將重新收集。`, doIt, { okText: '轉職' });
+        else doIt();
+      }
+    }
+
+    const handler = () => draw();
+    const names = ['class:changed', 'loadout:changed', 'skill:unlocked', 'forge:changed', 'save:written'];
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };
 
 /* ===== ui/pages/codex.js ===== */
@@ -3117,13 +3359,13 @@ QF.ui.router = (() => {
     worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   nav: '世界', icon: '🗺️', ready: true },
     gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: '抽卡', icon: '🎴', ready: true },
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
-    import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: '匯入', icon: '📥', ready: true },
+    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: '公會', icon: '⚔️', ready: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
+    import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
-    guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  ready: false },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
