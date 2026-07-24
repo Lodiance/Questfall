@@ -20,6 +20,7 @@ const BUILD_ORDER = [
   'data/gacha_pools.js',
   'data/bosses.js',
   'data/instructors.js',
+  'data/recipes.js',
   // core
   'core/utils.js',
   'core/events.js',

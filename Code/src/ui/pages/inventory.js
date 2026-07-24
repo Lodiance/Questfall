@@ -27,7 +27,7 @@ QF.ui.pages.inventory = {
       if (tab === '武器') drawWeapons(page, c, weapons);
       else if (tab === '寵物') drawPets(page, c);
       else if (tab === '材料') drawMaterials(page, c);
-      else page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '武器製作(圖紙 + 材料合成)於 P2 後續開放。' })]));
+      else drawCraft(page, c);
 
       container.appendChild(page);
     }
@@ -63,6 +63,7 @@ QF.ui.pages.inventory = {
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
           C.h('button', { class: 'btn', onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); },
             html: `突破 <span class="cost">素材 ${btMats}/1</span>` }),
+          isEq ? null : C.h('button', { class: 'btn', text: '拆解', onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
       ]);
     }
@@ -100,12 +101,42 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'kv' }, [C.h('span', { text: '強化石' }), C.h('span', { text: U.fmt(c.stones) })]),
         C.h('div', { class: 'kv' }, [C.h('span', { text: '稀有強化石' }), C.h('span', { text: U.fmt(c.rareStones) })]),
       ]);
-      const bm = c.inventory.breakMats || {}; const keys = Object.keys(bm).filter((k) => bm[k] > 0);
-      if (keys.length) {
+      const mats = c.inventory.materials || {}; const mk = Object.keys(mats).filter((k) => mats[k] > 0);
+      if (mk.length) {
+        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '製作材料' }));
+        mk.forEach((k) => { const md = (QF.data.MATERIALS || {})[k] || { 名稱: k, 圖示: '' }; card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: md.圖示 + ' ' + md.名稱 }), C.h('span', { text: '×' + mats[k] })])); });
+      }
+      const bm = c.inventory.breakMats || {}; const bk = Object.keys(bm).filter((k) => bm[k] > 0);
+      if (bk.length) {
         card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破素材(重複武器轉換)' }));
-        keys.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
+        bk.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
       }
       page.appendChild(card);
+    }
+
+    function matReq(r) {
+      const parts = [];
+      for (const m in r.材料) { const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' }; parts.push(`${md.圖示}${md.名稱} ${r.材料[m]}`); }
+      if (r.金幣) parts.push('🪙' + r.金幣);
+      return parts.join(' · ');
+    }
+    function drawCraft(page, c) {
+      const bps = c.inventory.blueprints || [];
+      if (!bps.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無圖紙。擊破 Boss 可獲得圖紙;拆解武器可得材料。' })])); return; }
+      const list = C.h('div', { class: 'inv-list' });
+      bps.forEach((bpId) => {
+        const r = F.recipeById(bpId); if (!r) return;
+        const item = F.itemRef(r.產出武器); const ok = F.canCraft(r);
+        list.appendChild(C.h('div', { class: 'inv-card' }, [
+          C.h('div', { class: 'wp-icon', text: item.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+            C.h('div', { class: 'muted small', text: matReq(r) }),
+          ]),
+          C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),
+        ]));
+      });
+      page.appendChild(list);
     }
 
     const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed'];

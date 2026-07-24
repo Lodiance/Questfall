@@ -30,7 +30,7 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: [], materials: {}, breakMats: {} },
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {} },
       equippedWeapon: starterIid, activePet: null,
       tasks: [],
       streak: 0, lastStreakDate: null,

@@ -118,6 +118,7 @@ QF.systems.tasks = (() => {
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;
     if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
+    if (utils().roll(C().craftMatDropRate)) { const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1; } // §9.8 材料掉落
     return Object.assign({}, rew, { stonesGained, rareGained });
   }
 

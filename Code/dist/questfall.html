@@ -467,6 +467,15 @@ QF.data.CONFIG = {
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
   },
 
+  /* §9.8 拆解武器產出材料(依稀有度) */
+  dismantle: {
+    普通: { mat_iron: 2 }, 稀有: { mat_iron: 4, mat_leather: 1 },
+    史詩: { mat_iron: 6, mat_leather: 2, mat_essence: 1 },
+    傳說: { mat_iron: 10, mat_leather: 4, mat_essence: 2 },
+    禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
+  },
+  craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
+
   /* §10 寵物 */
   pet: { expRatio: 0.65, passiveGrowth: 0.02 },
 
@@ -649,7 +658,7 @@ QF.data.STARTER_WEAPONS = [
  */
 QF.data.BOSSES = [
   { id: 'boss_c1', 大陸: 'c1', 名稱: '蒼角獸王', 圖示: '☠', 預期等級: 8,  hp: 3200, challengeApThreshold: 60,
-    獎勵: { gold: 800, stones: 12, rareStones: 1, tickets: 3 } },
+    獎勵: { gold: 800, stones: 12, rareStones: 1, tickets: 3, blueprint: 'bp_dawn_blade', materials: { mat_iron: 12, mat_leather: 4, mat_essence: 1 } } },
   { id: 'boss_c2', 大陸: 'c2', 名稱: '', 圖示: '', 預期等級: 18, hp: 7800 },
   { id: 'boss_c3', 大陸: 'c3', 名稱: '', 圖示: '', 預期等級: 28, hp: 15000 },
   { id: 'boss_c4', 大陸: 'c4', 名稱: '', 圖示: '', 預期等級: 38, hp: 26000 },
@@ -676,6 +685,29 @@ QF.data.INSTRUCTORS = [
     trial: { type: 'single_day_tasks', count: 6, 描述: '單日完成 6 個任務' } },
   { 大陸: 'c6', 名稱: '', skillId: 'sk_ins_c6',
     trial: { type: 'streak', value: 14, 描述: 'Streak 達 14' } },
+];
+
+/* ===== data/recipes.js ===== */
+/**
+ * RECIPES / MATERIALS — 武器製作(§9.8)
+ * 圖紙(blueprint,id 以 bp_ 開頭)蒐集到即永久解鎖配方;製作消耗材料 + 金幣。
+ * 材料存於角色 inventory.materials { matId: 數量 };來源:拆解武器、Boss、任務掉落。
+ */
+QF.data.MATERIALS = {
+  mat_iron:    { 名稱: '鐵料', 圖示: '⛓️' },
+  mat_leather: { 名稱: '皮革', 圖示: '🟫' },
+  mat_essence: { 名稱: '精魂', 圖示: '🔮' },
+};
+
+QF.data.RECIPES = [
+  { id: 'bp_steel_sword', 名稱: '精鋼闊劍・圖紙', 產出武器: 'wp_steel_sword', 稀有度: '稀有',
+    材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },
+  { id: 'bp_twin_dagger', 名稱: '雙生匕首・圖紙', 產出武器: 'wp_twin_dagger', 稀有度: '稀有',
+    材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },
+  { id: 'bp_iron_spear', 名稱: '長柄鐵槍・圖紙', 產出武器: 'wp_iron_spear', 稀有度: '稀有',
+    材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },
+  { id: 'bp_dawn_blade', 名稱: '晨露之刃・圖紙', 產出武器: 'wp_dawn_blade', 稀有度: '史詩',
+    材料: { mat_iron: 20, mat_leather: 6, mat_essence: 2 }, 金幣: 2000 },
 ];
 
 /* ===== core/utils.js ===== */
@@ -790,7 +822,7 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: [], materials: {}, breakMats: {} },
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {} },
       equippedWeapon: starterIid, activePet: null,
       tasks: [],
       streak: 0, lastStreakDate: null,
@@ -1030,6 +1062,7 @@ QF.systems.tasks = (() => {
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;
     if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
+    if (utils().roll(C().craftMatDropRate)) { const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1; } // §9.8 材料掉落
     return Object.assign({}, rew, { stonesGained, rareGained });
   }
 
@@ -1497,6 +1530,8 @@ QF.systems.combat = (() => {
     const rew = boss.獎勵 || {};
     c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
+    if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
+    if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };
     battle = null;
@@ -1734,6 +1769,42 @@ QF.systems.forge = (() => {
     return !!(cls && item && (cls.武器類型 === item.子類型));
   }
 
+  /** §9.8 武器製作 */
+  function recipeById(id) { return (QF.data.RECIPES || []).find((r) => r.id === id); }
+  function canCraft(r) {
+    const c = char(); const mats = c.inventory.materials || {};
+    if (c.gold < (r.金幣 || 0)) return false;
+    for (const m in r.材料) if ((mats[m] || 0) < r.材料[m]) return false;
+    return true;
+  }
+  function craft(bpId) {
+    const c = char();
+    if (!(c.inventory.blueprints || []).includes(bpId)) return { ok: false, msg: '尚未取得此圖紙' };
+    const r = recipeById(bpId); if (!r) return { ok: false, msg: '無此配方' };
+    if (!canCraft(r)) return { ok: false, msg: '材料或金幣不足' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const m in r.材料) mats[m] -= r.材料[m];
+    c.gold -= r.金幣 || 0;
+    const iid = QF.core.utils.uuid();
+    c.inventory.weapons.push({ iid, ref: r.產出武器, level: 0, breakthrough: 0 });
+    const s = QF.core.state.save; if (!s.codex.weapons.includes(r.產出武器)) s.codex.weapons.push(r.產出武器);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, ref: r.產出武器 };
+  }
+  /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
+  function dismantle(instanceId) {
+    const c = char(); const list = c.inventory.weapons || [];
+    if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
+    if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
+    const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
+    const item = itemRef(list[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    list.splice(i, 1);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, got };
+  }
+
   /** 發放起始武器(§8.2 A案;缺本職武器時補) */
   function grantStarter(ref) {
     const c = char();
@@ -1744,7 +1815,7 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef };
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle };
 })();
 
 /* ===== systems/pets.js ===== */
@@ -3052,7 +3123,7 @@ QF.ui.pages.inventory = {
       if (tab === '武器') drawWeapons(page, c, weapons);
       else if (tab === '寵物') drawPets(page, c);
       else if (tab === '材料') drawMaterials(page, c);
-      else page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '武器製作(圖紙 + 材料合成)於 P2 後續開放。' })]));
+      else drawCraft(page, c);
 
       container.appendChild(page);
     }
@@ -3088,6 +3159,7 @@ QF.ui.pages.inventory = {
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
           C.h('button', { class: 'btn', onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); },
             html: `突破 <span class="cost">素材 ${btMats}/1</span>` }),
+          isEq ? null : C.h('button', { class: 'btn', text: '拆解', onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
       ]);
     }
@@ -3125,12 +3197,42 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'kv' }, [C.h('span', { text: '強化石' }), C.h('span', { text: U.fmt(c.stones) })]),
         C.h('div', { class: 'kv' }, [C.h('span', { text: '稀有強化石' }), C.h('span', { text: U.fmt(c.rareStones) })]),
       ]);
-      const bm = c.inventory.breakMats || {}; const keys = Object.keys(bm).filter((k) => bm[k] > 0);
-      if (keys.length) {
+      const mats = c.inventory.materials || {}; const mk = Object.keys(mats).filter((k) => mats[k] > 0);
+      if (mk.length) {
+        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '製作材料' }));
+        mk.forEach((k) => { const md = (QF.data.MATERIALS || {})[k] || { 名稱: k, 圖示: '' }; card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: md.圖示 + ' ' + md.名稱 }), C.h('span', { text: '×' + mats[k] })])); });
+      }
+      const bm = c.inventory.breakMats || {}; const bk = Object.keys(bm).filter((k) => bm[k] > 0);
+      if (bk.length) {
         card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破素材(重複武器轉換)' }));
-        keys.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
+        bk.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
       }
       page.appendChild(card);
+    }
+
+    function matReq(r) {
+      const parts = [];
+      for (const m in r.材料) { const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' }; parts.push(`${md.圖示}${md.名稱} ${r.材料[m]}`); }
+      if (r.金幣) parts.push('🪙' + r.金幣);
+      return parts.join(' · ');
+    }
+    function drawCraft(page, c) {
+      const bps = c.inventory.blueprints || [];
+      if (!bps.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無圖紙。擊破 Boss 可獲得圖紙;拆解武器可得材料。' })])); return; }
+      const list = C.h('div', { class: 'inv-list' });
+      bps.forEach((bpId) => {
+        const r = F.recipeById(bpId); if (!r) return;
+        const item = F.itemRef(r.產出武器); const ok = F.canCraft(r);
+        list.appendChild(C.h('div', { class: 'inv-card' }, [
+          C.h('div', { class: 'wp-icon', text: item.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+            C.h('div', { class: 'muted small', text: matReq(r) }),
+          ]),
+          C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),
+        ]));
+      });
+      page.appendChild(list);
     }
 
     const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed'];

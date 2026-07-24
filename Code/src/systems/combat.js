@@ -150,6 +150,8 @@ QF.systems.combat = (() => {
     const rew = boss.獎勵 || {};
     c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
+    if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
+    if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };
     battle = null;

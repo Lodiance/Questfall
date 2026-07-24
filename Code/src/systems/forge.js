@@ -89,6 +89,42 @@ QF.systems.forge = (() => {
     return !!(cls && item && (cls.武器類型 === item.子類型));
   }
 
+  /** §9.8 武器製作 */
+  function recipeById(id) { return (QF.data.RECIPES || []).find((r) => r.id === id); }
+  function canCraft(r) {
+    const c = char(); const mats = c.inventory.materials || {};
+    if (c.gold < (r.金幣 || 0)) return false;
+    for (const m in r.材料) if ((mats[m] || 0) < r.材料[m]) return false;
+    return true;
+  }
+  function craft(bpId) {
+    const c = char();
+    if (!(c.inventory.blueprints || []).includes(bpId)) return { ok: false, msg: '尚未取得此圖紙' };
+    const r = recipeById(bpId); if (!r) return { ok: false, msg: '無此配方' };
+    if (!canCraft(r)) return { ok: false, msg: '材料或金幣不足' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const m in r.材料) mats[m] -= r.材料[m];
+    c.gold -= r.金幣 || 0;
+    const iid = QF.core.utils.uuid();
+    c.inventory.weapons.push({ iid, ref: r.產出武器, level: 0, breakthrough: 0 });
+    const s = QF.core.state.save; if (!s.codex.weapons.includes(r.產出武器)) s.codex.weapons.push(r.產出武器);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, ref: r.產出武器 };
+  }
+  /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
+  function dismantle(instanceId) {
+    const c = char(); const list = c.inventory.weapons || [];
+    if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
+    if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
+    const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
+    const item = itemRef(list[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    list.splice(i, 1);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, got };
+  }
+
   /** 發放起始武器(§8.2 A案;缺本職武器時補) */
   function grantStarter(ref) {
     const c = char();
@@ -99,5 +135,5 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef };
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle };
 })();

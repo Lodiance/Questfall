@@ -87,6 +87,15 @@ QF.data.CONFIG = {
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
   },
 
+  /* §9.8 拆解武器產出材料(依稀有度) */
+  dismantle: {
+    普通: { mat_iron: 2 }, 稀有: { mat_iron: 4, mat_leather: 1 },
+    史詩: { mat_iron: 6, mat_leather: 2, mat_essence: 1 },
+    傳說: { mat_iron: 10, mat_leather: 4, mat_essence: 2 },
+    禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
+  },
+  craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
+
   /* §10 寵物 */
   pet: { expRatio: 0.65, passiveGrowth: 0.02 },
 
