@@ -119,8 +119,11 @@ QF.ui.components = (() => {
     return h('div', { class: 'bar ' + (cls || '') }, [h('div', { class: 'bar-fill', style: { width: pct + '%' } })]);
   }
 
-  /** 稀有度徽章(P2) */
-  function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 稀有度徽章(顏色依 --r-* 變數,§9.2) */
+  function rarityBadge(rarity) {
+    const m = { 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' };
+    return h('span', { class: 'rarity r-' + (m[rarity] || 'common'), text: rarity });
+  }
 
   /** 大陸底圖 SVG(離線內嵌;依主題)。P1:晨曦草海;其餘大陸 P2+ 補景,先用通用色。 */
   function sceneSVG(id) {

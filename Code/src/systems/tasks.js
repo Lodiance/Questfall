@@ -106,7 +106,8 @@ QF.systems.tasks = (() => {
     QF.systems.progression.gainExp(rew.exp);
     c.ap += rew.ap;                 // §6.1 儲存無上限
     c.gold += rew.gold;
-    c.explorePoints += rew.explore; // P1 僅累積數值;轉券於 P2(§4.1)
+    c.explorePoints += rew.explore; // §4.1
+    if (QF.systems.gacha && QF.systems.gacha.convertExplorePoints) QF.systems.gacha.convertExplorePoints(); // 滿 100 轉券(§9.1)
     let stonesGained = 0;
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;

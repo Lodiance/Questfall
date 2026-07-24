@@ -197,6 +197,61 @@ p { margin: 0 0 8px; }
 .milestone-group.collapsed .ms-children { display: none; }
 .ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
 
+/* ---------- 分頁列 ---------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.tab { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.tab.on { background: #2a2540; border-color: transparent; color: #c9c4ee; }
+
+/* ---------- 稀有度 ---------- */
+.rarity { font-size: 10px; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.rarity.r-common { background: #2f2f38; color: #c2c2cc; }
+.rarity.r-rare { background: #1c3a5c; color: #9fccf5; }
+.rarity.r-epic { background: #332a55; color: #cabbf0; }
+.rarity.r-legend { background: #3a3116; color: #f0cd7a; }
+.rarity.r-forbidden { background: #3a1420; color: #e88ba0; }
+.rar-dot.r-common { color: #c2c2cc; }
+.rar-dot.r-rare { color: #9fccf5; }
+.rar-dot.r-epic { color: #cabbf0; }
+.rar-dot.r-legend { color: #f0cd7a; }
+
+/* ---------- 背包 / 鍛造 ---------- */
+.inv-list { display: flex; flex-direction: column; gap: 7px; }
+.inv-card { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; cursor: pointer; }
+.inv-card.sel { border-color: var(--accent); }
+.inv-card.equipped { background: #1f1d2b; }
+.wp-icon { width: 34px; height: 34px; border-radius: 9px; background: #20202a; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.wp-icon.big { width: 44px; height: 44px; border-radius: 11px; font-size: 24px; }
+.inv-body { flex: 1; min-width: 0; }
+.wp-name { font-size: 13.5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.mini-btn { padding: 6px 12px; font-size: 11px; }
+.tag-eq { flex-shrink: 0; font-size: 11px; color: var(--success); }
+
+.forge-panel { background: #1f1d2b; border: 1.5px solid var(--accent); border-radius: 13px; padding: 13px; margin-bottom: 12px; }
+.fp-head { display: flex; align-items: center; gap: 11px; }
+.fp-id { flex: 1; min-width: 0; }
+.fp-atk { text-align: right; }
+.atk-num { font-size: 18px; font-weight: 600; color: var(--gold); }
+.atk-lbl { font-size: 9px; color: var(--text-dim); }
+.fp-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.fp-actions .cost { font-size: 10px; opacity: 0.85; margin-left: 4px; }
+
+/* ---------- 抽卡 ---------- */
+.pool-card { padding: 14px; border-radius: 14px; background: #1d2b1d; border: 1px solid var(--border); margin-bottom: 12px; }
+.pool-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+.pool-name { font-size: 17px; font-weight: 600; margin-top: 3px; }
+.bar.pity-rare .bar-fill { background: var(--r-rare); }
+.bar.pity-epic .bar-fill { background: var(--r-epic); }
+.bar.pity-legend .bar-fill { background: var(--r-legend); }
+.gacha-results { display: flex; flex-direction: column; gap: 7px; }
+.gres { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-left-width: 3px; border-radius: 10px; padding: 9px 11px; }
+.gres-icon { font-size: 22px; }
+.gres.r-common { border-left-color: var(--r-common); }
+.gres.r-rare { border-left-color: var(--r-rare); }
+.gres.r-epic { border-left-color: var(--r-epic); }
+.gres.r-legend { border-left-color: var(--r-legend); }
+.gres.r-forbidden { border-left-color: var(--r-forbidden); }
+.gres-name { font-size: 13.5px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }
@@ -281,10 +336,15 @@ QF.data.CONFIG = {
   ],
 
   /* §6 戰鬥 */
-  apMax: 80,
+  apMax: 80,             // 主頁戰意槽視覺基準;AP 儲存無上限(§6.1)
   skillSlots: 6,
-  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerElite: 0.20 }, // §6.5
+  apCapPerBattle: { continentBoss: 80 }, // §6.1 每場可投入 AP 上限(塔隨層數 P4)
+  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §8.2 A 案起始武器(P2 無職業先給通用鐵劍;各職本職起始武器待 P2c/P3) */
+  starterWeapon: 'wp_iron_sword',
+  starterWeaponByClass: {},
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
@@ -461,16 +521,21 @@ QF.data.HIDDEN_CLASSES = [
  * GACHA_POOLS — 獎池定義(§9.5、§9.6)
  * 每大陸池 v1:武器 8(普3/稀3/史2)+ 傳說 1 + 寵物 1;c6 另加禁忌「緋色雙星」。
  * 條目結構:{ id, 名稱, 類型, 子類型, 稀有度, 所屬大陸, 圖示, 基礎ATK, 效果 }
- * 類型可為任意字串(武器/寵物/造型/服飾/…),渲染層依類型分派,未知顯示「收藏品」。
- * 基礎ATK 範圍(×大陸難度係數):普通8–12 稀有16–22 史詩30–40 傳說55–70 禁忌100。
- * 支援執行期匯入合併:QF.systems.gacha.importPools(json)。
+ * 基礎ATK 為「套用大陸難度係數前」的值(forge 依所屬大陸係數換算)。
+ * 寵物條目:{ 類型:'寵物', 稀有度:'傳說', 被動:{type,基礎值} }(§10)。
  */
 QF.data.GACHA_POOLS = {
   c1: [
-    // TODO(P2): 晨曦草海池 — 基礎鐵製武器 ×8 + 傳說1 + 寵物1(名稱/emoji 實作時生成)
-    // 範例條目:
-    { id: 'wp_iron_sword', 名稱: '鐵製長劍', 類型: '武器', 子類型: '單手劍', 稀有度: '普通',
-      所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
+    { id: 'wp_iron_sword',   名稱: '鐵製長劍', 類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
+    { id: 'wp_iron_hammer',  名稱: '鐵頭木鎚', 類型: '武器', 子類型: '戰錘',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🔨', 基礎ATK: 9,  效果: null },
+    { id: 'wp_short_bow',    名稱: '獵人短弓', 類型: '武器', 子類型: '弓',       稀有度: '普通', 所屬大陸: 'c1', 圖示: '🏹', 基礎ATK: 11, 效果: null },
+    { id: 'wp_steel_sword',  名稱: '精鋼闊劍', 類型: '武器', 子類型: '單手劍',   稀有度: '稀有', 所屬大陸: 'c1', 圖示: '⚔️', 基礎ATK: 18, 效果: null },
+    { id: 'wp_twin_dagger',  名稱: '雙生匕首', 類型: '武器', 子類型: '匕首',     稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🔪', 基礎ATK: 20, 效果: null },
+    { id: 'wp_iron_spear',   名稱: '長柄鐵槍', 類型: '武器', 子類型: '長槍',     稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🔱', 基礎ATK: 19, 效果: null },
+    { id: 'wp_dawn_blade',   名稱: '晨露之刃', 類型: '武器', 子類型: '單手劍',   稀有度: '史詩', 所屬大陸: 'c1', 圖示: '🌅', 基礎ATK: 34, 效果: null },
+    { id: 'wp_dawn_greatsword', 名稱: '破曉巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 38, 效果: null },
+    { id: 'wp_light_saber',  名稱: '曦光聖劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c1', 圖示: '✨', 基礎ATK: 62, 效果: null },
+    { id: 'pet_grass_wolf',  名稱: '草原幼狼', 類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c1', 圖示: '🐺', 被動: { type: 'exp', 基礎值: 0.04 }, 效果: null },
   ],
   c2: [ /* TODO(P3): 炎系/曲刃 */ ],
   c3: [ /* TODO(P3): 冰系/水晶 */ ],
@@ -491,7 +556,8 @@ QF.data.GACHA_POOLS = {
  * 名稱/圖示 TODO 實作時生成。
  */
 QF.data.BOSSES = [
-  { id: 'boss_c1', 大陸: 'c1', 名稱: '', 圖示: '', 預期等級: 8,  hp: 3200 },
+  { id: 'boss_c1', 大陸: 'c1', 名稱: '蒼角獸王', 圖示: '☠', 預期等級: 8,  hp: 3200, challengeApThreshold: 60,
+    獎勵: { gold: 800, stones: 12, rareStones: 1, tickets: 3 } },
   { id: 'boss_c2', 大陸: 'c2', 名稱: '', 圖示: '', 預期等級: 18, hp: 7800 },
   { id: 'boss_c3', 大陸: 'c3', 名稱: '', 圖示: '', 預期等級: 28, hp: 15000 },
   { id: 'boss_c4', 大陸: 'c4', 名稱: '', 圖示: '', 預期等級: 38, hp: 26000 },
@@ -614,6 +680,8 @@ QF.core.state = (() => {
   function newCharacter(name) {
     const commonSkills = (QF.data.SKILLS && QF.data.SKILLS.common)
       ? QF.data.SKILLS.common.map((s) => s.id) : [];
+    const starterRef = (QF.data.CONFIG && QF.data.CONFIG.starterWeapon) || 'wp_iron_sword';
+    const starterIid = utils().uuid();
     return {
       名稱: name || '冒險者',
       level: 1, exp: 0,
@@ -630,8 +698,8 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [], pets: [], misc: [], blueprints: [], materials: {} },
-      equippedWeapon: null, activePet: null,
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: [], materials: {}, breakMats: {} },
+      equippedWeapon: starterIid, activePet: null,
       tasks: [],
       streak: 0, lastStreakDate: null,
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
@@ -858,7 +926,8 @@ QF.systems.tasks = (() => {
     QF.systems.progression.gainExp(rew.exp);
     c.ap += rew.ap;                 // §6.1 儲存無上限
     c.gold += rew.gold;
-    c.explorePoints += rew.explore; // P1 僅累積數值;轉券於 P2(§4.1)
+    c.explorePoints += rew.explore; // §4.1
+    if (QF.systems.gacha && QF.systems.gacha.convertExplorePoints) QF.systems.gacha.convertExplorePoints(); // 滿 100 轉券(§9.1)
     let stonesGained = 0;
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;
@@ -1139,56 +1208,217 @@ QF.systems.combat = (() => {
  * systems/gacha — 抽卡引擎(§9)
  */
 QF.systems.gacha = (() => {
-  /** 探險值滿 100 自動轉券(tasks.complete 內呼叫;溢出保留)§9.1 */
-  function convertExplorePoints() { /* TODO(P2) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
+  const ORDER = ['普通', '稀有', '史詩', '傳說', '禁忌'];
 
-  /**
-   * 抽一次(指定大陸池):
-   * 1. 扣該大陸券
-   * 2. 決定稀有度:基礎機率(§9.2)+ 保底覆寫(§9.3,各池獨立計數,出貨重置)
-   * 3. 傳說級內 30% 出寵物
-   * 4. 從池中該稀有度隨機抽條目
-   * 5. 重複武器 → 轉突破素材(§9.5);緋色雙星 → 解鎖劍聖(§8.4)
-   * 6. 寫圖鑑 codex、emit gacha:result
-   */
-  function draw(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  let index = null;
+  function buildIndex() {
+    index = {};
+    const pools = QF.data.GACHA_POOLS || {};
+    for (const cid in pools) (pools[cid] || []).forEach((it) => { if (it && it.id) index[it.id] = it; });
+  }
+  function itemRef(ref) { if (!index) buildIndex(); return index[ref] || null; }
+  function poolOf(cid) { return (QF.data.GACHA_POOLS || {})[cid] || []; }
 
-  /** 顯示用機率表(禁忌未達成圖鑑前隱藏)§9.2 */
-  function displayRates(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 有效機率:無禁忌條目的池,0.05% 併入傳說(§9.2) */
+  function ratesFor(cid) {
+    const b = C().gacha.baseRates;
+    const r = { 普通: b.普通, 稀有: b.稀有, 史詩: b.史詩, 傳說: b.傳說, 禁忌: b.禁忌 };
+    if (!poolOf(cid).some((i) => i.稀有度 === '禁忌')) { r.傳說 += r.禁忌; r.禁忌 = 0; }
+    return r;
+  }
+  /** 顯示用機率表(不含禁忌;§9.2)*/
+  function displayRates(cid) {
+    const r = ratesFor(cid);
+    return [['普通', r.普通], ['稀有', r.稀有], ['史詩', r.史詩], ['傳說', r.傳說]];
+  }
 
-  /** 保底進度查詢(UI 用) */
-  function pityStatus(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function ensurePity(cid) {
+    const c = char();
+    if (!c.pity[cid]) c.pity[cid] = { rare: 0, epic: 0, legend: 0 };
+    return c.pity[cid];
+  }
+  function pityThresholds(cid) { return C().gacha.pity[cid] || { rare: 10, epic: 50, legend: 120 }; }
+  function pityStatus(cid) {
+    const p = ensurePity(cid); const t = pityThresholds(cid);
+    return { rare: { cur: p.rare, max: t.rare }, epic: { cur: p.epic, max: t.epic }, legend: { cur: p.legend, max: t.legend } };
+  }
 
-  /** 匯入獎池 JSON 合併(設定頁;驗證條目結構,未知類型照收)§9.5 */
+  function rollRarity(cid) {
+    const r = ratesFor(cid); const x = Math.random(); let acc = 0;
+    for (const k of ORDER) { acc += r[k] || 0; if (x < acc) return k; }
+    return '普通';
+  }
+
+  /** 探險值滿 100 自動轉券(§9.1;綁駐紮地池)*/
+  function convertExplorePoints() {
+    const c = char(); const per = C().gacha.explorePerTicket; const cid = c.currentContinent || 'c1';
+    let made = 0;
+    while (c.explorePoints >= per) { c.explorePoints -= per; c.tickets[cid] = (c.tickets[cid] || 0) + 1; made++; }
+    if (made) QF.core.events.emit('tickets:changed', { continent: cid, made });
+    return made;
+  }
+
+  function addCodex(item) {
+    const s = QF.core.state.save;
+    const key = item.類型 === '寵物' ? 'pets' : 'weapons';
+    if (!s.codex[key].includes(item.id)) s.codex[key].push(item.id);
+  }
+
+  /** 抽一次(§9.2–9.5) */
+  function draw(cid) {
+    const c = char();
+    if ((c.tickets[cid] || 0) < 1) return { ok: false, msg: '抽卡券不足' };
+    c.tickets[cid] -= 1;
+
+    const p = ensurePity(cid); const t = pityThresholds(cid);
+    p.rare++; p.epic++; p.legend++;
+    let rarity = rollRarity(cid); let ri = ORDER.indexOf(rarity);
+    if (p.legend >= t.legend && ri < 3) rarity = '傳說';
+    else if (p.epic >= t.epic && ri < 2) rarity = '史詩';
+    else if (p.rare >= t.rare && ri < 1) rarity = '稀有';
+    ri = ORDER.indexOf(rarity);
+    if (ri >= 1) p.rare = 0; if (ri >= 2) p.epic = 0; if (ri >= 3) p.legend = 0;
+
+    const pool = poolOf(cid); let item = null;
+    if (rarity === '傳說' && Math.random() < C().gacha.petShareOfLegend) {
+      const pets = pool.filter((i) => i.類型 === '寵物' && i.稀有度 === '傳說');
+      if (pets.length) item = pets[(Math.random() * pets.length) | 0];
+    }
+    if (!item) {
+      let cands = pool.filter((i) => i.稀有度 === rarity && i.類型 !== '寵物');
+      for (let k = ri; k >= 0 && !cands.length; k--) cands = pool.filter((i) => i.稀有度 === ORDER[k] && i.類型 !== '寵物');
+      if (!cands.length) return { ok: false, msg: '獎池為空' };
+      item = cands[(Math.random() * cands.length) | 0];
+    }
+
+    addCodex(item);
+    let isNew = false, dup = false;
+    if (item.類型 === '寵物') {
+      if (!(c.inventory.pets || []).some((pt) => pt.ref === item.id)) { c.inventory.pets.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 1, exp: 0 }); isNew = true; }
+    } else if (!(c.inventory.weapons || []).some((w) => w.ref === item.id)) {
+      c.inventory.weapons.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 }); isNew = true;
+    } else {
+      const m = c.inventory.breakMats || (c.inventory.breakMats = {});
+      m[item.id] = (m[item.id] || 0) + 1; dup = true; // §9.5 重複轉突破素材
+    }
+
+    QF.core.state.persist();
+    const res = { ok: true, rarity, item, isNew, dup };
+    QF.core.events.emit('gacha:result', res);
+    return res;
+  }
+
+  /** 匯入獎池 JSON 合併(§9.5;P3) */
   function importPools(json) { /* TODO(P3) */ throw new Error('not implemented'); }
 
-  return { convertExplorePoints, draw, displayRates, pityStatus, importPools };
+  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, itemRef, ratesFor };
 })();
 
 /* ===== systems/forge.js ===== */
 /**
- * systems/forge — 武器強化/突破、背包與裝備(§9.6)
+ * systems/forge — 武器強化/突破、背包與裝備(§9.6、§8.2)
  */
 QF.systems.forge = (() => {
-  /** 武器實體目前 ATK = 基礎ATK + 強化等級 × round(基礎ATK×0.06) */
-  function weaponATK(instance) { /* TODO(P2) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
 
-  /**
-   * 強化 +1:成本 強化石 n×2 + 金幣 n×30;+10 以上另需稀有強化石 1。
-   * 上限依稀有度(CONFIG.forge.enhanceCap)+ 突破加成。
-   */
-  function enhance(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 池條目查詢(所有大陸池索引;gacha 建索引) */
+  function itemRef(ref) { return QF.systems.gacha.itemRef(ref); }
 
-  /** 突破:消耗突破素材,ATK 上限 +10%,最多 5 次(§9.5) */
-  function breakthrough(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function coeff(cid) {
+    const cont = (QF.data.CONTINENTS || []).find((x) => x.id === cid);
+    return cont ? cont.難度係數 : 1;
+  }
+  /** 套用大陸難度係數 + 突破加成後的基礎 ATK */
+  function effectiveBase(item, breakthrough) {
+    const base = Math.round(item.基礎ATK * coeff(item.所屬大陸));
+    return Math.round(base * (1 + (breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
+  }
+
+  /** 武器實體目前 ATK = 有效基礎 + 強化等級 × round(有效基礎×0.06) */
+  function weaponATK(inst) {
+    const item = itemRef(inst.ref);
+    if (!item) return 0;
+    const base = Math.round(item.基礎ATK * coeff(item.所屬大陸));
+    const per = Math.max(1, Math.round(base * 0.06));
+    const btBase = Math.round(base * (1 + (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
+    return btBase + (inst.level || 0) * per;
+  }
+
+  function findW(id) { return (char().inventory.weapons || []).find((w) => w.iid === id); }
+  function enhanceCap(inst) {
+    const item = itemRef(inst.ref);
+    return (C().forge.enhanceCap[item.稀有度]) || 10;
+  }
+  /** 強化 L→L+1 成本(§9.6:n=目標等級)*/
+  function enhanceCost(inst) {
+    const n = (inst.level || 0) + 1;
+    return { stones: C().forge.stoneCost(n), gold: C().forge.goldCost(n), rareStones: n > C().forge.rareStoneFromLevel ? 1 : 0 };
+  }
+
+  function enhance(instanceId) {
+    const c = char(); const inst = findW(instanceId);
+    if (!inst) return { ok: false, msg: '找不到武器' };
+    if ((inst.level || 0) >= enhanceCap(inst)) return { ok: false, msg: '已達強化上限' };
+    const cost = enhanceCost(inst);
+    if (c.stones < cost.stones) return { ok: false, msg: '強化石不足' };
+    if (c.gold < cost.gold) return { ok: false, msg: '金幣不足' };
+    if (cost.rareStones > 0 && c.rareStones < cost.rareStones) return { ok: false, msg: '稀有強化石不足' };
+    c.stones -= cost.stones; c.gold -= cost.gold; c.rareStones -= cost.rareStones;
+    inst.level = (inst.level || 0) + 1;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true };
+  }
+
+  /** 突破:消耗 1 個該武器的突破素材(重複武器轉來),ATK 上限 +10%,最多 5 次(§9.5) */
+  function breakthrough(instanceId) {
+    const c = char(); const inst = findW(instanceId);
+    if (!inst) return { ok: false, msg: '找不到武器' };
+    if ((inst.breakthrough || 0) >= C().forge.breakthroughMax) return { ok: false, msg: '已達突破上限' };
+    const mats = c.inventory.breakMats || (c.inventory.breakMats = {});
+    if ((mats[inst.ref] || 0) < 1) return { ok: false, msg: '突破素材不足(需重複同款武器)' };
+    mats[inst.ref] -= 1;
+    inst.breakthrough = (inst.breakthrough || 0) + 1;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true };
+  }
 
   /** 裝備武器(不限職業;本職類型才吃流派被動與 Boss +10%,§8.2) */
-  function equip(instanceId) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function equip(instanceId) {
+    const c = char(); const inst = findW(instanceId);
+    if (!inst) return;
+    c.equippedWeapon = inst.iid;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
 
-  /** 是否裝備本職武器(被動生效判定,classes/combat 共用) */
-  function isMainClassWeapon() { /* TODO(P2) */ throw new Error('not implemented'); }
+  function equippedInstance() {
+    const c = char();
+    return (c.inventory.weapons || []).find((w) => w.iid === c.equippedWeapon) || null;
+  }
 
-  return { weaponATK, enhance, breakthrough, equip, isMainClassWeapon };
+  /** 是否裝備本職武器(被動生效判定;P2c 職業上線後生效) */
+  function isMainClassWeapon(inst) {
+    inst = inst || equippedInstance();
+    const c = char();
+    if (!inst || !c.class) return false;
+    const cls = (QF.data.CLASSES || []).find((x) => x.id === c.class);
+    const item = itemRef(inst.ref);
+    return !!(cls && item && (cls.武器類型 === item.子類型));
+  }
+
+  /** 發放起始武器(§8.2 A案;缺本職武器時補) */
+  function grantStarter(ref) {
+    const c = char();
+    ref = ref || (C().starterWeapon || 'wp_iron_sword');
+    const iid = QF.core.utils.uuid();
+    c.inventory.weapons.push({ iid, ref, level: 0, breakthrough: 0 });
+    if (!c.equippedWeapon) c.equippedWeapon = iid;
+    return iid;
+  }
+
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef };
 })();
 
 /* ===== systems/pets.js ===== */
@@ -1551,8 +1781,11 @@ QF.ui.components = (() => {
     return h('div', { class: 'bar ' + (cls || '') }, [h('div', { class: 'bar-fill', style: { width: pct + '%' } })]);
   }
 
-  /** 稀有度徽章(P2) */
-  function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 稀有度徽章(顏色依 --r-* 變數,§9.2) */
+  function rarityBadge(rarity) {
+    const m = { 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' };
+    return h('span', { class: 'rarity r-' + (m[rarity] || 'common'), text: rarity });
+  }
 
   /** 大陸底圖 SVG(離線內嵌;依主題)。P1:晨曦草海;其餘大陸 P2+ 補景,先用通用色。 */
   function sceneSVG(id) {
@@ -2038,20 +2271,214 @@ QF.ui.pages.battle = {
 
 /* ===== ui/pages/gacha.js ===== */
 /**
- * 抽卡(§9、§14):選池(已解鎖大陸)、券數、機率表(禁忌未達成前隱藏)、
- * 保底進度、抽卡動畫(簡易)、出貨慶祝(史詩以上)。
+ * 抽卡(§9、§14):駐紮池、券數、機率表(不含禁忌)、保底進度、單抽/十連、出貨慶祝。
+ * P2:僅晨曦草海(c1)解鎖;多池選擇於 P3。
  */
 QF.ui.pages.gacha = {
-  render(container) { /* TODO(P2):呼叫 QF.systems.gacha */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, G = QF.systems.gacha, evs = QF.core.events;
+    const ORDER = ['普通', '稀有', '史詩', '傳說', '禁忌'];
+    const rarClass = (n) => ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' }[n] || 'common');
+    let results = [];
+    const cid = S.char().currentContinent || 'c1';
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === cid);
+      const tickets = c.tickets[cid] || 0;
+      const page = C.h('div', { class: 'page gacha' });
+
+      page.appendChild(C.h('div', { class: 'toolbar' }, [
+        C.h('div', { class: 'toolbar-title', text: '抽卡' }),
+        C.h('div', { class: 'muted', text: `🎟 券 ×${tickets}` }),
+      ]));
+      page.appendChild(C.h('div', { class: 'pool-card' }, [
+        C.h('div', { class: 'pool-sub', text: '駐紮大陸池' }),
+        C.h('div', { class: 'pool-name', text: cont.名稱 + ' · ' + cont.武器池主題 }),
+      ]));
+
+      const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);
+      G.displayRates(cid).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
+        C.h('span', { class: 'rar-dot r-' + rarClass(name), text: '● ' + name }),
+        C.h('span', { text: (p * 100).toFixed(p < 0.1 ? 2 : 0) + '%' }),
+      ])));
+      page.appendChild(rt);
+
+      const ps = G.pityStatus(cid);
+      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(本池獨立)' })]);
+      [['稀有↑保底', ps.rare, 'rare'], ['史詩保底', ps.epic, 'epic'], ['傳說保底', ps.legend, 'legend']].forEach(([lbl, o, cls]) => {
+        pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
+          C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
+          C.progressBar(o.cur, o.max, 'pity-' + cls),
+        ]));
+      });
+      page.appendChild(pity);
+
+      page.appendChild(C.h('div', { class: 'form-actions' }, [
+        C.h('button', { class: 'btn', text: '單抽 ×1', onClick: () => doDraw(1) }),
+        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => doDraw(10) }),
+      ]));
+
+      if (results.length) {
+        page.appendChild(C.h('div', { class: 'section-head' }, [C.h('span', { text: '本次結果' })]));
+        const rs = C.h('div', { class: 'gacha-results' });
+        results.forEach((r) => rs.appendChild(resultChip(r)));
+        page.appendChild(rs);
+      }
+      container.appendChild(page);
+    }
+
+    function doDraw(n) {
+      const c = S.char();
+      if ((c.tickets[cid] || 0) < n) { C.toast(`抽卡券不足(需 ${n} 張)`, 'error'); return; }
+      results = []; let best = -1;
+      for (let i = 0; i < n; i++) {
+        const r = G.draw(cid);
+        if (!r.ok) { C.toast(r.msg, 'error'); break; }
+        results.push(r);
+        const ri = ORDER.indexOf(r.rarity); if (ri > best) best = ri;
+      }
+      if (best >= 2) C.celebrate('level', best >= 3 ? '傳說出貨!' : '史詩出貨!');
+      draw();
+    }
+
+    function resultChip(r) {
+      const it = r.item;
+      return C.h('div', { class: 'gres r-' + rarClass(r.rarity) }, [
+        C.h('span', { class: 'gres-icon', text: it.圖示 }),
+        C.h('div', { class: 'gres-body' }, [
+          C.h('div', { class: 'gres-name', text: it.名稱 }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→突破素材' : (r.isNew ? ' · NEW' : '')) }),
+        ]),
+      ]);
+    }
+
+    const names = ['tickets:changed'];
+    const handler = () => draw();
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };
 
 /* ===== ui/pages/inventory.js ===== */
 /**
- * 背包/鍛造(§9.6、§10、§14):武器列表(裝備/強化/突破,成本顯示)、
- * 寵物列表(出戰切換)、素材數量。
+ * 背包 / 鍛造(§9.6、§8.2):武器列表、裝備、強化、突破;寵物、材料。
+ * 武器列表點「裝備」鈕即換裝;點卡片其他區域選取 → 上方鍛造面板顯示詳情。
+ * 製作(圖紙+材料)於 P2 後續開放。
  */
 QF.ui.pages.inventory = {
-  render(container) { /* TODO(P2):呼叫 QF.systems.forge / pets */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, F = QF.systems.forge, U = QF.core.utils, evs = QF.core.events;
+    let tab = '武器';
+    let selected = null;
+    const RAR = { 傳說: 0, 史詩: 1, 稀有: 2, 普通: 3, 禁忌: -1 };
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const weapons = c.inventory.weapons || [];
+      if (!selected || !weapons.some((w) => w.iid === selected)) selected = c.equippedWeapon;
+
+      const page = C.h('div', { class: 'page inventory' });
+      page.appendChild(C.h('div', { class: 'toolbar' }, [
+        C.h('div', { class: 'toolbar-title', text: '背包 / 鍛造' }),
+        C.h('div', { class: 'muted small', text: `🪙 ${U.fmt(c.gold)} · 🪨 ${U.fmt(c.stones)} · 💠 ${U.fmt(c.rareStones)}` }),
+      ]));
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '寵物', '製作', '材料'].map((t) =>
+        C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
+
+      if (tab === '武器') drawWeapons(page, c, weapons);
+      else if (tab === '寵物') drawPets(page, c);
+      else if (tab === '材料') drawMaterials(page, c);
+      else page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '武器製作(圖紙 + 材料合成)於 P2 後續開放。' })]));
+
+      container.appendChild(page);
+    }
+
+    function drawWeapons(page, c, weapons) {
+      const sel = weapons.find((w) => w.iid === selected);
+      if (sel) page.appendChild(forgePanel(sel, c));
+      const list = C.h('div', { class: 'inv-list' });
+      weapons.slice().sort((a, b) => (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9))
+        .forEach((w) => list.appendChild(weaponCard(w, c)));
+      page.appendChild(list);
+    }
+
+    function forgePanel(w, c) {
+      const item = F.itemRef(w.ref); const atk = F.weaponATK(w); const cap = F.enhanceCap(w);
+      const cost = F.enhanceCost(w); const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
+      const btMats = (c.inventory.breakMats || {})[w.ref] || 0;
+      return C.h('div', { class: 'forge-panel' }, [
+        C.h('div', { class: 'fp-head' }, [
+          C.h('div', { class: 'wp-icon big', text: item.圖示 }),
+          C.h('div', { class: 'fp-id' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+            C.h('div', { class: 'muted small', text: `${item.子類型} · 強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
+          ]),
+          C.h('div', { class: 'fp-atk' }, [C.h('div', { class: 'atk-num', text: String(atk) }), C.h('div', { class: 'atk-lbl', text: 'ATK' })]),
+        ]),
+        C.h('div', { class: 'fp-actions' }, [
+          isEq ? C.h('span', { class: 'tag-eq', text: '✓ 已裝備' })
+            : C.h('button', { class: 'btn', text: '裝備', onClick: () => F.equip(w.iid) }),
+          canEnh
+            ? C.h('button', { class: 'btn primary', onClick: () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); },
+                html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>` })
+            : C.h('span', { class: 'muted small', text: '已達強化上限' }),
+          C.h('button', { class: 'btn', onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); },
+            html: `突破 <span class="cost">素材 ${btMats}/1</span>` }),
+        ]),
+      ]);
+    }
+
+    function weaponCard(w, c) {
+      const item = F.itemRef(w.ref); const atk = F.weaponATK(w);
+      const isEq = c.equippedWeapon === w.iid; const isSel = selected === w.iid;
+      return C.h('div', { class: 'inv-card' + (isSel ? ' sel' : '') + (isEq ? ' equipped' : ''), onClick: () => { selected = w.iid; draw(); } }, [
+        C.h('div', { class: 'wp-icon', text: item.圖示 }),
+        C.h('div', { class: 'inv-body' }, [
+          C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+          C.h('div', { class: 'muted small', text: `${item.子類型} · +${w.level || 0} · ATK ${atk}` }),
+        ]),
+        isEq ? C.h('span', { class: 'tag-eq', text: '已裝備' })
+          : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: (e) => { e.stopPropagation(); F.equip(w.iid); } }),
+      ]);
+    }
+
+    function drawPets(page, c) {
+      const pets = c.inventory.pets || [];
+      if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
+      const list = C.h('div', { class: 'inv-list' });
+      pets.forEach((p) => { const it = F.itemRef(p.ref); if (!it) return; list.appendChild(C.h('div', { class: 'inv-card' }, [
+        C.h('div', { class: 'wp-icon', text: it.圖示 }),
+        C.h('div', { class: 'inv-body' }, [
+          C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+          C.h('div', { class: 'muted small', text: '寵物 · 出戰 / 被動於 P3 開放' }),
+        ]),
+      ])); });
+      page.appendChild(list);
+    }
+
+    function drawMaterials(page, c) {
+      const card = C.h('div', { class: 'card sect' }, [
+        C.h('div', { class: 'kv' }, [C.h('span', { text: '強化石' }), C.h('span', { text: U.fmt(c.stones) })]),
+        C.h('div', { class: 'kv' }, [C.h('span', { text: '稀有強化石' }), C.h('span', { text: U.fmt(c.rareStones) })]),
+      ]);
+      const bm = c.inventory.breakMats || {}; const keys = Object.keys(bm).filter((k) => bm[k] > 0);
+      if (keys.length) {
+        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破素材(重複武器轉換)' }));
+        keys.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
+      }
+      page.appendChild(card);
+    }
+
+    const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed'];
+    const handler = () => draw();
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };
 
 /* ===== ui/pages/guild.js ===== */
@@ -2160,6 +2587,8 @@ QF.ui.router = (() => {
   const routes = {
     home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: '主頁', icon: '🏠', ready: true },
     tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: '任務', icon: '📋', ready: true },
+    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: '抽卡', icon: '🎴', ready: true },
+    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: '匯入', icon: '📥', ready: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
@@ -2167,8 +2596,6 @@ QF.ui.router = (() => {
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: false },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: false },
-    gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       ready: false },
-    inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  ready: false },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  ready: false },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };

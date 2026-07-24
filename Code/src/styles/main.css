@@ -190,6 +190,61 @@ p { margin: 0 0 8px; }
 .milestone-group.collapsed .ms-children { display: none; }
 .ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
 
+/* ---------- 分頁列 ---------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.tab { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.tab.on { background: #2a2540; border-color: transparent; color: #c9c4ee; }
+
+/* ---------- 稀有度 ---------- */
+.rarity { font-size: 10px; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.rarity.r-common { background: #2f2f38; color: #c2c2cc; }
+.rarity.r-rare { background: #1c3a5c; color: #9fccf5; }
+.rarity.r-epic { background: #332a55; color: #cabbf0; }
+.rarity.r-legend { background: #3a3116; color: #f0cd7a; }
+.rarity.r-forbidden { background: #3a1420; color: #e88ba0; }
+.rar-dot.r-common { color: #c2c2cc; }
+.rar-dot.r-rare { color: #9fccf5; }
+.rar-dot.r-epic { color: #cabbf0; }
+.rar-dot.r-legend { color: #f0cd7a; }
+
+/* ---------- 背包 / 鍛造 ---------- */
+.inv-list { display: flex; flex-direction: column; gap: 7px; }
+.inv-card { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; cursor: pointer; }
+.inv-card.sel { border-color: var(--accent); }
+.inv-card.equipped { background: #1f1d2b; }
+.wp-icon { width: 34px; height: 34px; border-radius: 9px; background: #20202a; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.wp-icon.big { width: 44px; height: 44px; border-radius: 11px; font-size: 24px; }
+.inv-body { flex: 1; min-width: 0; }
+.wp-name { font-size: 13.5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.mini-btn { padding: 6px 12px; font-size: 11px; }
+.tag-eq { flex-shrink: 0; font-size: 11px; color: var(--success); }
+
+.forge-panel { background: #1f1d2b; border: 1.5px solid var(--accent); border-radius: 13px; padding: 13px; margin-bottom: 12px; }
+.fp-head { display: flex; align-items: center; gap: 11px; }
+.fp-id { flex: 1; min-width: 0; }
+.fp-atk { text-align: right; }
+.atk-num { font-size: 18px; font-weight: 600; color: var(--gold); }
+.atk-lbl { font-size: 9px; color: var(--text-dim); }
+.fp-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.fp-actions .cost { font-size: 10px; opacity: 0.85; margin-left: 4px; }
+
+/* ---------- 抽卡 ---------- */
+.pool-card { padding: 14px; border-radius: 14px; background: #1d2b1d; border: 1px solid var(--border); margin-bottom: 12px; }
+.pool-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+.pool-name { font-size: 17px; font-weight: 600; margin-top: 3px; }
+.bar.pity-rare .bar-fill { background: var(--r-rare); }
+.bar.pity-epic .bar-fill { background: var(--r-epic); }
+.bar.pity-legend .bar-fill { background: var(--r-legend); }
+.gacha-results { display: flex; flex-direction: column; gap: 7px; }
+.gres { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-left-width: 3px; border-radius: 10px; padding: 9px 11px; }
+.gres-icon { font-size: 22px; }
+.gres.r-common { border-left-color: var(--r-common); }
+.gres.r-rare { border-left-color: var(--r-rare); }
+.gres.r-epic { border-left-color: var(--r-epic); }
+.gres.r-legend { border-left-color: var(--r-legend); }
+.gres.r-forbidden { border-left-color: var(--r-forbidden); }
+.gres-name { font-size: 13.5px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }

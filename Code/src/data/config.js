@@ -29,10 +29,15 @@ QF.data.CONFIG = {
   ],
 
   /* §6 戰鬥 */
-  apMax: 80,
+  apMax: 80,             // 主頁戰意槽視覺基準;AP 儲存無上限(§6.1)
   skillSlots: 6,
-  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerElite: 0.20 }, // §6.5
+  apCapPerBattle: { continentBoss: 80 }, // §6.1 每場可投入 AP 上限(塔隨層數 P4)
+  apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §8.2 A 案起始武器(P2 無職業先給通用鐵劍;各職本職起始武器待 P2c/P3) */
+  starterWeapon: 'wp_iron_sword',
+  starterWeaponByClass: {},
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },

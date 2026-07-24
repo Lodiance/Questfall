@@ -1,7 +1,91 @@
 /**
- * 抽卡(§9、§14):選池(已解鎖大陸)、券數、機率表(禁忌未達成前隱藏)、
- * 保底進度、抽卡動畫(簡易)、出貨慶祝(史詩以上)。
+ * 抽卡(§9、§14):駐紮池、券數、機率表(不含禁忌)、保底進度、單抽/十連、出貨慶祝。
+ * P2:僅晨曦草海(c1)解鎖;多池選擇於 P3。
  */
 QF.ui.pages.gacha = {
-  render(container) { /* TODO(P2):呼叫 QF.systems.gacha */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, G = QF.systems.gacha, evs = QF.core.events;
+    const ORDER = ['普通', '稀有', '史詩', '傳說', '禁忌'];
+    const rarClass = (n) => ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' }[n] || 'common');
+    let results = [];
+    const cid = S.char().currentContinent || 'c1';
+
+    function draw() {
+      const c = S.char();
+      container.innerHTML = '';
+      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === cid);
+      const tickets = c.tickets[cid] || 0;
+      const page = C.h('div', { class: 'page gacha' });
+
+      page.appendChild(C.h('div', { class: 'toolbar' }, [
+        C.h('div', { class: 'toolbar-title', text: '抽卡' }),
+        C.h('div', { class: 'muted', text: `🎟 券 ×${tickets}` }),
+      ]));
+      page.appendChild(C.h('div', { class: 'pool-card' }, [
+        C.h('div', { class: 'pool-sub', text: '駐紮大陸池' }),
+        C.h('div', { class: 'pool-name', text: cont.名稱 + ' · ' + cont.武器池主題 }),
+      ]));
+
+      const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);
+      G.displayRates(cid).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
+        C.h('span', { class: 'rar-dot r-' + rarClass(name), text: '● ' + name }),
+        C.h('span', { text: (p * 100).toFixed(p < 0.1 ? 2 : 0) + '%' }),
+      ])));
+      page.appendChild(rt);
+
+      const ps = G.pityStatus(cid);
+      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(本池獨立)' })]);
+      [['稀有↑保底', ps.rare, 'rare'], ['史詩保底', ps.epic, 'epic'], ['傳說保底', ps.legend, 'legend']].forEach(([lbl, o, cls]) => {
+        pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
+          C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
+          C.progressBar(o.cur, o.max, 'pity-' + cls),
+        ]));
+      });
+      page.appendChild(pity);
+
+      page.appendChild(C.h('div', { class: 'form-actions' }, [
+        C.h('button', { class: 'btn', text: '單抽 ×1', onClick: () => doDraw(1) }),
+        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => doDraw(10) }),
+      ]));
+
+      if (results.length) {
+        page.appendChild(C.h('div', { class: 'section-head' }, [C.h('span', { text: '本次結果' })]));
+        const rs = C.h('div', { class: 'gacha-results' });
+        results.forEach((r) => rs.appendChild(resultChip(r)));
+        page.appendChild(rs);
+      }
+      container.appendChild(page);
+    }
+
+    function doDraw(n) {
+      const c = S.char();
+      if ((c.tickets[cid] || 0) < n) { C.toast(`抽卡券不足(需 ${n} 張)`, 'error'); return; }
+      results = []; let best = -1;
+      for (let i = 0; i < n; i++) {
+        const r = G.draw(cid);
+        if (!r.ok) { C.toast(r.msg, 'error'); break; }
+        results.push(r);
+        const ri = ORDER.indexOf(r.rarity); if (ri > best) best = ri;
+      }
+      if (best >= 2) C.celebrate('level', best >= 3 ? '傳說出貨!' : '史詩出貨!');
+      draw();
+    }
+
+    function resultChip(r) {
+      const it = r.item;
+      return C.h('div', { class: 'gres r-' + rarClass(r.rarity) }, [
+        C.h('span', { class: 'gres-icon', text: it.圖示 }),
+        C.h('div', { class: 'gres-body' }, [
+          C.h('div', { class: 'gres-name', text: it.名稱 }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→突破素材' : (r.isNew ? ' · NEW' : '')) }),
+        ]),
+      ]);
+    }
+
+    const names = ['tickets:changed'];
+    const handler = () => draw();
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };

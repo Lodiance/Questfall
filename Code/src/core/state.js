@@ -12,6 +12,8 @@ QF.core.state = (() => {
   function newCharacter(name) {
     const commonSkills = (QF.data.SKILLS && QF.data.SKILLS.common)
       ? QF.data.SKILLS.common.map((s) => s.id) : [];
+    const starterRef = (QF.data.CONFIG && QF.data.CONFIG.starterWeapon) || 'wp_iron_sword';
+    const starterIid = utils().uuid();
     return {
       名稱: name || '冒險者',
       level: 1, exp: 0,
@@ -28,8 +30,8 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [], pets: [], misc: [], blueprints: [], materials: {} },
-      equippedWeapon: null, activePet: null,
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: [], materials: {}, breakMats: {} },
+      equippedWeapon: starterIid, activePet: null,
       tasks: [],
       streak: 0, lastStreakDate: null,
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
