@@ -1,7 +1,111 @@
 /**
- * 大陸頁(§2.2、§14):探索度條與里程碑(30/60/90)、教官試煉、
- * 冒險者挑戰(計時/進度)、Boss 入口(90% 解鎖)、該大陸圖鑑進度。
+ * 大陸頁(§2.2、§2.5、§14):探索度 + 里程碑(教官/挑戰/Boss)、教官試煉、
+ * 冒險者挑戰、Boss 入口(90% 解鎖)、掉落圖鑑、切換駐紮。
  */
 QF.ui.pages.continent = {
-  render(container, params /* {id} */) { /* TODO(P2) */ },
+  render(container, params) {
+    const C = QF.ui.components, S = QF.core.state, P = QF.systems.progression, evs = QF.core.events;
+    const id = (params && params.id) || S.char().currentContinent || 'c1';
+
+    function draw() {
+      const c = S.char();
+      const ct = (QF.data.CONTINENTS || []).find((x) => x.id === id);
+      const st = P.ensureContinent(id);
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page continent' });
+
+      page.appendChild(C.h('div', { class: 'toolbar' }, [
+        C.h('button', { class: 'mini', html: '‹ 地圖', onClick: () => QF.ui.router.goto('worldmap') }),
+        C.h('div', { class: 'toolbar-title', text: ct.名稱 }),
+        c.currentContinent === id ? C.h('span', { class: 'wm-status st-here', text: '駐紮中' })
+          : C.h('button', { class: 'btn', text: '切換駐紮', onClick: () => { const r = P.setContinent(id); if (!r.ok) C.toast(r.msg, 'error'); } }),
+      ]));
+
+      // 探索度 + 里程碑
+      const M = QF.data.CONFIG.exploreMilestones;
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('div', { class: 'bar-label' }, [C.h('span', { text: '探索度' }), C.h('span', { text: Math.floor(st.explore) + '%' })]),
+        C.progressBar(st.explore, 100, 'exp'),
+        C.h('div', { class: 'milestones' }, [
+          mstone('教官', M.instructor, st.explore, st.instructorDone),
+          mstone('挑戰', M.challenge, st.explore, st.challenge && st.challenge.passed),
+          mstone('Boss', M.boss, st.explore, st.bossDefeated),
+        ]),
+        C.h('div', { class: 'muted small', text: ct.主題 + ' · 難度係數 ' + ct.難度係數 }),
+      ]));
+
+      // 教官
+      const ins = (QF.data.INSTRUCTORS || []).find((x) => x.大陸 === id);
+      if (ins) {
+        const prog = st.instructorTrialProgress || {};
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '教官試煉' }),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: ins.trial.描述 }), C.h('span', { text: st.instructorDone ? '✓ 已習得' : (ins.trial.type === 'consecutive_days' ? `${prog.days || 0}/${ins.trial.days} 天` : '進行中') })]),
+          st.explore < M.instructor ? C.h('div', { class: 'muted small', text: '探索度達 30% 開放' }) : null,
+        ]));
+      }
+
+      // 冒險者挑戰
+      const ch = st.challenge || {};
+      const chBody = [C.h('h3', { text: '冒險者挑戰' }),
+        C.h('div', { class: 'muted small', text: `${ct.挑戰.天數} 天內完成 ${ct.挑戰.任務數} 個任務(其中 ${ct.挑戰.中型以上} 個中型以上)` })];
+      if (st.explore < M.challenge) chBody.push(C.h('div', { class: 'muted small', text: '探索度達 60% 開放' }));
+      else if (ch.active) chBody.push(C.h('div', { class: 'kv' }, [C.h('span', { text: `進度 ${ch.done}/${ct.挑戰.任務數} · 中型 ${ch.doneMidPlus}/${ct.挑戰.中型以上}` }), C.h('span', { text: '截止 ' + ch.deadline })]));
+      else if (ch.passed) chBody.push(C.h('div', { class: 'kv' }, [C.h('span', { text: '已通過' }), C.h('span', { text: '🏅 徽章' })]));
+      else chBody.push(C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn primary', text: '開始挑戰', onClick: () => P.startChallenge(id) })]));
+      page.appendChild(C.h('div', { class: 'card sect' }, chBody));
+
+      // Boss
+      const boss = (QF.data.BOSSES || []).find((b) => b.大陸 === id);
+      if (boss) {
+        const canFight = st.explore >= M.boss && !st.bossDefeated;
+        page.appendChild(C.h('div', { class: 'card sect boss-card' }, [
+          C.h('h3', { text: '大陸關主' }),
+          C.h('div', { class: 'boss-row' }, [
+            C.h('div', { class: 'boss-emoji', text: boss.圖示 || '☠' }),
+            C.h('div', { class: 'boss-info' }, [
+              C.h('div', { class: 'boss-name', text: boss.名稱 }),
+              C.h('div', { class: 'muted small', text: `HP ${boss.hp.toLocaleString()} · 建議 Lv.${boss.預期等級}` }),
+            ]),
+            st.bossDefeated ? C.h('span', { class: 'wm-status st-conq', text: '已擊破' })
+              : (canFight ? C.h('button', { class: 'btn danger', text: '挑戰', onClick: () => tryFight(boss) })
+                : C.h('span', { class: 'muted small', text: '探索度 90%' })),
+          ]),
+        ]));
+      }
+
+      // 掉落圖鑑
+      const pool = (QF.data.GACHA_POOLS || {})[id] || [];
+      if (pool.length) {
+        const drops = C.h('div', { class: 'drops' });
+        pool.filter((it) => it.稀有度 !== '禁忌').forEach((it) => {
+          const got = S.save.codex.weapons.includes(it.id) || S.save.codex.pets.includes(it.id);
+          drops.appendChild(C.h('span', { class: 'drop r-' + rarClass(it.稀有度) + (got ? '' : ' silh') },
+            got ? (it.圖示 + ' ' + it.名稱) : '？？？'));
+        });
+        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '掉落圖鑑' }), drops]));
+      }
+
+      container.appendChild(page);
+    }
+
+    function mstone(label, thr, explore, done) {
+      const state = done ? 'done' : (explore >= thr ? 'ready' : 'lock');
+      return C.h('span', { class: 'mstone ' + state, text: label + (done ? ' ✓' : ' ' + thr + '%') });
+    }
+    function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend' })[n] || 'common'; }
+    function tryFight(boss) {
+      const c = S.char();
+      if (c.ap < 1) { C.toast('AP 不足,先完成任務累積戰意', 'error'); return; }
+      const r = QF.systems.combat.start({ kind: 'continent', id: boss.id });
+      if (!r.ok) { C.toast(r.msg, 'error'); return; }
+      QF.ui.router.goto('battle', { bossRef: { kind: 'continent', id: boss.id }, back: id });
+    }
+
+    const handler = () => draw();
+    const names = ['save:written', 'task:completed', 'explore:milestone', 'challenge:changed', 'instructor:done', 'continent:changed'];
+    names.forEach((e) => evs.on(e, handler));
+    this._off = () => names.forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };

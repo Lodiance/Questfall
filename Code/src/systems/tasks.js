@@ -148,6 +148,7 @@ QF.systems.tasks = (() => {
 
     if (t.母任務id) settleMilestoneIfDone(t.母任務id);
     recomputeStreakOnComplete();
+    if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
 
     state().persist();
     events().emit('task:completed', { task: t, rewards });

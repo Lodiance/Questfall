@@ -41,6 +41,10 @@ QF.data.CONFIG = {
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
+  /* §2.2 完成任務增加駐紮大陸探索度(依難度;高難度大陸以難度係數放慢)*/
+  continentExploreBase: { 小: 5, 中: 10, 大: 18, 史詩: 30 },
+  /* §2.3 冒險者挑戰通過獎勵(券見 gacha.ticketRewards.challenge)*/
+  challengeReward: { gold: 500 },
 
   /* §2.4 中央攻略塔 */
   tower: {

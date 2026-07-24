@@ -1,60 +1,158 @@
 /**
  * systems/progression — 成長與世界進度(§2、§3)
- * 職責:EXP/等級/稱號、總攻擊力、大陸探索度與里程碑、冒險者挑戰、教官試煉、塔進度。
+ * EXP/等級/稱號、總攻擊力、大陸探索度與里程碑、冒險者挑戰、教官試煉、Boss 後處理。
  */
 QF.systems.progression = (() => {
   const C = () => QF.data.CONFIG;
+  const U = () => QF.core.utils;
   const char = () => QF.core.state.char();
+  const CONTS = () => QF.data.CONTINENTS || [];
+  const cont = (id) => CONTS().find((x) => x.id === id);
 
-  /** 加 EXP,溢出自動連續升級(§3.1);emit level:up。寵物 EXP 於 P3 串接(§10) */
+  /** 加 EXP,溢出自動連續升級(§3.1);emit level:up */
   function gainExp(amount) {
     if (!amount || amount <= 0) return;
-    const c = char();
-    const from = c.level;
+    const c = char(); const from = c.level;
     c.exp += amount;
-    while (c.exp >= C().expToNext(c.level)) {
-      c.exp -= C().expToNext(c.level);
-      c.level++;
-    }
+    while (c.exp >= C().expToNext(c.level)) { c.exp -= C().expToNext(c.level); c.level++; }
     if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
   }
 
-  /** 依等級取公會稱號(§3.2) */
   function titleForLevel(level) {
-    const titles = C().titles;
-    let name = titles[0][1];
+    const titles = C().titles; let name = titles[0][1];
     for (const [min, n] of titles) if (level >= min) name = n;
     return name;
   }
+  function currentTitle() { return titleForLevel(char().level); }
 
-  /** 目前顯示稱號(P1 僅公會階級;征服稱號於 P2 後 settings.displayTitle 切換)§3.2 */
-  function currentTitle() {
-    return titleForLevel(char().level);
+  /** 總攻擊力 = baseATK(level) + 裝備武器 ATK(P3 再加寵物被動)§3.3 */
+  function totalATK() {
+    const c = char();
+    let atk = C().baseATK(c.level);
+    const w = QF.systems.forge.equippedInstance();
+    if (w) atk += QF.systems.forge.weaponATK(w);
+    return atk;
   }
 
-  /** 總攻擊力 = baseATK(level) + 武器ATK(含強化/突破) + 寵物被動(§3.3) */
-  function totalATK() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 初始化大陸狀態欄位 */
+  function ensureContinent(id) {
+    const c = char();
+    if (!c.continents[id]) c.continents[id] = { explore: 0, instructorDone: false, instructorTrialProgress: {}, challenge: { active: false, startAt: null, deadline: null, done: 0, doneMidPlus: 0 }, bossDefeated: false };
+    return c.continents[id];
+  }
 
-  /** 加探索度(僅駐紮大陸/塔層);跨越 30/60/90 門檻 emit explore:milestone(§2.2) */
-  function addExplore(amount) { /* TODO(P2) */ throw new Error('not implemented'); }
+  function isUnlocked(id) {
+    const ct = cont(id); if (!ct) return false;
+    return char().level >= ct.解鎖等級;
+  }
 
-  /** 切換駐紮大陸(僅限已解鎖;進度保留)§2.1 */
-  function setContinent(id) { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 加探索度(僅駐紮大陸);跨越 30/60/90 emit explore:milestone(§2.2) */
+  function addExplore(amount) {
+    const c = char(); const id = c.currentContinent;
+    if (!id || id === 'tower' || amount <= 0) return;
+    const st = ensureContinent(id); const before = st.explore;
+    st.explore = Math.min(100, st.explore + amount);
+    const M = C().exploreMilestones;
+    [['instructor', M.instructor], ['challenge', M.challenge], ['boss', M.boss]].forEach(([k, thr]) => {
+      if (before < thr && st.explore >= thr) QF.core.events.emit('explore:milestone', { continent: id, milestone: k });
+    });
+  }
 
-  /** 冒險者挑戰:開始計時 / 進度檢查 / 結算(失敗無損失可重來;通過發金幣+徽章+券)§2.3 */
-  function startChallenge(continentId) { /* TODO(P2) */ throw new Error('not implemented'); }
-  function checkChallenge() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 切換駐紮大陸(僅限已解鎖)§2.1 */
+  function setContinent(id) {
+    if (!isUnlocked(id)) return { ok: false, msg: '尚未解鎖' };
+    ensureContinent(id);
+    char().currentContinent = id;
+    QF.core.state.persist(); QF.core.events.emit('continent:changed', { id });
+    return { ok: true };
+  }
 
-  /** 教官試煉進度判定(trial.type 分派;達成 → 習得教官技能)§7.3 */
-  function checkInstructorTrial() { /* TODO(P2) */ throw new Error('not implemented'); }
+  /** 冒險者挑戰:開始計時(§2.3) */
+  function startChallenge(id) {
+    const st = ensureContinent(id); const ct = cont(id);
+    const today = U().todayStr();
+    st.challenge = { active: true, startAt: today, deadline: U().addDays(today, ct.挑戰.天數), done: 0, doneMidPlus: 0 };
+    QF.core.state.persist(); QF.core.events.emit('challenge:changed', { id });
+  }
 
-  /** Boss 擊破後處理:征服標記/稱號、塔解鎖判定(6陸全破)、塔層推進(§2.4、§6.6) */
-  function onBossDefeated(bossRef) { /* TODO(P2/P4) */ throw new Error('not implemented'); }
+  /** 檢查挑戰進度/結算(§2.3) */
+  function checkChallenge(id) {
+    const c = char(); const st = c.continents[id]; if (!st || !st.challenge || !st.challenge.active) return;
+    const ct = cont(id); const ch = st.challenge; const today = U().todayStr();
+    if (today > ch.deadline) { ch.active = false; QF.core.events.emit('challenge:changed', { id, result: 'fail' }); return; }
+    if (ch.done >= ct.挑戰.任務數 && ch.doneMidPlus >= ct.挑戰.中型以上) {
+      ch.active = false; ch.passed = true;
+      c.gold += C().challengeReward.gold;
+      c.tickets[id] = (c.tickets[id] || 0) + C().gacha.ticketRewards.challenge;
+      const s = QF.core.state.save; if (!s.codex.badges.includes(id)) s.codex.badges.push(id);
+      QF.core.events.emit('challenge:changed', { id, result: 'pass' });
+    }
+  }
 
-  /** 隱藏職業條件檢查(§8.5;c4 後觸發) */
+  /** 教官試煉進度(§7.3);P2 實作 c1 consecutive_days,其餘型別 P3 */
+  function updateInstructorTrial(id, task) {
+    const ins = (QF.data.INSTRUCTORS || []).find((x) => x.大陸 === id);
+    const st = char().continents[id];
+    if (!ins || !st || st.instructorDone) return;
+    const tr = ins.trial; const prog = st.instructorTrialProgress || (st.instructorTrialProgress = {});
+    if (tr.type === 'consecutive_days') {
+      const today = U().todayStr();
+      if (prog.date !== today) {
+        const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= tr.tasksPerDay;
+        if (!prevOk) prog.days = 0;
+        prog.date = today; prog.todayCount = 0;
+      }
+      prog.todayCount = (prog.todayCount || 0) + 1;
+      if (prog.todayCount === tr.tasksPerDay) {
+        prog.days = (prog.days || 0) + 1;
+        if (prog.days >= tr.days) grantInstructor(id, ins);
+      }
+    }
+  }
+  function grantInstructor(id, ins) {
+    const c = char(); const st = c.continents[id];
+    st.instructorDone = true;
+    if (!c.skillsOwned.instructor.includes(ins.skillId)) c.skillsOwned.instructor.push(ins.skillId);
+    QF.core.events.emit('instructor:done', { continent: id, skillId: ins.skillId });
+  }
+  /** 相容舊介面 */
+  function checkInstructorTrial() { /* 由 onTaskCompleted 觸發 */ }
+
+  /** 任務完成後的世界進度 hook(tasks.complete 呼叫)§2 */
+  function onTaskCompleted(task) {
+    const c = char(); const id = c.currentContinent;
+    if (!id || id === 'tower') return;
+    ensureContinent(id);
+    const base = C().continentExploreBase[task.難度] || 0;
+    const coeff = (cont(id) || {}).難度係數 || 1;
+    addExplore(base / coeff);
+    const st = c.continents[id];
+    if (st.challenge && st.challenge.active) {
+      st.challenge.done++;
+      if (['中', '大', '史詩'].includes(task.難度)) st.challenge.doneMidPlus++;
+      checkChallenge(id);
+    }
+    updateInstructorTrial(id, task);
+  }
+
+  /** Boss 擊破後處理(§2.4、§6.6) */
+  function onBossDefeated(bossRef) {
+    const c = char();
+    if (bossRef.kind === 'continent') {
+      const boss = (QF.data.BOSSES || []).find((b) => b.id === bossRef.id); if (!boss) return;
+      const id = boss.大陸; ensureContinent(id);
+      c.continents[id].bossDefeated = true;
+      c.stats.bossesKilled++;
+      const s = QF.core.state.save; if (!s.codex.titles.includes('conquer:' + id)) s.codex.titles.push('conquer:' + id);
+      const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
+      if (all) c.tower.unlocked = true;
+      QF.core.events.emit('boss:defeated', { continent: id });
+    }
+  }
+
   function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
 
-  return { gainExp, titleForLevel, currentTitle, totalATK, addExplore, setContinent,
-           startChallenge, checkChallenge, checkInstructorTrial,
-           onBossDefeated, checkHiddenClassUnlock };
+  return { gainExp, titleForLevel, currentTitle, totalATK, ensureContinent, isUnlocked,
+           addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,
+           updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock };
 })();

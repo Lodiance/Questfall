@@ -7,15 +7,15 @@ QF.ui.router = (() => {
   const routes = {
     home:      { page: () => QF.ui.pages.home,      title: '冒險者主頁', nav: '主頁', icon: '🏠', ready: true },
     tasks:     { page: () => QF.ui.pages.tasks,     title: '任務管理',   nav: '任務', icon: '📋', ready: true },
+    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   nav: '世界', icon: '🗺️', ready: true },
     gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: '抽卡', icon: '🎴', ready: true },
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       nav: '匯入', icon: '📥', ready: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
+    continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
+    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
-    worldmap:  { page: () => QF.ui.pages.worldmap,  title: '世界地圖',   ready: false },
-    continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: false },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
-    battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: false },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  ready: false },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };

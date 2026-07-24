@@ -245,6 +245,62 @@ p { margin: 0 0 8px; }
 .gres.r-forbidden { border-left-color: var(--r-forbidden); }
 .gres-name { font-size: 13.5px; }
 
+/* ---------- 世界地圖 ---------- */
+.wm-summary { display: flex; gap: 8px; margin-bottom: 12px; }
+.wm-stat { flex: 1; background: var(--surface); border-radius: 10px; padding: 9px; text-align: center; }
+.wm-stat-v { font-size: 16px; font-weight: 500; }
+.wm-stat-l { font-size: 10px; color: var(--text-dim); }
+.wm-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 7px; }
+.wm-card { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; cursor: pointer; }
+.wm-card.here { border-color: var(--accent); }
+.wm-card.locked { opacity: 0.5; cursor: default; }
+.wm-card.tower { border-style: dashed; margin-top: 4px; }
+.wm-icon { width: 36px; height: 36px; border-radius: 9px; background: #20202a; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+.wm-body { flex: 1; min-width: 0; }
+.wm-name { font-size: 13.5px; }
+.wm-bar { height: 5px; background: #0f0f15; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.wm-bar-fill { height: 100%; background: var(--exp); }
+.wm-status { flex-shrink: 0; font-size: 10px; padding: 2px 8px; border-radius: 6px; }
+.st-conq { background: #3b3416; color: #efb84d; }
+.st-here { background: #2a2540; color: #afa9ec; }
+.st-unlocked { background: var(--surface-2); color: var(--text-dim); }
+.st-locked { background: #1a1a22; color: var(--text-mute); }
+
+/* ---------- 大陸頁 ---------- */
+.milestones { display: flex; gap: 6px; margin: 10px 0; }
+.mstone { flex: 1; text-align: center; font-size: 10px; padding: 4px 0; border-radius: 6px; }
+.mstone.done { background: #17301f; color: #8fd694; }
+.mstone.ready { background: #2a2540; color: #afa9ec; }
+.mstone.lock { background: #1a1a22; color: var(--text-mute); }
+.boss-row { display: flex; align-items: center; gap: 11px; }
+.boss-emoji { font-size: 26px; }
+.boss-info { flex: 1; min-width: 0; }
+.boss-name { font-size: 14px; }
+.drops { display: flex; flex-wrap: wrap; gap: 5px; }
+.drop { font-size: 10.5px; padding: 3px 8px; border-radius: 6px; background: #20202a; border-left: 3px solid var(--r-common); }
+.drop.r-rare { border-left-color: var(--r-rare); } .drop.r-epic { border-left-color: var(--r-epic); } .drop.r-legend { border-left-color: var(--r-legend); }
+.drop.silh { color: var(--text-mute); background: #17171f; }
+
+/* ---------- Boss 戰 ---------- */
+.boss-head { padding: 14px; border-radius: 14px; background: linear-gradient(180deg, #2a1a1a, var(--surface)); border: 1px solid var(--border); margin-bottom: 12px; }
+.boss-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 15px; font-weight: 500; }
+.bar.boss-hp { height: 10px; }
+.bar.boss-hp .bar-fill { background: var(--danger); }
+.fx-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.fx-chip { font-size: 10px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-dim); }
+.fx-chip.buff { background: #2a2016; color: #f0c088; }
+.fx-chip.debuff { background: #241820; color: #e8a0a0; }
+.battle-log { background: #17171f; border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; font-size: 12px; color: var(--text-dim); line-height: 1.7; min-height: 40px; margin-bottom: 10px; }
+.battle-log .dmg { color: var(--ap); }
+.battle-status { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 10px; }
+.skill-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+.skill-slot { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 6px; text-align: center; cursor: pointer; font: inherit; color: var(--text); }
+.skill-slot:hover { border-color: var(--accent); }
+.skill-slot.disabled { opacity: 0.4; }
+.sk-name { font-size: 12.5px; }
+.sk-meta { font-size: 9.5px; color: var(--text-dim); margin-top: 2px; }
+.sk-est { font-size: 11px; color: var(--gold); margin-top: 3px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }

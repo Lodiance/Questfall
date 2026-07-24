@@ -21,7 +21,7 @@ QF.core.state = (() => {
       upgradeClass: null, upgradeUnlocked: [],
       hiddenClassesUnlocked: [],
       skillsOwned: { common: commonSkills, class: [], instructor: [] },
-      skillLoadout: [],
+      skillLoadout: commonSkills.slice(0, 6),
       classTaskCounter: 0,
       ap: 0,
       gold: 0, stones: 0, rareStones: 0,
