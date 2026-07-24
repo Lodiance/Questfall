@@ -56,6 +56,11 @@ QF.ui.router = (() => {
   function renderNav() {
     const nav = document.getElementById('main-nav');
     nav.innerHTML = '';
+    // 品牌列(桌面側欄頂部顯示;手機 CSS 隱藏)§14.1
+    nav.appendChild(QF.ui.components.h('div', { class: 'nav-brand' }, [
+      QF.ui.components.h('span', { class: 'nav-brand-icon', text: '🗡️' }),
+      QF.ui.components.h('span', { class: 'nav-brand-name', text: 'Questfall' }),
+    ]));
     Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
       nav.appendChild(QF.ui.components.h('button', {
         class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),

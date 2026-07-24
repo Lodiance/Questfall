@@ -122,5 +122,48 @@ QF.ui.components = (() => {
   /** 稀有度徽章(P2) */
   function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
 
-  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge };
+  /** 大陸底圖 SVG(離線內嵌;依主題)。P1:晨曦草海;其餘大陸 P2+ 補景,先用通用色。 */
+  function sceneSVG(id) {
+    const scenes = {
+      c1: `<svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="qf-sky-c1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#241d33"/><stop offset="0.5" stop-color="#5b4668"/>
+            <stop offset="0.8" stop-color="#c17a63"/><stop offset="1" stop-color="#e9a95f"/>
+          </linearGradient>
+          <linearGradient id="qf-fade-c1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.5" stop-color="#14141b" stop-opacity="0"/><stop offset="1" stop-color="#14141b" stop-opacity="0.94"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="220" fill="url(#qf-sky-c1)"/>
+        <circle cx="612" cy="170" r="120" fill="#ffcf8a" opacity="0.16"/>
+        <circle cx="612" cy="174" r="52" fill="#ffdf9c" opacity="0.85"/>
+        <path d="M0 150 Q200 120 400 145 T800 138 V220 H0 Z" fill="#6d5878" opacity="0.55"/>
+        <path d="M0 168 Q250 140 520 166 T800 158 V220 H0 Z" fill="#3f5a3c"/>
+        <path d="M0 190 Q200 172 460 188 T800 182 V220 H0 Z" fill="#2c4726"/>
+        <rect width="800" height="220" fill="url(#qf-fade-c1)"/>
+      </svg>`,
+    };
+    return scenes[id] || `<svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="qf-sky-gen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20222e"/><stop offset="1" stop-color="#3a3d52"/></linearGradient>
+        <linearGradient id="qf-fade-gen" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#14141b" stop-opacity="0"/><stop offset="1" stop-color="#14141b" stop-opacity="0.94"/></linearGradient></defs>
+        <rect width="800" height="220" fill="url(#qf-sky-gen)"/>
+        <path d="M0 175 Q250 150 520 172 T800 165 V220 H0 Z" fill="#2b2e3e"/>
+        <rect width="800" height="220" fill="url(#qf-fade-gen)"/></svg>`;
+  }
+
+  /** 主頁大陸 hero 底圖 + 名稱標籤 */
+  function continentBanner(id) {
+    const cont = (QF.data.CONTINENTS || []).find((x) => x.id === id);
+    const name = cont ? cont.名稱 : '未知之地';
+    return h('div', { class: 'continent-banner' }, [
+      h('div', { class: 'cb-scene', html: sceneSVG(id) }),
+      h('div', { class: 'cb-label' }, [
+        h('span', { class: 'cb-sub', text: '目前探索地' }),
+        h('span', { class: 'cb-name', text: name }),
+      ]),
+    ]);
+  }
+
+  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner };
 })();

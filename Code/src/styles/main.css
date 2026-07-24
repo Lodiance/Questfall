@@ -173,7 +173,53 @@ p { margin: 0 0 8px; }
 .danger-zone { border-color: rgba(226, 75, 74, 0.3); }
 .ver { text-align: center; color: var(--text-mute); font-size: 11px; padding: 12px 0; }
 
-/* ---------- 桌面(P1 暫用置中 + 底部導覽;PC 專屬佈局 §14.1 待 P2 後另做) ---------- */
+/* ---------- 大陸底圖 hero(§2.5)---------- */
+.continent-banner { position: relative; height: 130px; border-radius: 14px; overflow: hidden; margin: 6px 0 12px; border: 1px solid var(--border); }
+.cb-scene, .cb-scene svg { display: block; width: 100%; height: 100%; }
+.cb-label { position: absolute; left: 14px; bottom: 11px; }
+.cb-sub { display: block; font-size: 10px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.72); }
+.cb-name { font-size: 19px; font-weight: 600; color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }
+
+/* ---------- 里程碑摺疊群組 ---------- */
+.milestone-head { cursor: pointer; }
+.ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
+.milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
+.ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
+.ms-count.full { color: var(--success); }
+.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.milestone-group.collapsed .ms-children { display: none; }
+.ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
+
+/* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
+.nav-brand { display: none; }
+.home-grid { display: flex; flex-direction: column; gap: 12px; }
+.home-left { display: flex; flex-direction: column; gap: 12px; }
+.home-right { min-width: 0; }
+
+/* ---------- 桌面佈局:左側導覽 rail + 加寬多欄(§14.1)---------- */
 @media (min-width: 900px) {
-  #page-container { padding-top: 16px; }
+  #app { display: flex; align-items: stretch; min-height: 100vh; }
+  #main-nav {
+    position: static; order: -1; flex-direction: column; justify-content: flex-start;
+    width: 190px; flex-shrink: 0; min-height: 100vh; gap: 2px;
+    border-top: 0; border-right: 1px solid var(--border);
+    padding: 16px 10px; margin: 0; max-width: none;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; }
+  .nav-brand-icon { font-size: 20px; }
+  .nav-brand-name { font-size: 15px; font-weight: 600; }
+  .nav-item { flex: none; flex-direction: row; justify-content: flex-start; gap: 11px; padding: 9px 11px; border-radius: 9px; color: var(--text-dim); }
+  .nav-item:hover { background: var(--surface); }
+  .nav-icon { font-size: 18px; }
+  .nav-label { font-size: 13px; }
+  .nav-item.active { background: #2a2540; color: #c9c4ee; }
+
+  #page-container { max-width: 1040px; margin: 0 auto; padding: 22px 32px 44px; flex: 1; }
+  #toast-layer { bottom: 24px; }
+
+  .toolbar-title { font-size: 20px; }
+  .home-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .home-left { position: sticky; top: 22px; }
+  .modal.modal-wide { max-width: 520px; }
+  .continent-banner { height: 172px; }
 }

@@ -180,9 +180,55 @@ p { margin: 0 0 8px; }
 .danger-zone { border-color: rgba(226, 75, 74, 0.3); }
 .ver { text-align: center; color: var(--text-mute); font-size: 11px; padding: 12px 0; }
 
-/* ---------- 桌面(P1 暫用置中 + 底部導覽;PC 專屬佈局 §14.1 待 P2 後另做) ---------- */
+/* ---------- 大陸底圖 hero(§2.5)---------- */
+.continent-banner { position: relative; height: 130px; border-radius: 14px; overflow: hidden; margin: 6px 0 12px; border: 1px solid var(--border); }
+.cb-scene, .cb-scene svg { display: block; width: 100%; height: 100%; }
+.cb-label { position: absolute; left: 14px; bottom: 11px; }
+.cb-sub { display: block; font-size: 10px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.72); }
+.cb-name { font-size: 19px; font-weight: 600; color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }
+
+/* ---------- 里程碑摺疊群組 ---------- */
+.milestone-head { cursor: pointer; }
+.ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
+.milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
+.ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
+.ms-count.full { color: var(--success); }
+.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.milestone-group.collapsed .ms-children { display: none; }
+.ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
+
+/* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
+.nav-brand { display: none; }
+.home-grid { display: flex; flex-direction: column; gap: 12px; }
+.home-left { display: flex; flex-direction: column; gap: 12px; }
+.home-right { min-width: 0; }
+
+/* ---------- 桌面佈局:左側導覽 rail + 加寬多欄(§14.1)---------- */
 @media (min-width: 900px) {
-  #page-container { padding-top: 16px; }
+  #app { display: flex; align-items: stretch; min-height: 100vh; }
+  #main-nav {
+    position: static; order: -1; flex-direction: column; justify-content: flex-start;
+    width: 190px; flex-shrink: 0; min-height: 100vh; gap: 2px;
+    border-top: 0; border-right: 1px solid var(--border);
+    padding: 16px 10px; margin: 0; max-width: none;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; }
+  .nav-brand-icon { font-size: 20px; }
+  .nav-brand-name { font-size: 15px; font-weight: 600; }
+  .nav-item { flex: none; flex-direction: row; justify-content: flex-start; gap: 11px; padding: 9px 11px; border-radius: 9px; color: var(--text-dim); }
+  .nav-item:hover { background: var(--surface); }
+  .nav-icon { font-size: 18px; }
+  .nav-label { font-size: 13px; }
+  .nav-item.active { background: #2a2540; color: #c9c4ee; }
+
+  #page-container { max-width: 1040px; margin: 0 auto; padding: 22px 32px 44px; flex: 1; }
+  #toast-layer { bottom: 24px; }
+
+  .toolbar-title { font-size: 20px; }
+  .home-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .home-left { position: sticky; top: 22px; }
+  .modal.modal-wide { max-width: 520px; }
+  .continent-banner { height: 172px; }
 }
 
 </style>
@@ -1508,13 +1554,57 @@ QF.ui.components = (() => {
   /** 稀有度徽章(P2) */
   function rarityBadge(rarity) { /* TODO(P2) */ throw new Error('not implemented'); }
 
-  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge };
+  /** 大陸底圖 SVG(離線內嵌;依主題)。P1:晨曦草海;其餘大陸 P2+ 補景,先用通用色。 */
+  function sceneSVG(id) {
+    const scenes = {
+      c1: `<svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="qf-sky-c1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#241d33"/><stop offset="0.5" stop-color="#5b4668"/>
+            <stop offset="0.8" stop-color="#c17a63"/><stop offset="1" stop-color="#e9a95f"/>
+          </linearGradient>
+          <linearGradient id="qf-fade-c1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.5" stop-color="#14141b" stop-opacity="0"/><stop offset="1" stop-color="#14141b" stop-opacity="0.94"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="220" fill="url(#qf-sky-c1)"/>
+        <circle cx="612" cy="170" r="120" fill="#ffcf8a" opacity="0.16"/>
+        <circle cx="612" cy="174" r="52" fill="#ffdf9c" opacity="0.85"/>
+        <path d="M0 150 Q200 120 400 145 T800 138 V220 H0 Z" fill="#6d5878" opacity="0.55"/>
+        <path d="M0 168 Q250 140 520 166 T800 158 V220 H0 Z" fill="#3f5a3c"/>
+        <path d="M0 190 Q200 172 460 188 T800 182 V220 H0 Z" fill="#2c4726"/>
+        <rect width="800" height="220" fill="url(#qf-fade-c1)"/>
+      </svg>`,
+    };
+    return scenes[id] || `<svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="qf-sky-gen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20222e"/><stop offset="1" stop-color="#3a3d52"/></linearGradient>
+        <linearGradient id="qf-fade-gen" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#14141b" stop-opacity="0"/><stop offset="1" stop-color="#14141b" stop-opacity="0.94"/></linearGradient></defs>
+        <rect width="800" height="220" fill="url(#qf-sky-gen)"/>
+        <path d="M0 175 Q250 150 520 172 T800 165 V220 H0 Z" fill="#2b2e3e"/>
+        <rect width="800" height="220" fill="url(#qf-fade-gen)"/></svg>`;
+  }
+
+  /** 主頁大陸 hero 底圖 + 名稱標籤 */
+  function continentBanner(id) {
+    const cont = (QF.data.CONTINENTS || []).find((x) => x.id === id);
+    const name = cont ? cont.名稱 : '未知之地';
+    return h('div', { class: 'continent-banner' }, [
+      h('div', { class: 'cb-scene', html: sceneSVG(id) }),
+      h('div', { class: 'cb-label' }, [
+        h('span', { class: 'cb-sub', text: '目前探索地' }),
+        h('span', { class: 'cb-name', text: name }),
+      ]),
+    ]);
+  }
+
+  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner };
 })();
 
 /* ===== ui/pages/home.js ===== */
 /**
  * 冒險者主頁(§14):角色卡(名稱/稱號/等級/EXP條/AP槽/金幣)、
  * 今日任務清單、Streak、快速完成按鈕。
+ * 佈局:手機單欄堆疊;桌面雙欄儀表板(§14.1,靠 .home-grid CSS 切換)。
  */
 QF.ui.pages.home = {
   render(container) {
@@ -1526,8 +1616,12 @@ QF.ui.pages.home = {
       container.innerHTML = '';
       const page = C.h('div', { class: 'page home' });
 
+      // --- 大陸底圖(依駐紮地)§2.5 ---
+      page.appendChild(C.continentBanner(c.currentContinent || 'c1'));
+
+      // --- 左欄:角色卡 + Streak ---
       const need = cfg.expToNext(c.level);
-      page.appendChild(C.h('div', { class: 'char-card' }, [
+      const charCard = C.h('div', { class: 'char-card' }, [
         C.h('div', { class: 'char-top' }, [
           C.h('div', { class: 'avatar', text: '🗡️' }),
           C.h('div', { class: 'char-id' }, [
@@ -1547,11 +1641,12 @@ QF.ui.pages.home = {
           C.h('div', { class: 'bar-label' }, [C.h('span', { text: '戰意槽 AP' }), C.h('span', { class: 'ap-val', text: String(c.ap) })]),
           C.progressBar(Math.min(c.ap, cfg.apMax), cfg.apMax, 'ap'),
         ]),
-      ]));
+      ]);
 
+      const leftKids = [charCard];
       if (c.streak > 0) {
         const pct = Math.round(Math.min(c.streak, cfg.streak.maxDays) * cfg.streak.bonusPerDay * 100);
-        page.appendChild(C.h('div', { class: 'streak-banner' }, [
+        leftKids.push(C.h('div', { class: 'streak-banner' }, [
           C.h('span', { class: 'streak-icon', text: '🔥' }),
           C.h('div', {}, [
             C.h('div', { class: 'streak-title', text: '連續達成 ' + c.streak + ' 天' }),
@@ -1559,14 +1654,11 @@ QF.ui.pages.home = {
           ]),
         ]));
       }
+      const leftCol = C.h('div', { class: 'home-left' }, leftKids);
 
+      // --- 右欄:今日任務 ---
       const list = T.todayList();
       const done = list.filter((t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成').length;
-      page.appendChild(C.h('div', { class: 'section-head' }, [
-        C.h('span', { text: '今日任務' }),
-        C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
-      ]));
-
       const listEl = C.h('div', { class: 'task-list' });
       if (!list.length) {
         listEl.appendChild(C.h('div', { class: 'empty' }, [
@@ -1574,25 +1666,30 @@ QF.ui.pages.home = {
           C.h('button', { class: 'btn primary', text: '＋ 新增任務', onClick: () => QF.ui.router.goto('tasks', { add: true }) }),
         ]));
       } else {
-        // 未完成在前
         list.slice().sort((a, b) => {
           const da = T.isRecurring(a) ? T.isDoneToday(a) : a.狀態 === '完成';
           const db = T.isRecurring(b) ? T.isDoneToday(b) : b.狀態 === '完成';
           return (da ? 1 : 0) - (db ? 1 : 0);
         }).forEach((t) => listEl.appendChild(C.taskCard(t)));
       }
-      page.appendChild(listEl);
+      const rightCol = C.h('div', { class: 'home-right' }, [
+        C.h('div', { class: 'section-head' }, [
+          C.h('span', { text: '今日任務' }),
+          C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+        ]),
+        listEl,
+      ]);
+
+      page.appendChild(C.h('div', { class: 'home-grid' }, [leftCol, rightCol]));
       container.appendChild(page);
     }
 
     const handler = () => draw();
     const names = ['task:completed', 'task:changed', 'level:up', 'streak:changed', 'save:written'];
     names.forEach((e) => evs.on(e, handler));
-    this._off = () => names.forEach((e) => evs.off(e, handler));
-
-    evs.on('level:up', this._lvl = (p) => C.celebrate('level', '升級! Lv.' + p.to));
-    const prevOff = this._off;
-    this._off = () => { prevOff(); evs.off('level:up', this._lvl); };
+    const lvl = (p) => C.celebrate('level', '升級! Lv.' + p.to);
+    evs.on('level:up', lvl);
+    this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); };
 
     draw();
   },
@@ -1608,6 +1705,8 @@ QF.ui.pages.tasks = {
   render(container, params) {
     const C = QF.ui.components, S = QF.core.state, T = QF.systems.tasks, evs = QF.core.events;
     const filter = { 狀態: '待辦', 類型: '全部', 標籤: '全部' };
+    const DIFF_CLASS = { 小: 's', 中: 'm', 大: 'l', 史詩: 'e' };
+    const expanded = new Set(); // 展開中的里程碑母任務 id(跨重繪保留)
 
     function draw() {
       const c = S.char();
@@ -1637,13 +1736,12 @@ QF.ui.pages.tasks = {
       } else {
         const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
         const shown = new Set();
-        // 先渲染母任務(里程碑)帶子任務
+        // 里程碑母任務 → 可摺疊群組
         rows.filter((t) => t.類型 === '里程碑').forEach((parent) => {
-          list.appendChild(row(parent));
+          const kids = c.tasks.filter((x) => x.母任務id === parent.id && x.狀態 !== '封存');
+          list.appendChild(milestoneGroup(parent, kids));
           shown.add(parent.id);
-          c.tasks.filter((x) => x.母任務id === parent.id).forEach((child) => {
-            const el = row(child); el.classList.add('subtask'); list.appendChild(el); shown.add(child.id);
-          });
+          kids.forEach((k) => shown.add(k.id));
         });
         rows.filter((t) => !shown.has(t.id)).forEach((t) => {
           const el = row(t);
@@ -1666,6 +1764,44 @@ QF.ui.pages.tasks = {
       ]);
       card.appendChild(actions);
       return card;
+    }
+
+    /** 里程碑母任務可摺疊群組:母任務為標頭(點擊展開/收合),子任務縮排於下 */
+    function milestoneGroup(parent, kids) {
+      const doneKids = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
+      const collapsed = !expanded.has(parent.id);
+      const group = C.h('div', { class: 'milestone-group' + (collapsed ? ' collapsed' : '') });
+
+      function toggle() {
+        if (expanded.has(parent.id)) { expanded.delete(parent.id); group.classList.add('collapsed'); }
+        else { expanded.add(parent.id); group.classList.remove('collapsed'); }
+      }
+
+      const header = C.h('div', { class: 'task-card milestone-head', onClick: toggle }, [
+        C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸', onClick: (e) => { e.stopPropagation(); toggle(); } }),
+        C.h('span', { class: 'diff d-' + (DIFF_CLASS[parent.難度] || 's'), text: parent.難度 }),
+        C.h('div', { class: 'task-body' }, [
+          C.h('div', { class: 'task-name' + (parent.狀態 === '完成' ? ' done' : ''), text: parent.名稱 }),
+          C.h('div', { class: 'task-meta', text: `里程碑 · ${doneKids}/${kids.length} 子任務完成` }),
+        ]),
+        C.h('span', { class: 'ms-count' + (kids.length && doneKids === kids.length ? ' full' : ''), text: `${doneKids}/${kids.length}` }),
+        C.h('div', { class: 'task-actions' }, [
+          C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(parent); } }),
+          parent.狀態 !== '封存'
+            ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(parent.id); } })
+            : C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmModal('確定刪除此任務?', () => T.remove(parent.id), { danger: true, okText: '刪除' }); } }),
+        ]),
+      ]);
+      group.appendChild(header);
+
+      const childWrap = C.h('div', { class: 'ms-children' });
+      if (!kids.length) {
+        childWrap.appendChild(C.h('div', { class: 'ms-empty', text: '尚無子任務。編輯子任務時可指定此母任務。' }));
+      } else {
+        kids.forEach((k) => { const el = row(k); el.classList.add('subtask'); childWrap.appendChild(el); });
+      }
+      group.appendChild(childWrap);
+      return group;
     }
 
     function openForm(task) {
@@ -2073,6 +2209,11 @@ QF.ui.router = (() => {
   function renderNav() {
     const nav = document.getElementById('main-nav');
     nav.innerHTML = '';
+    // 品牌列(桌面側欄頂部顯示;手機 CSS 隱藏)§14.1
+    nav.appendChild(QF.ui.components.h('div', { class: 'nav-brand' }, [
+      QF.ui.components.h('span', { class: 'nav-brand-icon', text: '🗡️' }),
+      QF.ui.components.h('span', { class: 'nav-brand-name', text: 'Questfall' }),
+    ]));
     Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
       nav.appendChild(QF.ui.components.h('button', {
         class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),
