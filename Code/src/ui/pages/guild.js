@@ -5,11 +5,15 @@
 QF.ui.pages.guild = {
   render(container) {
     const C = QF.ui.components, S = QF.core.state, X = QF.systems.classes, K = QF.systems.combat, evs = QF.core.events;
-    const PASSIVE_DESC = {
-      exp_all: '全任務 EXP +5%', epic_ap_bonus: '史詩任務 AP +2', combo_stack_amp: '連段效果 +50%',
-      boss_dmg: 'Boss 戰全傷害 +8%', daily_gold: '每日任務金幣 +25%', small_exp_mult: '小型任務 EXP ×2',
-      stone_rate_add: '強化石掉率 +15%', instructor_ap_discount: '教官技能 AP −1',
-    };
+    function passiveText(p) {
+      const v = p.value;
+      return ({
+        exp_all: `全任務 EXP +${Math.round(v * 100)}%`, epic_ap_bonus: `史詩任務 AP +${v}`,
+        combo_stack_amp: `連段效果 +${Math.round(v * 100)}%`, boss_dmg: `Boss 戰全傷害 +${Math.round(v * 100)}%`,
+        daily_gold: `每日任務金幣 +${Math.round(v * 100)}%`, small_exp_mult: `小型任務 EXP ×${v}`,
+        stone_rate_add: `強化石掉率 +${Math.round(v * 100)}%`, instructor_ap_discount: `教官技能 AP −${v}`,
+      })[p.type] || '';
+    }
 
     function draw() {
       const c = S.char();
@@ -28,10 +32,24 @@ QF.ui.pages.guild = {
             : C.h('span', { class: 'muted small', text: 'Lv.5 起可選職' }),
         ]),
         cls ? C.h('div', { class: 'class-passive' + (passiveActive ? ' on' : '') },
-          [C.h('span', { text: '流派被動:' + (PASSIVE_DESC[cls.被動.type] || '') }),
+          [C.h('span', { text: '流派被動:' + passiveText(cls.被動) }),
            C.h('span', { class: 'muted small', text: passiveActive ? '✓ 生效中' : '需裝備本職武器(' + cls.武器類型 + ')' })])
           : C.h('div', { class: 'muted small', text: '無職業被動。Lv.5 起於此選職。' }),
       ]));
+
+      // 上位職晉升(§8.4)
+      const upg = c.class ? X.upgradeFor(c.class) : null;
+      if (upg) {
+        const r = X.promoteReqs(upg);
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '上位職晉升 → ' + upg.名稱 }),
+          C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '繼承本職技能,強化被動:' + passiveText(upg.被動) }),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: '擊破霧隱古森 Boss' }), C.h('span', { text: r.c4 ? '✓' : '未達' })]),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: '本職大型以上任務' }), C.h('span', { text: r.big + ' / ' + r.bigNeed })]),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: '精魂' }), C.h('span', { text: r.ess + ' / ' + r.essNeed })]),
+          C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn' + (r.ok ? ' primary' : ''), text: '晉升為 ' + upg.名稱, onClick: () => { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); else C.toast('晉升為 ' + upg.名稱 + '!', 'success'); } })]),
+        ]));
+      }
 
       // 職業技能線
       if (cls && cls.skills && cls.skills.length) {
@@ -93,7 +111,7 @@ QF.ui.pages.guild = {
         const isCur = c.class === cl.id;
         list.appendChild(C.h('div', { class: 'class-opt' + (isCur ? ' cur' : ''), onClick: isCur ? null : () => pick(cl) }, [
           C.h('div', {}, [C.h('div', { class: 'co-name', text: cl.名稱 + '(' + cl.武器類型 + ')' }),
-            C.h('div', { class: 'muted small', text: PASSIVE_DESC[cl.被動.type] || '' })]),
+            C.h('div', { class: 'muted small', text: passiveText(cl.被動) })]),
           isCur ? C.h('span', { class: 'tag-eq', text: '目前' }) : C.h('span', { class: 'muted', text: '›' }),
         ]));
       });

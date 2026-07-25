@@ -154,7 +154,8 @@ QF.systems.tasks = (() => {
     }
 
     c.stats.tasksCompleted++;
-    c.classTaskCounter++;           // §7.5(P2 職業技能線用;P1 先累計)
+    c.classTaskCounter++;           // §7.5 職業技能線
+    if (['大', '史詩'].includes(t.難度) && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升
     bumpDailyCount(c, today);
 
     if (t.母任務id) settleMilestoneIfDone(t.母任務id);

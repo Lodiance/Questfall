@@ -84,7 +84,7 @@ QF.systems.forge = (() => {
     inst = inst || equippedInstance();
     const c = char();
     if (!inst || !c.class) return false;
-    const cls = (QF.data.CLASSES || []).find((x) => x.id === c.class);
+    const cls = QF.systems.classes.classById(c.class); // 含上位/隱藏職(§8.4)
     const item = itemRef(inst.ref);
     return !!(cls && item && (cls.武器類型 === item.子類型));
   }

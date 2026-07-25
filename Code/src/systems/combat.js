@@ -15,6 +15,7 @@ QF.systems.combat = (() => {
     (S.common || []).forEach((s) => skillIndex[s.id] = s);
     (S.instructor || []).forEach((s) => skillIndex[s.id] = s);
     (QF.data.CLASSES || []).forEach((cl) => (cl.skills || []).forEach((s) => skillIndex[s.id] = s));
+    (QF.data.UPGRADE_CLASSES || []).forEach((cl) => (cl.newSkills || []).forEach((s) => skillIndex[s.id] = s));
   }
   function skillById(id) { if (!skillIndex) buildSkills(); return skillIndex[id] || null; }
 

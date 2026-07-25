@@ -55,7 +55,59 @@ QF.data.CLASSES = [
     ] },
 ];
 
-/* §8.4 隱藏職業(v1:劍聖實作、月蝕資料佔位) */
+/* §8.4 上位職業(8 職;繼承基礎職技能線 + 2 追加技;晉升條件:擊破 c4 Boss + N 大型任務 + 精魂) */
+QF.data.UPGRADE_CLASSES = [
+  { id: 'up_saint', 名稱: '劍聖', parent: 'cls_sword', 武器類型: '單手劍', 被動: { type: 'exp_all', value: 0.10 }, 特色: { extraSkillSlot: 1 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'debuff_amp', value: 0.25, duration: 3 } },
+      { id: 'sk_saint_2', 名稱: '天翔劍', 來源: '職業', AP消耗: 9, 倍率: 5.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.6 } },
+    ] },
+  { id: 'up_overlord', 名稱: '霸王', parent: 'cls_great', 武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 4 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.2, duration: 1 } },
+      { id: 'sk_hao_2', 名稱: '天霸絕', 來源: '職業', AP消耗: 12, 倍率: 7.5, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.07 } },
+    ] },
+  { id: 'up_phantom', 名稱: '幻刃', parent: 'cls_dual', 武器類型: '雙刀', 被動: { type: 'combo_stack_amp', value: 0.80 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_phan_1', 名稱: '殘影', 來源: '職業', AP消耗: 3, 倍率: 1.4, 效果: { type: 'combo_stack', value: 0.12 } },
+      { id: 'sk_phan_2', 名稱: '萬華鏡', 來源: '職業', AP消耗: 10, 倍率: 1.0, hits: 7, 效果: { type: 'combo_consume' } },
+    ] },
+  { id: 'up_dragoon', 名稱: '聖龍將', parent: 'cls_lance', 武器類型: '長槍', 被動: { type: 'boss_dmg', value: 0.15 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_drg_1', 名稱: '龍牙', 來源: '職業', AP消耗: 5, 倍率: 3.0, 效果: { type: 'debuff_amp', value: 0.2, duration: 2 } },
+      { id: 'sk_drg_2', 名稱: '天龍咆哮', 來源: '職業', AP消耗: 12, 倍率: 8.0, 效果: { type: 'once_per_battle' } },
+    ] },
+  { id: 'up_sniper', 名稱: '神射手', parent: 'cls_bow', 武器類型: '弓', 被動: { type: 'daily_gold', value: 0.50 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_snp_1', 名稱: '貫日矢', 來源: '職業', AP消耗: 5, 倍率: 3.2, 效果: { type: 'vs_tower_bonus', value: 0.25 } },
+      { id: 'sk_snp_2', 名稱: '流星群', 來源: '職業', AP消耗: 8, 倍率: 0.9, hits: 5, 效果: { type: 'none' } },
+    ] },
+  { id: 'up_reaper', 名稱: '死神', parent: 'cls_dagger', 武器類型: '匕首', 被動: { type: 'small_exp_mult', value: 2.5 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_rpr_1', 名稱: '影縫', 來源: '職業', AP消耗: 3, 倍率: 1.0, 效果: { type: 'debuff_amp', value: 0.2, duration: 4 } },
+      { id: 'sk_rpr_2', 名稱: '死亡宣告', 來源: '職業', AP消耗: 6, 倍率: 4.0, 效果: { type: 'low_ap_mult', threshold: 15, value: 1.6 } },
+    ] },
+  { id: 'up_titan', 名稱: '破山神', parent: 'cls_hammer', 武器類型: '戰錘', 被動: { type: 'stone_rate_add', value: 0.25 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_ttn_1', 名稱: '崩地', 來源: '職業', AP消耗: 6, 倍率: 3.6, 效果: { type: 'debuff_amp', value: 0.45, duration: 1 } },
+      { id: 'sk_ttn_2', 名稱: '天地崩壞', 來源: '職業', AP消耗: 14, 倍率: 9.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+    ] },
+  { id: 'up_sage', 名稱: '大賢者', parent: 'cls_staff', 武器類型: '法杖', 被動: { type: 'instructor_ap_discount', value: 2, min: 1 },
+    晉升: { bigTasks: 15, essence: 10 },
+    newSkills: [
+      { id: 'sk_sage_1', 名稱: '禁咒', 來源: '職業', AP消耗: 4, 倍率: 0, 效果: { type: 'debuff_amp', value: 0.45, duration: 3 } },
+      { id: 'sk_sage_2', 名稱: '終焉魔導', 來源: '職業', AP消耗: 10, 倍率: 6.5, 效果: { type: 'buff_synergy', value: 0.4 } },
+    ] },
+];
+
+/* §8.5 隱藏職業(v1:資料佔位,不優先實作) */
 QF.data.HIDDEN_CLASSES = [
   { id: 'cls_saint',   名稱: '劍聖', 武器類型: '雙持單手劍', 入手: { type: 'gacha_item', itemId: 'wp_crimson_twin' },
     特色: { extraSkillSlot: 1, coexistWith: 'cls_sword' },

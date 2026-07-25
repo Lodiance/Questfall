@@ -7,7 +7,34 @@ QF.systems.classes = (() => {
 
   function classById(id) {
     return (QF.data.CLASSES || []).find((x) => x.id === id)
+      || (QF.data.UPGRADE_CLASSES || []).find((x) => x.id === id)
       || (QF.data.HIDDEN_CLASSES || []).find((x) => x.id === id) || null;
+  }
+  /** 該基礎職的上位職(§8.4) */
+  function upgradeFor(baseId) { return (QF.data.UPGRADE_CLASSES || []).find((u) => u.parent === baseId) || null; }
+  /** 上位職晉升條件狀態 */
+  function promoteReqs(up) {
+    const c = char();
+    const c4 = !!(c.continents.c4 && c.continents.c4.bossDefeated);
+    const big = c.classBigTaskCount || 0;
+    const ess = (c.inventory.materials || {}).mat_essence || 0;
+    return { c4, big, bigNeed: up.晉升.bigTasks, ess, essNeed: up.晉升.essence, ok: c4 && big >= up.晉升.bigTasks && ess >= up.晉升.essence };
+  }
+  /** 晉升上位職(§8.4:繼承基礎職技能,免卷軸單向) */
+  function promote(upId) {
+    const c = char(); const up = classById(upId);
+    if (!up || !up.parent) return { ok: false, msg: '無此上位職' };
+    if (c.class !== up.parent) return { ok: false, msg: '需先為其基礎職' };
+    const r = promoteReqs(up);
+    if (!r.c4) return { ok: false, msg: '需先擊破霧隱古森(c4)Boss' };
+    if (r.big < r.bigNeed) return { ok: false, msg: `需以本職完成 ${r.bigNeed} 個大型以上任務(${r.big})` };
+    if (r.ess < r.essNeed) return { ok: false, msg: `需精魂 ×${r.essNeed}(${r.ess})` };
+    c.inventory.materials.mat_essence -= r.essNeed;
+    c.class = upId; c.upgradeClass = upId;
+    if (!c.upgradeUnlocked.includes(upId)) c.upgradeUnlocked.push(upId);
+    (up.newSkills || []).forEach((s) => { if (!c.skillsOwned.class.includes(s.id)) c.skillsOwned.class.push(s.id); }); // 繼承基礎技 + 追加新技
+    QF.core.state.persist(); QF.core.events.emit('class:changed', { classId: upId, promote: true });
+    return { ok: true };
   }
   function skill(id) { return QF.systems.combat.skillById(id); }
 
@@ -46,7 +73,7 @@ QF.systems.classes = (() => {
     }
     const targetIds = new Set((cls.skills || []).map((s) => s.id));
     c.skillsOwned.class = (c.skillsOwned.class || []).filter((id) => targetIds.has(id)); // §7.4 逐技能保留
-    c.class = classId; c.classTaskCounter = 0; c.classBossKilled = false;
+    c.class = classId; c.classTaskCounter = 0; c.classBossKilled = false; c.classBigTaskCount = 0; c.upgradeClass = null;
     const s1 = (cls.skills || [])[0];
     if (s1 && !c.skillsOwned.class.includes(s1.id)) c.skillsOwned.class.push(s1.id);
     grantStarterIfNeeded(cls);
@@ -101,5 +128,5 @@ QF.systems.classes = (() => {
       .map(skill).filter(Boolean);
   }
 
-  return { classById, changeClass, buyScroll, scrollPrice, checkSkillUnlocks, activePassive, setLoadout, ownedSkills, maxSlots };
+  return { classById, upgradeFor, promoteReqs, promote, changeClass, buyScroll, scrollPrice, checkSkillUnlocks, activePassive, setLoadout, ownedSkills, maxSlots };
 })();
