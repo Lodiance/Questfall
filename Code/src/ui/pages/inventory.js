@@ -31,10 +31,11 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'toolbar-title', text: '背包 / 鍛造' }),
         C.h('div', { class: 'muted small', text: `🪙 ${U.fmt(c.gold)} · 🪨 ${U.fmt(c.stones)} · 💠 ${U.fmt(c.rareStones)}` }),
       ]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '寵物', '製作', '材料'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '製作', '材料'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawWeapons(page, c);
+      else if (tab === '防具') drawArmor(page, c);
       else if (tab === '寵物') drawPets(page, c);
       else if (tab === '材料') drawMaterials(page, c);
       else drawCraft(page, c);
@@ -89,6 +90,30 @@ QF.ui.pages.inventory = {
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
       ]);
+    }
+
+    // ---------- 防具 ----------
+    const SLOT_NAME = { head: '頭盔', chest: '胸甲', feet: '鞋子' };
+    function drawArmor(page, c) {
+      const bag = (c.inventory.armorBag || []).slice()
+        .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
+      if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 可獲得該大陸整套防具。' })])); return; }
+      const list = C.h('div', { class: 'inv-list' });
+      bag.forEach((a) => {
+        const it = F.itemRef(a.ref); if (!it) return;
+        const isEq = (c.armor || {})[it.部位] === a.iid; const atk = F.weaponATK(a);
+        list.appendChild(C.h('div', { class: 'inv-card' + (isEq ? ' equipped' : '') }, [
+          C.h('div', { class: 'wp-icon', text: it.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
+          ]),
+          starBtn(a.iid),
+          isEq ? C.h('span', { class: 'tag-eq', text: '已裝備' })
+            : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
+        ]));
+      });
+      page.appendChild(list);
     }
 
     // ---------- 寵物 ----------

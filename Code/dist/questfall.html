@@ -867,17 +867,17 @@ QF.data.STARTER_WEAPONS = [
  */
 QF.data.BOSSES = [
   { id: 'boss_c1', 大陸: 'c1', 名稱: '蒼角獸王',   圖示: '☠', 預期等級: 8,  hp: 3200,  challengeApThreshold: 60,
-    獎勵: { gold: 800,   stones: 12, rareStones: 1, tickets: 3, blueprint: 'bp_dawn_blade', materials: { mat_iron: 12, mat_leather: 4, mat_essence: 1 } } },
+    獎勵: { gold: 800,   stones: 12, rareStones: 1, tickets: 3, blueprint: 'bp_dawn_blade', materials: { mat_iron: 12, mat_leather: 4, mat_essence: 1 }, armorSet: ['ar_c1_head', 'ar_c1_chest', 'ar_c1_feet'] } },
   { id: 'boss_c2', 大陸: 'c2', 名稱: '烈陽巨蠍',   圖示: '🦂', 預期等級: 18, hp: 7800,  challengeApThreshold: 64,
-    獎勵: { gold: 1600,  stones: 20, rareStones: 2, tickets: 3, blueprint: 'bp_c2_epic', materials: { mat_iron: 18, mat_leather: 6, mat_essence: 2 } } },
+    獎勵: { gold: 1600,  stones: 20, rareStones: 2, tickets: 3, blueprint: 'bp_c2_epic', materials: { mat_iron: 18, mat_leather: 6, mat_essence: 2 }, armorSet: ['ar_c2_head', 'ar_c2_chest', 'ar_c2_feet'] } },
   { id: 'boss_c3', 大陸: 'c3', 名稱: '玄冰魔像',   圖示: '🧊', 預期等級: 28, hp: 15000, challengeApThreshold: 68,
-    獎勵: { gold: 3200,  stones: 32, rareStones: 3, tickets: 3, blueprint: 'bp_c3_epic', materials: { mat_iron: 24, mat_leather: 8, mat_essence: 3 } } },
+    獎勵: { gold: 3200,  stones: 32, rareStones: 3, tickets: 3, blueprint: 'bp_c3_epic', materials: { mat_iron: 24, mat_leather: 8, mat_essence: 3 }, armorSet: ['ar_c3_head', 'ar_c3_chest', 'ar_c3_feet'] } },
   { id: 'boss_c4', 大陸: 'c4', 名稱: '幽森古樹妖', 圖示: '🌳', 預期等級: 38, hp: 26000, challengeApThreshold: 72,
-    獎勵: { gold: 6000,  stones: 48, rareStones: 4, tickets: 3, blueprint: 'bp_c4_epic', materials: { mat_iron: 32, mat_leather: 12, mat_essence: 4 } } },
+    獎勵: { gold: 6000,  stones: 48, rareStones: 4, tickets: 3, blueprint: 'bp_c4_epic', materials: { mat_iron: 32, mat_leather: 12, mat_essence: 4 }, armorSet: ['ar_c4_head', 'ar_c4_chest', 'ar_c4_feet'] } },
   { id: 'boss_c5', 大陸: 'c5', 名稱: '熔岩魔君',   圖示: '🔥', 預期等級: 48, hp: 42000, challengeApThreshold: 75,
-    獎勵: { gold: 11000, stones: 64, rareStones: 6, tickets: 3, blueprint: 'bp_c5_epic', materials: { mat_iron: 44, mat_leather: 16, mat_essence: 6 } } },
+    獎勵: { gold: 11000, stones: 64, rareStones: 6, tickets: 3, blueprint: 'bp_c5_epic', materials: { mat_iron: 44, mat_leather: 16, mat_essence: 6 }, armorSet: ['ar_c5_head', 'ar_c5_chest', 'ar_c5_feet'] } },
   { id: 'boss_c6', 大陸: 'c6', 名稱: '星蝕天龍',   圖示: '🐉', 預期等級: 58, hp: 65000, challengeApThreshold: 78,
-    獎勵: { gold: 20000, stones: 90, rareStones: 8, tickets: 3, blueprint: 'bp_c6_epic', materials: { mat_iron: 60, mat_leather: 24, mat_essence: 9 } } },
+    獎勵: { gold: 20000, stones: 90, rareStones: 8, tickets: 3, blueprint: 'bp_c6_epic', materials: { mat_iron: 60, mat_leather: 24, mat_essence: 9 }, armorSet: ['ar_c6_head', 'ar_c6_chest', 'ar_c6_feet'] } },
 ];
 
 /* ===== data/instructors.js ===== */
@@ -928,6 +928,38 @@ QF.data.RECIPES = [
   { id: 'bp_c4_epic', 名稱: '古樹巨劍・圖紙', 產出武器: 'wp_c4_e1', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 5 }, 金幣: 6500 },
   { id: 'bp_c5_epic', 名稱: '焚天巨劍・圖紙', 產出武器: 'wp_c5_e1', 稀有度: '史詩', 材料: { mat_iron: 52, mat_leather: 18, mat_essence: 7 }, 金幣: 9500 },
   { id: 'bp_c6_epic', 名稱: '星河巨劍・圖紙', 產出武器: 'wp_c6_e1', 稀有度: '史詩', 材料: { mat_iron: 70, mat_leather: 26, mat_essence: 10 }, 金幣: 14000 },
+];
+
+/* ===== data/armor.js ===== */
+/**
+ * ARMOR — 防具(頭盔/胸甲/鞋子)§人物圖裝備欄
+ * 提供 ATK(依大陸難度係數;與武器共用 forge.weaponATK 計算)。v1 由大陸 Boss 掉整套。
+ * 條目:{ id, 名稱, 類型:'防具', 部位:head|chest|feet, 稀有度, 所屬大陸, 圖示, 基礎ATK, 效果 }
+ */
+QF.data.ARMOR = [
+  { id: 'ar_c1_head', 名稱: '晨曦頭盔', 類型: '防具', 部位: 'head', 稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🪖', 基礎ATK: 10, 效果: null },
+  { id: 'ar_c1_chest', 名稱: '晨曦胸甲', 類型: '防具', 部位: 'chest', 稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🎽', 基礎ATK: 14, 效果: null },
+  { id: 'ar_c1_feet', 名稱: '晨曦戰靴', 類型: '防具', 部位: 'feet', 稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🥾', 基礎ATK: 8, 效果: null },
+
+  { id: 'ar_c2_head', 名稱: '燼日頭盔', 類型: '防具', 部位: 'head', 稀有度: '稀有', 所屬大陸: 'c2', 圖示: '🪖', 基礎ATK: 10, 效果: null },
+  { id: 'ar_c2_chest', 名稱: '燼日胸甲', 類型: '防具', 部位: 'chest', 稀有度: '稀有', 所屬大陸: 'c2', 圖示: '🎽', 基礎ATK: 14, 效果: null },
+  { id: 'ar_c2_feet', 名稱: '燼日戰靴', 類型: '防具', 部位: 'feet', 稀有度: '稀有', 所屬大陸: 'c2', 圖示: '🥾', 基礎ATK: 8, 效果: null },
+
+  { id: 'ar_c3_head', 名稱: '霜語頭盔', 類型: '防具', 部位: 'head', 稀有度: '史詩', 所屬大陸: 'c3', 圖示: '🪖', 基礎ATK: 12, 效果: null },
+  { id: 'ar_c3_chest', 名稱: '霜語胸甲', 類型: '防具', 部位: 'chest', 稀有度: '史詩', 所屬大陸: 'c3', 圖示: '🎽', 基礎ATK: 16, 效果: null },
+  { id: 'ar_c3_feet', 名稱: '霜語戰靴', 類型: '防具', 部位: 'feet', 稀有度: '史詩', 所屬大陸: 'c3', 圖示: '🥾', 基礎ATK: 10, 效果: null },
+
+  { id: 'ar_c4_head', 名稱: '霧隱頭盔', 類型: '防具', 部位: 'head', 稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🪖', 基礎ATK: 12, 效果: null },
+  { id: 'ar_c4_chest', 名稱: '霧隱胸甲', 類型: '防具', 部位: 'chest', 稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🎽', 基礎ATK: 16, 效果: null },
+  { id: 'ar_c4_feet', 名稱: '霧隱戰靴', 類型: '防具', 部位: 'feet', 稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🥾', 基礎ATK: 10, 效果: null },
+
+  { id: 'ar_c5_head', 名稱: '焚天頭盔', 類型: '防具', 部位: 'head', 稀有度: '史詩', 所屬大陸: 'c5', 圖示: '🪖', 基礎ATK: 14, 效果: null },
+  { id: 'ar_c5_chest', 名稱: '焚天胸甲', 類型: '防具', 部位: 'chest', 稀有度: '史詩', 所屬大陸: 'c5', 圖示: '🎽', 基礎ATK: 18, 效果: null },
+  { id: 'ar_c5_feet', 名稱: '焚天戰靴', 類型: '防具', 部位: 'feet', 稀有度: '史詩', 所屬大陸: 'c5', 圖示: '🥾', 基礎ATK: 12, 效果: null },
+
+  { id: 'ar_c6_head', 名稱: '星懸頭盔', 類型: '防具', 部位: 'head', 稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🪖', 基礎ATK: 16, 效果: null },
+  { id: 'ar_c6_chest', 名稱: '星懸胸甲', 類型: '防具', 部位: 'chest', 稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🎽', 基礎ATK: 20, 效果: null },
+  { id: 'ar_c6_feet', 名稱: '星懸戰靴', 類型: '防具', 部位: 'feet', 稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🥾', 基礎ATK: 13, 效果: null },
 ];
 
 /* ===== core/utils.js ===== */
@@ -1053,8 +1085,9 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {}, starred: {} },
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {}, starred: {}, armorBag: [] },
       equippedWeapon: starterIid, activePet: null,
+      armor: { head: null, chest: null, feet: null },
       tasks: [],
       streak: 0, lastStreakDate: null,
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
@@ -1525,6 +1558,7 @@ QF.systems.progression = (() => {
     let atk = C().baseATK(c.level);
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
+    atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
     return atk;
   }
 
@@ -1881,6 +1915,7 @@ QF.systems.combat = (() => {
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
     if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
+    if (rew.armorSet) { const bag = c.inventory.armorBag || (c.inventory.armorBag = []); rew.armorSet.forEach((ref) => { if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 }); }); } // 防具套
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };
     battle = null;
@@ -1927,6 +1962,7 @@ QF.systems.gacha = (() => {
     const pools = QF.data.GACHA_POOLS || {};
     for (const cid in pools) (pools[cid] || []).forEach((it) => { if (it && it.id) index[it.id] = it; });
     (QF.data.STARTER_WEAPONS || []).forEach((it) => { if (it && it.id) index[it.id] = it; }); // §8.2 見習武器
+    (QF.data.ARMOR || []).forEach((it) => { if (it && it.id) index[it.id] = it; });             // 防具
   }
   function itemRef(ref) { if (!index) buildIndex(); return index[ref] || null; }
   function poolOf(cid) { return (QF.data.GACHA_POOLS || {})[cid] || []; }
@@ -2173,6 +2209,20 @@ QF.systems.forge = (() => {
     return { ok: true, got };
   }
 
+  // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
+  function armorBag() { return char().inventory.armorBag || (char().inventory.armorBag = []); }
+  function findArmor(iid) { return armorBag().find((a) => a.iid === iid); }
+  function equipArmor(iid) {
+    const c = char(); const a = findArmor(iid); if (!a) return;
+    const item = itemRef(a.ref); if (!item || !item.部位) return;
+    if (!c.armor) c.armor = { head: null, chest: null, feet: null };
+    c.armor[item.部位] = iid;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
+  function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
+
   /** 發放起始武器(§8.2 A案;缺本職武器時補) */
   function grantStarter(ref) {
     const c = char();
@@ -2183,7 +2233,8 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle };
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
 })();
 
 /* ===== systems/pets.js ===== */
@@ -2936,16 +2987,19 @@ QF.ui.pages.home = {
       const hands = wItem ? (cfg.weaponHands[wItem.子類型] || 'one') : null;
 
       const doll = C.h('div', { class: 'doll' }, [C.h('div', { class: 'doll-body', html: DOLL_SVG })]);
-      doll.appendChild(slot('head', '🪖', false, '頭盔(未開放)'));
-      doll.appendChild(slot('chest', '👕', false, '胸甲(未開放)'));
-      doll.appendChild(slot('feet', '🥾', false, '鞋子(未開放)'));
+      // 防具欄(空欄不畫,只在有裝備時顯示)
+      ['head', 'chest', 'feet'].forEach((sl) => {
+        const a = F.equippedArmor(sl); if (a) { const it = F.itemRef(a.ref); if (it) doll.appendChild(slot(sl, it.圖示, true, it.名稱)); }
+      });
+      // 武器欄
       if (wItem && hands === 'two') {
         doll.appendChild(slot('twohand', wItem.圖示, true, wItem.名稱 + '(雙手)'));
-      } else {
-        doll.appendChild(slot('handr', wItem ? wItem.圖示 : '✊', !!wItem, wItem ? wItem.名稱 : '主手'));
-        doll.appendChild(slot('handl', (wItem && hands === 'dual') ? wItem.圖示 : '✋', !!(wItem && hands === 'dual'), (wItem && hands === 'dual') ? wItem.名稱 : '副手'));
+      } else if (wItem) {
+        doll.appendChild(slot('handr', wItem.圖示, true, wItem.名稱));
+        if (hands === 'dual') doll.appendChild(slot('handl', wItem.圖示, true, wItem.名稱 + '(副手)'));
       }
-      doll.appendChild(slot('pet', petItem ? petItem.圖示 : '🐾', !!petItem, petItem ? petItem.名稱 : '寵物欄'));
+      // 寵物格(空則不畫)
+      if (petItem) doll.appendChild(slot('pet', petItem.圖示, true, petItem.名稱));
 
       return C.h('div', { class: 'char-showcase' }, [
         doll,
@@ -3823,10 +3877,11 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'toolbar-title', text: '背包 / 鍛造' }),
         C.h('div', { class: 'muted small', text: `🪙 ${U.fmt(c.gold)} · 🪨 ${U.fmt(c.stones)} · 💠 ${U.fmt(c.rareStones)}` }),
       ]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '寵物', '製作', '材料'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '製作', '材料'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawWeapons(page, c);
+      else if (tab === '防具') drawArmor(page, c);
       else if (tab === '寵物') drawPets(page, c);
       else if (tab === '材料') drawMaterials(page, c);
       else drawCraft(page, c);
@@ -3881,6 +3936,30 @@ QF.ui.pages.inventory = {
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
       ]);
+    }
+
+    // ---------- 防具 ----------
+    const SLOT_NAME = { head: '頭盔', chest: '胸甲', feet: '鞋子' };
+    function drawArmor(page, c) {
+      const bag = (c.inventory.armorBag || []).slice()
+        .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
+      if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 可獲得該大陸整套防具。' })])); return; }
+      const list = C.h('div', { class: 'inv-list' });
+      bag.forEach((a) => {
+        const it = F.itemRef(a.ref); if (!it) return;
+        const isEq = (c.armor || {})[it.部位] === a.iid; const atk = F.weaponATK(a);
+        list.appendChild(C.h('div', { class: 'inv-card' + (isEq ? ' equipped' : '') }, [
+          C.h('div', { class: 'wp-icon', text: it.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
+          ]),
+          starBtn(a.iid),
+          isEq ? C.h('span', { class: 'tag-eq', text: '已裝備' })
+            : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
+        ]));
+      });
+      page.appendChild(list);
     }
 
     // ---------- 寵物 ----------

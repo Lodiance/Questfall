@@ -126,6 +126,20 @@ QF.systems.forge = (() => {
     return { ok: true, got };
   }
 
+  // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
+  function armorBag() { return char().inventory.armorBag || (char().inventory.armorBag = []); }
+  function findArmor(iid) { return armorBag().find((a) => a.iid === iid); }
+  function equipArmor(iid) {
+    const c = char(); const a = findArmor(iid); if (!a) return;
+    const item = itemRef(a.ref); if (!item || !item.部位) return;
+    if (!c.armor) c.armor = { head: null, chest: null, feet: null };
+    c.armor[item.部位] = iid;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
+  function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
+
   /** 發放起始武器(§8.2 A案;缺本職武器時補) */
   function grantStarter(ref) {
     const c = char();
@@ -136,5 +150,6 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle };
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
 })();

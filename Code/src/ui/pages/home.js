@@ -101,16 +101,19 @@ QF.ui.pages.home = {
       const hands = wItem ? (cfg.weaponHands[wItem.子類型] || 'one') : null;
 
       const doll = C.h('div', { class: 'doll' }, [C.h('div', { class: 'doll-body', html: DOLL_SVG })]);
-      doll.appendChild(slot('head', '🪖', false, '頭盔(未開放)'));
-      doll.appendChild(slot('chest', '👕', false, '胸甲(未開放)'));
-      doll.appendChild(slot('feet', '🥾', false, '鞋子(未開放)'));
+      // 防具欄(空欄不畫,只在有裝備時顯示)
+      ['head', 'chest', 'feet'].forEach((sl) => {
+        const a = F.equippedArmor(sl); if (a) { const it = F.itemRef(a.ref); if (it) doll.appendChild(slot(sl, it.圖示, true, it.名稱)); }
+      });
+      // 武器欄
       if (wItem && hands === 'two') {
         doll.appendChild(slot('twohand', wItem.圖示, true, wItem.名稱 + '(雙手)'));
-      } else {
-        doll.appendChild(slot('handr', wItem ? wItem.圖示 : '✊', !!wItem, wItem ? wItem.名稱 : '主手'));
-        doll.appendChild(slot('handl', (wItem && hands === 'dual') ? wItem.圖示 : '✋', !!(wItem && hands === 'dual'), (wItem && hands === 'dual') ? wItem.名稱 : '副手'));
+      } else if (wItem) {
+        doll.appendChild(slot('handr', wItem.圖示, true, wItem.名稱));
+        if (hands === 'dual') doll.appendChild(slot('handl', wItem.圖示, true, wItem.名稱 + '(副手)'));
       }
-      doll.appendChild(slot('pet', petItem ? petItem.圖示 : '🐾', !!petItem, petItem ? petItem.名稱 : '寵物欄'));
+      // 寵物格(空則不畫)
+      if (petItem) doll.appendChild(slot('pet', petItem.圖示, true, petItem.名稱));
 
       return C.h('div', { class: 'char-showcase' }, [
         doll,

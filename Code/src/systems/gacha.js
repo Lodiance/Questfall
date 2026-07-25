@@ -12,6 +12,7 @@ QF.systems.gacha = (() => {
     const pools = QF.data.GACHA_POOLS || {};
     for (const cid in pools) (pools[cid] || []).forEach((it) => { if (it && it.id) index[it.id] = it; });
     (QF.data.STARTER_WEAPONS || []).forEach((it) => { if (it && it.id) index[it.id] = it; }); // §8.2 見習武器
+    (QF.data.ARMOR || []).forEach((it) => { if (it && it.id) index[it.id] = it; });             // 防具
   }
   function itemRef(ref) { if (!index) buildIndex(); return index[ref] || null; }
   function poolOf(cid) { return (QF.data.GACHA_POOLS || {})[cid] || []; }

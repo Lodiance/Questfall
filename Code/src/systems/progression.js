@@ -32,6 +32,7 @@ QF.systems.progression = (() => {
     let atk = C().baseATK(c.level);
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
+    atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
     return atk;
   }
 
