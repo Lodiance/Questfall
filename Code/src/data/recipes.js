@@ -18,4 +18,10 @@ QF.data.RECIPES = [
     材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },
   { id: 'bp_dawn_blade', 名稱: '晨露之刃・圖紙', 產出武器: 'wp_dawn_blade', 稀有度: '史詩',
     材料: { mat_iron: 20, mat_leather: 6, mat_essence: 2 }, 金幣: 2000 },
+  // 各大陸 Boss 掉落的史詩配方(§9.8)
+  { id: 'bp_c2_epic', 名稱: '烈陽大刀・圖紙', 產出武器: 'wp_c2_e1', 稀有度: '史詩', 材料: { mat_iron: 26, mat_leather: 8, mat_essence: 3 }, 金幣: 3000 },
+  { id: 'bp_c3_epic', 名稱: '極寒巨劍・圖紙', 產出武器: 'wp_c3_e1', 稀有度: '史詩', 材料: { mat_iron: 32, mat_leather: 10, mat_essence: 4 }, 金幣: 4500 },
+  { id: 'bp_c4_epic', 名稱: '古樹巨劍・圖紙', 產出武器: 'wp_c4_e1', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 5 }, 金幣: 6500 },
+  { id: 'bp_c5_epic', 名稱: '焚天巨劍・圖紙', 產出武器: 'wp_c5_e1', 稀有度: '史詩', 材料: { mat_iron: 52, mat_leather: 18, mat_essence: 7 }, 金幣: 9500 },
+  { id: 'bp_c6_epic', 名稱: '星河巨劍・圖紙', 產出武器: 'wp_c6_e1', 稀有度: '史詩', 材料: { mat_iron: 70, mat_leather: 26, mat_essence: 10 }, 金幣: 14000 },
 ];
