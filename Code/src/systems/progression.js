@@ -178,7 +178,19 @@ QF.systems.progression = (() => {
     }
   }
 
-  function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
+  /** 隱藏職業入手判定(§8.5;一律 c4 後才觸發,技能線 v1 佔位) */
+  function checkHiddenClassUnlock() {
+    const c = char();
+    if (!(c.continents.c4 && c.continents.c4.bossDefeated)) return; // c4 後
+    (QF.data.HIDDEN_CLASSES || []).forEach((h) => {
+      if (c.hiddenClassesUnlocked.includes(h.id)) return;
+      const cond = h.條件 || {}; let met = false;
+      if (cond.type === 'day_and_tower') met = (c.stats.maxDayTasks || 0) >= cond.dayTasks && (c.tower.clearedFloors || 0) >= cond.towerFloor;
+      else if (cond.type === 'has_item') met = (c.inventory.weapons || []).some((w) => w.ref === cond.itemId);
+      else if (cond.type === 'bosses_killed') met = (c.stats.bossesKilled || 0) >= cond.count;
+      if (met) { c.hiddenClassesUnlocked.push(h.id); QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 }); }
+    });
+  }
 
   return { gainExp, titleForLevel, currentTitle, totalATK, ensureContinent, isUnlocked,
            addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,

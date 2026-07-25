@@ -108,11 +108,13 @@ QF.data.UPGRADE_CLASSES = [
 ];
 
 /* §8.5 隱藏職業(v1:資料佔位,不優先實作) */
+// 一律 c4(霧隱古森)之後才可能觸發解鎖;技能線 v1 留空(佔位),轉入清空原職業技能。
 QF.data.HIDDEN_CLASSES = [
-  { id: 'cls_saint',   名稱: '劍聖', 武器類型: '雙持單手劍', 入手: { type: 'gacha_item', itemId: 'wp_crimson_twin' },
-    特色: { extraSkillSlot: 1, coexistWith: 'cls_sword' },
-    skills: [ /* TODO(P4): 劍聖技能線 */ ] },
-  { id: 'cls_eclipse', 名稱: '月蝕', 武器類型: '鐮刀', 入手: { type: 'achievement', dayTasks: 10, towerFloor: 50 },
-    特色: { allSkillApDiscount: 1, min: 1 },
-    skills: [ /* v1 佔位,不實作 */ ] },
+  { id: 'cls_eclipse',    名稱: '月蝕',   武器類型: '鐮刀',     來源: '獨立',
+    條件: { type: 'day_and_tower', dayTasks: 10, towerFloor: 50, 描述: '單日完成 10 任務且塔達 50 層' },
+    特色: { allSkillApDiscount: 1, min: 1 }, skills: [] },
+  { id: 'cls_bloodsword', 名稱: '血劍魔', 武器類型: '單手劍',   來源: '劍士',
+    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' }, skills: [] },
+  { id: 'cls_berserker',  名稱: '狂戰',   武器類型: '雙手大劍', 來源: '破軍',
+    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' }, skills: [] },
 ];

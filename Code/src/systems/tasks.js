@@ -162,6 +162,7 @@ QF.systems.tasks = (() => {
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
     if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
+    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
 
     state().persist();
     events().emit('task:completed', { task: t, rewards });

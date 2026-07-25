@@ -335,6 +335,15 @@ p { margin: 0 0 8px; }
 .cmp-you { flex: 1; text-align: right; }
 .cmp-l { flex: 0 0 auto; color: var(--text-mute); font-size: 11px; padding: 0 10px; }
 
+/* ---------- 圖鑑 ---------- */
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.codex-cell { background: var(--surface); border: 1px solid var(--border); border-left-width: 3px; border-radius: 10px; padding: 10px 6px; text-align: center; }
+.codex-cell.r-rare { border-left-color: var(--r-rare); } .codex-cell.r-epic { border-left-color: var(--r-epic); }
+.codex-cell.r-legend { border-left-color: var(--r-legend); } .codex-cell.r-forbidden { border-left-color: var(--r-forbidden); }
+.codex-cell.silh { opacity: 0.45; border-left-color: var(--border); }
+.codex-icon { font-size: 24px; }
+.codex-name { font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }
@@ -663,13 +672,15 @@ QF.data.UPGRADE_CLASSES = [
 ];
 
 /* §8.5 隱藏職業(v1:資料佔位,不優先實作) */
+// 一律 c4(霧隱古森)之後才可能觸發解鎖;技能線 v1 留空(佔位),轉入清空原職業技能。
 QF.data.HIDDEN_CLASSES = [
-  { id: 'cls_saint',   名稱: '劍聖', 武器類型: '雙持單手劍', 入手: { type: 'gacha_item', itemId: 'wp_crimson_twin' },
-    特色: { extraSkillSlot: 1, coexistWith: 'cls_sword' },
-    skills: [ /* TODO(P4): 劍聖技能線 */ ] },
-  { id: 'cls_eclipse', 名稱: '月蝕', 武器類型: '鐮刀', 入手: { type: 'achievement', dayTasks: 10, towerFloor: 50 },
-    特色: { allSkillApDiscount: 1, min: 1 },
-    skills: [ /* v1 佔位,不實作 */ ] },
+  { id: 'cls_eclipse',    名稱: '月蝕',   武器類型: '鐮刀',     來源: '獨立',
+    條件: { type: 'day_and_tower', dayTasks: 10, towerFloor: 50, 描述: '單日完成 10 任務且塔達 50 層' },
+    特色: { allSkillApDiscount: 1, min: 1 }, skills: [] },
+  { id: 'cls_bloodsword', 名稱: '血劍魔', 武器類型: '單手劍',   來源: '劍士',
+    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' }, skills: [] },
+  { id: 'cls_berserker',  名稱: '狂戰',   武器類型: '雙手大劍', 來源: '破軍',
+    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' }, skills: [] },
 ];
 
 /* ===== data/gacha_pools.js ===== */
@@ -1250,6 +1261,7 @@ QF.systems.tasks = (() => {
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
     if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
+    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
 
     state().persist();
     events().emit('task:completed', { task: t, rewards });
@@ -1546,7 +1558,19 @@ QF.systems.progression = (() => {
     }
   }
 
-  function checkHiddenClassUnlock() { /* TODO(P4) */ throw new Error('not implemented'); }
+  /** 隱藏職業入手判定(§8.5;一律 c4 後才觸發,技能線 v1 佔位) */
+  function checkHiddenClassUnlock() {
+    const c = char();
+    if (!(c.continents.c4 && c.continents.c4.bossDefeated)) return; // c4 後
+    (QF.data.HIDDEN_CLASSES || []).forEach((h) => {
+      if (c.hiddenClassesUnlocked.includes(h.id)) return;
+      const cond = h.條件 || {}; let met = false;
+      if (cond.type === 'day_and_tower') met = (c.stats.maxDayTasks || 0) >= cond.dayTasks && (c.tower.clearedFloors || 0) >= cond.towerFloor;
+      else if (cond.type === 'has_item') met = (c.inventory.weapons || []).some((w) => w.ref === cond.itemId);
+      else if (cond.type === 'bosses_killed') met = (c.stats.bossesKilled || 0) >= cond.count;
+      if (met) { c.hiddenClassesUnlocked.push(h.id); QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 }); }
+    });
+  }
 
   return { gainExp, titleForLevel, currentTitle, totalATK, ensureContinent, isUnlocked,
            addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,
@@ -3852,6 +3876,13 @@ QF.ui.pages.guild = {
           isCur ? C.h('span', { class: 'tag-eq', text: '目前' }) : C.h('span', { class: 'muted', text: '›' }),
         ]));
       });
+      (c.hiddenClassesUnlocked || []).forEach((hid) => {
+        const h = X.classById(hid); if (!h) return; const isCur = c.class === hid;
+        list.appendChild(C.h('div', { class: 'class-opt' + (isCur ? ' cur' : ''), onClick: isCur ? null : () => pick(h) }, [
+          C.h('div', {}, [C.h('div', { class: 'co-name', text: '★ ' + h.名稱 + '(' + h.武器類型 + ')' }), C.h('div', { class: 'muted small', text: '隱藏職業 · 技能線待後續版本' })]),
+          isCur ? C.h('span', { class: 'tag-eq', text: '目前' }) : C.h('span', { class: 'muted', text: '›' }),
+        ]));
+      });
       list.appendChild(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
       const close = C.modal(list);
 
@@ -3872,11 +3903,85 @@ QF.ui.pages.guild = {
 
 /* ===== ui/pages/codex.js ===== */
 /**
- * 圖鑑(§14):武器/寵物/稱號/徽章收集狀態(未得顯示剪影);
- * 帳號共用(codex 跨角色槽)。禁忌達成後機率表才顯示該級(§9.2)。
+ * 圖鑑(§14):武器/寵物/稱號/徽章收集狀態(未得剪影);跨角色槽共用(codex)。
+ * 禁忌武器達成後才顯示(§9.2)。
  */
 QF.ui.pages.codex = {
-  render(container) { /* TODO(P4) */ },
+  render(container) {
+    const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
+    let tab = '武器';
+
+    function allItems(type) {
+      const out = [];
+      const pools = QF.data.GACHA_POOLS || {};
+      Object.keys(pools).forEach((k) => (pools[k] || []).forEach((it) => { if (it.類型 === type) out.push(it); }));
+      return out;
+    }
+
+    function draw() {
+      container.innerHTML = '';
+      const codex = S.save.codex;
+      const page = C.h('div', { class: 'page codex' });
+      page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '圖鑑' })]));
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '寵物', '稱號', '徽章'].map((t) =>
+        C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
+
+      if (tab === '武器') drawCollectibles(page, allItems('武器'), codex.weapons, true);
+      else if (tab === '寵物') drawCollectibles(page, allItems('寵物'), codex.pets, false);
+      else if (tab === '稱號') drawTitles(page, codex);
+      else drawBadges(page, codex);
+
+      container.appendChild(page);
+    }
+
+    function drawCollectibles(page, items, owned, hideForbidden) {
+      const list = items.filter((it) => !(hideForbidden && it.稀有度 === '禁忌' && !owned.includes(it.id)));
+      const got = list.filter((it) => owned.includes(it.id)).length;
+      page.appendChild(C.h('div', { class: 'section-head' }, [C.h('span', { text: '收集' }), C.h('span', { class: 'muted', text: got + ' / ' + list.length })]));
+      const grid = C.h('div', { class: 'codex-grid' });
+      const RAR = { 傳說: 0, 禁忌: 0, 史詩: 1, 稀有: 2, 普通: 3 };
+      list.slice().sort((a, b) => (RAR[a.稀有度] ?? 9) - (RAR[b.稀有度] ?? 9)).forEach((it) => {
+        const has = owned.includes(it.id);
+        grid.appendChild(C.h('div', { class: 'codex-cell' + (has ? '' : ' silh') + ' r-' + rarClass(it.稀有度) }, [
+          C.h('div', { class: 'codex-icon', text: has ? it.圖示 : '？' }),
+          C.h('div', { class: 'codex-name', text: has ? it.名稱 : '？？？' }),
+        ]));
+      });
+      page.appendChild(grid);
+    }
+
+    function drawTitles(page, codex) {
+      const c = S.char();
+      const guild = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '公會階級' })]);
+      QF.data.CONFIG.titles.forEach(([min, name]) => {
+        const reached = c.level >= min;
+        guild.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: reached ? '' : 'muted', text: (reached ? '✓ ' : '🔒 ') + name }), C.h('span', { class: 'muted small', text: 'Lv.' + min })]));
+      });
+      page.appendChild(guild);
+      const conq = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '征服稱號' })]);
+      (QF.data.CONTINENTS || []).forEach((ct) => {
+        const has = codex.titles.includes('conquer:' + ct.id);
+        conq.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '✓ ' : '🔒 ') + ct.名稱 + '的征服者' }), C.h('span', { class: 'muted small', text: has ? '已獲得' : '擊破 Boss' })]));
+      });
+      page.appendChild(conq);
+    }
+
+    function drawBadges(page, codex) {
+      const card = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '冒險者挑戰徽章' })]);
+      (QF.data.CONTINENTS || []).forEach((ct) => {
+        const has = codex.badges.includes(ct.id);
+        card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '🏅 ' : '🔒 ') + ct.名稱 + ' 挑戰徽章' }), C.h('span', { class: 'muted small', text: has ? '已通過' : '通過挑戰' })]));
+      });
+      page.appendChild(card);
+    }
+
+    function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
+
+    const handler = () => draw();
+    ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.on(e, handler));
+    this._off = () => ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.off(e, handler));
+    draw();
+  },
 };
 
 /* ===== ui/pages/settings.js ===== */
@@ -4003,13 +4108,13 @@ QF.ui.router = (() => {
     gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: '抽卡', icon: '🎴', ready: true },
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: '公會', icon: '⚔️', ready: true },
+    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: '圖鑑', icon: '📖', ready: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: true },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: true },
-    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
   let current = null;

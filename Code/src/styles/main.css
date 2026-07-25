@@ -328,6 +328,15 @@ p { margin: 0 0 8px; }
 .cmp-you { flex: 1; text-align: right; }
 .cmp-l { flex: 0 0 auto; color: var(--text-mute); font-size: 11px; padding: 0 10px; }
 
+/* ---------- 圖鑑 ---------- */
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.codex-cell { background: var(--surface); border: 1px solid var(--border); border-left-width: 3px; border-radius: 10px; padding: 10px 6px; text-align: center; }
+.codex-cell.r-rare { border-left-color: var(--r-rare); } .codex-cell.r-epic { border-left-color: var(--r-epic); }
+.codex-cell.r-legend { border-left-color: var(--r-legend); } .codex-cell.r-forbidden { border-left-color: var(--r-forbidden); }
+.codex-cell.silh { opacity: 0.45; border-left-color: var(--border); }
+.codex-icon { font-size: 24px; }
+.codex-name { font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }

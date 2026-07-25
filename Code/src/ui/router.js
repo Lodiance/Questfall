@@ -11,13 +11,13 @@ QF.ui.router = (() => {
     gacha:     { page: () => QF.ui.pages.gacha,     title: '抽卡',       nav: '抽卡', icon: '🎴', ready: true },
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: '公會', icon: '⚔️', ready: true },
+    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: '圖鑑', icon: '📖', ready: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: true },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: true },
-    codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
   let current = null;
