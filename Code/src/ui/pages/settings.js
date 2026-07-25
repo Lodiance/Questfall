@@ -58,10 +58,42 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 戰績碼(§13.3)
+      const myCode = QF.systems.battlecode.exportCode();
+      const codeIn = C.h('input', { class: 'in', value: myCode, readonly: 'readonly' });
+      const friendIn = C.h('input', { class: 'in', placeholder: '貼上好友戰績碼' });
+      const cmp = C.h('div', { class: 'compare' });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '戰績碼' }),
+        C.h('p', { class: 'muted small', text: '匯出你的戰績碼給朋友,或貼上好友的碼並列比較(純同樂,不防篡改)。' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '我的戰績碼' }), codeIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '複製', onClick: () => { Promise.resolve(QF.systems.aiPrompt.copyToClipboard(myCode)).then((ok) => C.toast(ok ? '已複製' : '請手動複製', ok ? 'success' : '')); } }),
+        ]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '好友戰績碼' }), friendIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn primary', text: '比較', onClick: () => {
+            const f = QF.systems.battlecode.parseCode(friendIn.value);
+            cmp.innerHTML = '';
+            if (!f) { C.toast('戰績碼無效', 'error'); return; }
+            const me = { 名稱: c.名稱, level: c.level, 稱號: QF.systems.progression.currentTitle(), towerFloor: c.tower.floor || 0, bossesKilled: c.stats.bossesKilled, tasksCompleted: c.stats.tasksCompleted };
+            [['稱號', '稱號'], ['level', '等級'], ['towerFloor', '塔層'], ['bossesKilled', '擊破 Boss'], ['tasksCompleted', '完成任務']].forEach(([k, label]) => {
+              cmp.appendChild(C.h('div', { class: 'cmp-row' }, [
+                C.h('span', { class: 'cmp-me', text: String(me[k]) }),
+                C.h('span', { class: 'cmp-l', text: label }),
+                C.h('span', { class: 'cmp-you', text: String(f[k]) }),
+              ]));
+            });
+            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱 }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱 })]), cmp.firstChild);
+          } }),
+        ]),
+        cmp,
+      ]));
+
       // 後續階段
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '即將開放' }),
-        C.h('p', { class: 'muted small', text: '戰績碼比較、獎池匯入(P3)、多角色槽 / 顯示稱號切換(P4)。' }),
+        C.h('p', { class: 'muted small', text: '獎池 JSON 匯入、多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
       page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));

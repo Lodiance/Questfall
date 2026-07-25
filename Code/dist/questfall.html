@@ -325,6 +325,16 @@ p { margin: 0 0 8px; }
 .class-opt.cur { opacity: 0.6; cursor: default; }
 .co-name { font-size: 14px; }
 
+/* ---------- 發布 / 戰績碼 ---------- */
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+.compare { margin-top: 10px; }
+.cmp-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+.cmp-row:nth-child(odd) { background: var(--surface-2); }
+.cmp-row.head { font-weight: 500; color: var(--accent); background: none; }
+.cmp-me { flex: 1; text-align: left; }
+.cmp-you { flex: 1; text-align: right; }
+.cmp-l { flex: 0 0 auto; color: var(--text-mute); font-size: 11px; padding: 0 10px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }
@@ -1376,25 +1386,42 @@ QF.systems.progression = (() => {
     }
   }
 
-  /** 教官試煉進度(§7.3);P2 實作 c1 consecutive_days,其餘型別 P3 */
+  /** 教官試煉進度(§7.3);全 6 型別。計數自駐紮/開始起算,無懲罰可重試 */
   function updateInstructorTrial(id, task) {
     const ins = (QF.data.INSTRUCTORS || []).find((x) => x.大陸 === id);
-    const st = char().continents[id];
+    const c = char(); const st = c.continents[id];
     if (!ins || !st || st.instructorDone) return;
     const tr = ins.trial; const prog = st.instructorTrialProgress || (st.instructorTrialProgress = {});
-    if (tr.type === 'consecutive_days') {
-      const today = U().todayStr();
-      if (prog.date !== today) {
-        const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= tr.tasksPerDay;
-        if (!prevOk) prog.days = 0;
-        prog.date = today; prog.todayCount = 0;
+    const today = U().todayStr();
+    const RANK = { 小: 0, 中: 1, 大: 2, 史詩: 3 };
+    let done = false;
+    switch (tr.type) {
+      case 'consecutive_days': {
+        if (prog.date !== today) {
+          const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= tr.tasksPerDay;
+          if (!prevOk) prog.days = 0;
+          prog.date = today; prog.todayCount = 0;
+        }
+        prog.todayCount = (prog.todayCount || 0) + 1;
+        if (prog.todayCount === tr.tasksPerDay) prog.days = (prog.days || 0) + 1;
+        if ((prog.days || 0) >= tr.days) done = true;
+        break;
       }
-      prog.todayCount = (prog.todayCount || 0) + 1;
-      if (prog.todayCount === tr.tasksPerDay) {
-        prog.days = (prog.days || 0) + 1;
-        if (prog.days >= tr.days) grantInstructor(id, ins);
+      case 'tasks_in_days': { // N 天內完成 count 個 minDifficulty 以上任務
+        if (RANK[task.難度] >= RANK[tr.minDifficulty]) {
+          prog.dates = (prog.dates || []); prog.dates.push(today);
+          prog.dates = prog.dates.filter((d) => U().daysBetween(d, today) < tr.days);
+          if (prog.dates.length >= tr.count) done = true;
+        }
+        break;
       }
+      case 'complete_difficulty': { if (task.難度 === tr.difficulty) { prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; } break; }
+      case 'tag_count': { if ((task.標籤 || []).includes(tr.tag)) { prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; } break; }
+      case 'single_day_tasks': { if (prog.date !== today) { prog.date = today; prog.count = 0; } prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; break; }
+      case 'streak': { if (c.streak >= tr.value) done = true; break; }
+      default: break;
     }
+    if (done) grantInstructor(id, ins);
   }
   function grantInstructor(id, ins) {
     const c = char(); const st = c.continents[id];
@@ -2185,20 +2212,62 @@ QF.systems.importer = (() => {
 /* ===== systems/ai_prompt.js ===== */
 /**
  * systems/ai_prompt — AI 任務發布:提示詞模板流(§12)
- * 不呼叫任何 API(規格原則 6)。
+ * 不呼叫任何 API(規格原則 6)。玩家自行貼到 Claude 對話,回傳簡易文字格式再匯入。
  */
 QF.systems.aiPrompt = (() => {
-  /**
-   * 提示詞模板全文(§12.2;注意修正原稿錯字「검視」→「檢視」)。
-   * {名稱}{描述}{耗時}{截止日}{是/否}{標籤} 為插值欄位。
-   */
-  const TEMPLATE = `你是《Questfall — 任務冒險錄》的任務設計師。…`; // TODO(P3): 貼入 §12.2 全文
+  /** 提示詞模板全文(§12.2;已修正原稿錯字「검視」→「檢視」) */
+  const TEMPLATE = `你是《Questfall — 任務冒險錄》的任務設計師。請把下面的任務資訊拆解並分級,只輸出指定格式,不要其他文字。
+
+【任務資訊】
+名稱:{名稱}
+描述:{描述}
+預估總耗時:{耗時}
+截止日:{截止日}
+希望拆解:{拆解}
+標籤:{標籤}
+
+【分級標準(嚴格遵守)】
+- 小:≤30分鐘、低認知負荷、無壓力(例:整理桌面、回覆一封郵件)
+- 中:30分鐘–2小時、中等認知負荷(例:背50個單字、寫一節筆記)
+- 大:2–6小時、高認知負荷或有截止壓力(例:寫一份報告草稿)
+- 史詩:>6小時或多日、高認知負荷+高重要性(例:完成論文一章)
+里程碑型任務:母任務取整體難度,子步驟各自獨立分級。
+
+【輸出格式(每行一個任務)】
+[難度][類型] 任務名稱 @YYYY-MM-DD #標籤
+子步驟加上 >母任務名稱,母任務行標 [里程碑]。
+類型 ∈ {一次性, 每日, 週期:N, 里程碑},省略視為一次性。
+
+【協商規則】
+使用者可要求調高/調低某任務難度,你必須檢視其理由:合理則重新輸出;
+若使用者只想要更多獎勵而工作量不變,請拒絕並說明,維持誠實分級。`;
 
   /** 表單資料 → 完整提示詞字串 */
-  function generate(form) { /* TODO(P3) */ throw new Error('not implemented'); }
+  function generate(form) {
+    return TEMPLATE
+      .replace('{名稱}', form.名稱 || '')
+      .replace('{描述}', form.描述 || '(無)')
+      .replace('{耗時}', form.耗時 || '(未指定)')
+      .replace('{截止日}', form.截止日 || '(無)')
+      .replace('{拆解}', form.拆解 ? '是' : '否')
+      .replace('{標籤}', (form.標籤 && form.標籤.length) ? form.標籤.join(' ') : '(無)');
+  }
 
-  /** 複製到剪貼簿(navigator.clipboard,含 fallback) */
-  function copyToClipboard(text) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 複製到剪貼簿(navigator.clipboard + fallback) */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback(text));
+    }
+    return Promise.resolve(fallback(text));
+  }
+  function fallback(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      return true;
+    } catch (e) { return false; }
+  }
 
   return { TEMPLATE, generate, copyToClipboard };
 })();
@@ -2209,11 +2278,50 @@ QF.systems.aiPrompt = (() => {
  * base64 短字串 + 簡易校驗和;純同樂,不做防篡改。
  */
 QF.systems.battlecode = (() => {
-  /** 匯出:{名稱, level, 稱號, towerFloor, bossesKilled, tasksCompleted} + checksum → base64 */
-  function exportCode() { /* TODO(P3) */ throw new Error('not implemented'); }
+  function checksum(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
+    return h.toString(36);
+  }
+  function b64encode(s) {
+    const bytes = new TextEncoder().encode(s);
+    let bin = ''; bytes.forEach((b) => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function b64decode(b64) {
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
 
-  /** 解析好友戰績碼(校驗失敗回 null);UI 並列比較 */
-  function parseCode(code) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 匯出目前角色戰績碼 */
+  function exportCode() {
+    const c = QF.core.state.char();
+    const data = {
+      名稱: c.名稱,
+      level: c.level,
+      稱號: QF.systems.progression.currentTitle(),
+      towerFloor: c.tower.floor || 0,
+      bossesKilled: c.stats.bossesKilled || 0,
+      tasksCompleted: c.stats.tasksCompleted || 0,
+    };
+    const json = JSON.stringify(data);
+    return b64encode(json + '|' + checksum(json));
+  }
+
+  /** 解析好友戰績碼(校驗失敗回 null) */
+  function parseCode(code) {
+    try {
+      const raw = b64decode(String(code).trim());
+      const i = raw.lastIndexOf('|');
+      if (i < 0) return null;
+      const json = raw.slice(0, i); const sum = raw.slice(i + 1);
+      if (checksum(json) !== sum) return null;
+      const data = JSON.parse(json);
+      if (typeof data.名稱 !== 'string' || typeof data.level !== 'number') return null;
+      return data;
+    } catch (e) { return null; }
+  }
 
   return { exportCode, parseCode };
 })();
@@ -2508,6 +2616,7 @@ QF.ui.pages.tasks = {
       page.appendChild(C.h('div', { class: 'toolbar' }, [
         C.h('div', { class: 'toolbar-title', text: '任務管理' }),
         C.h('div', { class: 'toolbar-actions' }, [
+          C.h('button', { class: 'btn', text: 'AI 發布', onClick: () => QF.ui.router.goto('publish') }),
           C.h('button', { class: 'btn', text: '匯入', onClick: () => QF.ui.router.goto('import') }),
           C.h('button', { class: 'btn primary', text: '＋ 新增', onClick: () => openForm() }),
         ]),
@@ -2695,11 +2804,53 @@ QF.ui.pages.tasks = {
 
 /* ===== ui/pages/publish.js ===== */
 /**
- * 發布任務 AI(§12、§14):表單(名稱[必填]、描述、預估耗時、截止日、拆解?、標籤)
- * + 「產生提示詞並複製」+ 使用說明(貼到自己的 Claude 對話 → 回貼匯入頁)。
+ * 發布任務 AI(§12、§14):表單 → 產生提示詞並複製 → 玩家貼到自己的 Claude 對話 →
+ * 回傳簡易文字格式 → 到「匯入」頁貼回建立。
  */
 QF.ui.pages.publish = {
-  render(container) { /* TODO(P3):呼叫 QF.systems.aiPrompt */ },
+  render(container) {
+    const C = QF.ui.components, A = QF.systems.aiPrompt;
+    const page = C.h('div', { class: 'page publish' });
+    page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '發布任務(AI 拆解)' })]));
+
+    page.appendChild(C.h('div', { class: 'muted small', style: { marginBottom: '12px' }, text: '填寫任務 → 產生提示詞並複製 → 貼到你自己的 Claude 對話 → 把回傳貼回「匯入」頁。不呼叫任何 API。' }));
+
+    const nameIn = C.h('input', { class: 'in', placeholder: '任務名稱(必填)' });
+    const descIn = C.h('textarea', { class: 'import-ta', rows: '2', placeholder: '描述(選填)' });
+    const timeIn = C.h('input', { class: 'in', placeholder: '預估總耗時(如 3 小時 / 兩週)' });
+    const dateIn = C.h('input', { class: 'in', type: 'date' });
+    const tagIn = C.h('input', { class: 'in', placeholder: '標籤(空白分隔)' });
+    const splitIn = C.h('input', { type: 'checkbox' });
+
+    page.appendChild(C.h('div', { class: 'form' }, [
+      C.h('div', { class: 'field' }, [C.h('label', { text: '名稱' }), nameIn]),
+      C.h('div', { class: 'field' }, [C.h('label', { text: '描述' }), descIn]),
+      C.h('div', { class: 'field-row' }, [
+        C.h('div', { class: 'field' }, [C.h('label', { text: '預估耗時' }), timeIn]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '截止日' }), dateIn]),
+      ]),
+      C.h('div', { class: 'field' }, [C.h('label', { text: '標籤' }), tagIn]),
+      C.h('label', { class: 'check-row' }, [splitIn, C.h('span', { text: ' 希望拆解成子任務' })]),
+    ]));
+
+    const out = C.h('textarea', { class: 'import-ta', rows: '10', readonly: 'readonly', style: { display: 'none' } });
+    page.appendChild(C.h('div', { class: 'form-actions left' }, [
+      C.h('button', { class: 'btn primary', text: '產生提示詞並複製', onClick: () => {
+        if (!nameIn.value.trim()) { C.toast('請輸入任務名稱', 'error'); return; }
+        const prompt = A.generate({
+          名稱: nameIn.value.trim(), 描述: descIn.value.trim(), 耗時: timeIn.value.trim(),
+          截止日: dateIn.value, 拆解: splitIn.checked,
+          標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
+        });
+        out.value = prompt; out.style.display = '';
+        Promise.resolve(A.copyToClipboard(prompt)).then((ok) => C.toast(ok ? '提示詞已複製' : '已產生(請手動複製)', ok ? 'success' : ''));
+      } }),
+      C.h('button', { class: 'btn', text: '前往匯入', onClick: () => QF.ui.router.goto('import') }),
+    ]));
+    page.appendChild(out);
+
+    container.appendChild(page);
+  },
 };
 
 /* ===== ui/pages/import.js ===== */
@@ -3530,10 +3681,42 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 戰績碼(§13.3)
+      const myCode = QF.systems.battlecode.exportCode();
+      const codeIn = C.h('input', { class: 'in', value: myCode, readonly: 'readonly' });
+      const friendIn = C.h('input', { class: 'in', placeholder: '貼上好友戰績碼' });
+      const cmp = C.h('div', { class: 'compare' });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '戰績碼' }),
+        C.h('p', { class: 'muted small', text: '匯出你的戰績碼給朋友,或貼上好友的碼並列比較(純同樂,不防篡改)。' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '我的戰績碼' }), codeIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '複製', onClick: () => { Promise.resolve(QF.systems.aiPrompt.copyToClipboard(myCode)).then((ok) => C.toast(ok ? '已複製' : '請手動複製', ok ? 'success' : '')); } }),
+        ]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '好友戰績碼' }), friendIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn primary', text: '比較', onClick: () => {
+            const f = QF.systems.battlecode.parseCode(friendIn.value);
+            cmp.innerHTML = '';
+            if (!f) { C.toast('戰績碼無效', 'error'); return; }
+            const me = { 名稱: c.名稱, level: c.level, 稱號: QF.systems.progression.currentTitle(), towerFloor: c.tower.floor || 0, bossesKilled: c.stats.bossesKilled, tasksCompleted: c.stats.tasksCompleted };
+            [['稱號', '稱號'], ['level', '等級'], ['towerFloor', '塔層'], ['bossesKilled', '擊破 Boss'], ['tasksCompleted', '完成任務']].forEach(([k, label]) => {
+              cmp.appendChild(C.h('div', { class: 'cmp-row' }, [
+                C.h('span', { class: 'cmp-me', text: String(me[k]) }),
+                C.h('span', { class: 'cmp-l', text: label }),
+                C.h('span', { class: 'cmp-you', text: String(f[k]) }),
+              ]));
+            });
+            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱 }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱 })]), cmp.firstChild);
+          } }),
+        ]),
+        cmp,
+      ]));
+
       // 後續階段
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '即將開放' }),
-        C.h('p', { class: 'muted small', text: '戰績碼比較、獎池匯入(P3)、多角色槽 / 顯示稱號切換(P4)。' }),
+        C.h('p', { class: 'muted small', text: '獎池 JSON 匯入、多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
       page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));
@@ -3565,7 +3748,7 @@ QF.ui.router = (() => {
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
-    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: false },
+    publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: true },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };

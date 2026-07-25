@@ -318,6 +318,16 @@ p { margin: 0 0 8px; }
 .class-opt.cur { opacity: 0.6; cursor: default; }
 .co-name { font-size: 14px; }
 
+/* ---------- 發布 / 戰績碼 ---------- */
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+.compare { margin-top: 10px; }
+.cmp-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+.cmp-row:nth-child(odd) { background: var(--surface-2); }
+.cmp-row.head { font-weight: 500; color: var(--accent); background: none; }
+.cmp-me { flex: 1; text-align: left; }
+.cmp-you { flex: 1; text-align: right; }
+.cmp-l { flex: 0 0 auto; color: var(--text-mute); font-size: 11px; padding: 0 10px; }
+
 /* ---------- 佈局容器(手機預設;桌面於 media 覆寫)§14.1 ---------- */
 .nav-brand { display: none; }
 .home-grid { display: flex; flex-direction: column; gap: 12px; }

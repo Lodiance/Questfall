@@ -90,25 +90,42 @@ QF.systems.progression = (() => {
     }
   }
 
-  /** 教官試煉進度(§7.3);P2 實作 c1 consecutive_days,其餘型別 P3 */
+  /** 教官試煉進度(§7.3);全 6 型別。計數自駐紮/開始起算,無懲罰可重試 */
   function updateInstructorTrial(id, task) {
     const ins = (QF.data.INSTRUCTORS || []).find((x) => x.大陸 === id);
-    const st = char().continents[id];
+    const c = char(); const st = c.continents[id];
     if (!ins || !st || st.instructorDone) return;
     const tr = ins.trial; const prog = st.instructorTrialProgress || (st.instructorTrialProgress = {});
-    if (tr.type === 'consecutive_days') {
-      const today = U().todayStr();
-      if (prog.date !== today) {
-        const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= tr.tasksPerDay;
-        if (!prevOk) prog.days = 0;
-        prog.date = today; prog.todayCount = 0;
+    const today = U().todayStr();
+    const RANK = { 小: 0, 中: 1, 大: 2, 史詩: 3 };
+    let done = false;
+    switch (tr.type) {
+      case 'consecutive_days': {
+        if (prog.date !== today) {
+          const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= tr.tasksPerDay;
+          if (!prevOk) prog.days = 0;
+          prog.date = today; prog.todayCount = 0;
+        }
+        prog.todayCount = (prog.todayCount || 0) + 1;
+        if (prog.todayCount === tr.tasksPerDay) prog.days = (prog.days || 0) + 1;
+        if ((prog.days || 0) >= tr.days) done = true;
+        break;
       }
-      prog.todayCount = (prog.todayCount || 0) + 1;
-      if (prog.todayCount === tr.tasksPerDay) {
-        prog.days = (prog.days || 0) + 1;
-        if (prog.days >= tr.days) grantInstructor(id, ins);
+      case 'tasks_in_days': { // N 天內完成 count 個 minDifficulty 以上任務
+        if (RANK[task.難度] >= RANK[tr.minDifficulty]) {
+          prog.dates = (prog.dates || []); prog.dates.push(today);
+          prog.dates = prog.dates.filter((d) => U().daysBetween(d, today) < tr.days);
+          if (prog.dates.length >= tr.count) done = true;
+        }
+        break;
       }
+      case 'complete_difficulty': { if (task.難度 === tr.difficulty) { prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; } break; }
+      case 'tag_count': { if ((task.標籤 || []).includes(tr.tag)) { prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; } break; }
+      case 'single_day_tasks': { if (prog.date !== today) { prog.date = today; prog.count = 0; } prog.count = (prog.count || 0) + 1; if (prog.count >= tr.count) done = true; break; }
+      case 'streak': { if (c.streak >= tr.value) done = true; break; }
+      default: break;
     }
+    if (done) grantInstructor(id, ins);
   }
   function grantInstructor(id, ins) {
     const c = char(); const st = c.continents[id];

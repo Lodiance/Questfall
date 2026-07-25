@@ -1,19 +1,61 @@
 /**
  * systems/ai_prompt — AI 任務發布:提示詞模板流(§12)
- * 不呼叫任何 API(規格原則 6)。
+ * 不呼叫任何 API(規格原則 6)。玩家自行貼到 Claude 對話,回傳簡易文字格式再匯入。
  */
 QF.systems.aiPrompt = (() => {
-  /**
-   * 提示詞模板全文(§12.2;注意修正原稿錯字「검視」→「檢視」)。
-   * {名稱}{描述}{耗時}{截止日}{是/否}{標籤} 為插值欄位。
-   */
-  const TEMPLATE = `你是《Questfall — 任務冒險錄》的任務設計師。…`; // TODO(P3): 貼入 §12.2 全文
+  /** 提示詞模板全文(§12.2;已修正原稿錯字「검視」→「檢視」) */
+  const TEMPLATE = `你是《Questfall — 任務冒險錄》的任務設計師。請把下面的任務資訊拆解並分級,只輸出指定格式,不要其他文字。
+
+【任務資訊】
+名稱:{名稱}
+描述:{描述}
+預估總耗時:{耗時}
+截止日:{截止日}
+希望拆解:{拆解}
+標籤:{標籤}
+
+【分級標準(嚴格遵守)】
+- 小:≤30分鐘、低認知負荷、無壓力(例:整理桌面、回覆一封郵件)
+- 中:30分鐘–2小時、中等認知負荷(例:背50個單字、寫一節筆記)
+- 大:2–6小時、高認知負荷或有截止壓力(例:寫一份報告草稿)
+- 史詩:>6小時或多日、高認知負荷+高重要性(例:完成論文一章)
+里程碑型任務:母任務取整體難度,子步驟各自獨立分級。
+
+【輸出格式(每行一個任務)】
+[難度][類型] 任務名稱 @YYYY-MM-DD #標籤
+子步驟加上 >母任務名稱,母任務行標 [里程碑]。
+類型 ∈ {一次性, 每日, 週期:N, 里程碑},省略視為一次性。
+
+【協商規則】
+使用者可要求調高/調低某任務難度,你必須檢視其理由:合理則重新輸出;
+若使用者只想要更多獎勵而工作量不變,請拒絕並說明,維持誠實分級。`;
 
   /** 表單資料 → 完整提示詞字串 */
-  function generate(form) { /* TODO(P3) */ throw new Error('not implemented'); }
+  function generate(form) {
+    return TEMPLATE
+      .replace('{名稱}', form.名稱 || '')
+      .replace('{描述}', form.描述 || '(無)')
+      .replace('{耗時}', form.耗時 || '(未指定)')
+      .replace('{截止日}', form.截止日 || '(無)')
+      .replace('{拆解}', form.拆解 ? '是' : '否')
+      .replace('{標籤}', (form.標籤 && form.標籤.length) ? form.標籤.join(' ') : '(無)');
+  }
 
-  /** 複製到剪貼簿(navigator.clipboard,含 fallback) */
-  function copyToClipboard(text) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 複製到剪貼簿(navigator.clipboard + fallback) */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback(text));
+    }
+    return Promise.resolve(fallback(text));
+  }
+  function fallback(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      return true;
+    } catch (e) { return false; }
+  }
 
   return { TEMPLATE, generate, copyToClipboard };
 })();
