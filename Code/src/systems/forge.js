@@ -22,7 +22,8 @@ QF.systems.forge = (() => {
   function weaponATK(inst) {
     const item = itemRef(inst.ref);
     if (!item) return 0;
-    const base = Math.round(item.基礎ATK * coeff(item.所屬大陸));
+    const scale = item.所屬大陸 === 'tower' ? C().tower.atkScale(inst.towerFloor || 1) : coeff(item.所屬大陸);
+    const base = Math.round(item.基礎ATK * scale);
     const per = Math.max(1, Math.round(base * 0.06));
     const btBase = Math.round(base * (1 + (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
     return btBase + (inst.level || 0) * per;

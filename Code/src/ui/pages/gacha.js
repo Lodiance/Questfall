@@ -9,6 +9,7 @@ QF.ui.pages.gacha = {
     const rarClass = (n) => ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' }[n] || 'common');
     let results = [];
     const cid = S.char().currentContinent || 'c1';
+    const isTower = cid === 'tower';
 
     function draw() {
       const c = S.char();
@@ -22,8 +23,8 @@ QF.ui.pages.gacha = {
         C.h('div', { class: 'muted', text: `🎟 券 ×${tickets}` }),
       ]));
       page.appendChild(C.h('div', { class: 'pool-card' }, [
-        C.h('div', { class: 'pool-sub', text: '駐紮大陸池' }),
-        C.h('div', { class: 'pool-name', text: cont.名稱 + ' · ' + cont.武器池主題 }),
+        C.h('div', { class: 'pool-sub', text: isTower ? '攻略塔專屬池' : '駐紮大陸池' }),
+        C.h('div', { class: 'pool-name', text: isTower ? ('攻略塔 · 第 ' + (c.tower.floor || 1) + ' 層') : (cont.名稱 + ' · ' + cont.武器池主題) }),
       ]));
 
       const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);

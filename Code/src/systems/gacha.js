@@ -17,7 +17,17 @@ QF.systems.gacha = (() => {
   function poolOf(cid) { return (QF.data.GACHA_POOLS || {})[cid] || []; }
 
   /** 有效機率:無禁忌條目的池,0.05% 併入傳說(§9.2) */
+  /** §9.7 塔機率隨層數遞增(低層弱於大陸、高層反超) */
+  function towerRates() {
+    const floor = char().tower.floor || 1;
+    const pLegend = Math.min(0.015 + floor * 0.0004, 0.06);
+    const pEpic = Math.min(0.06 + floor * 0.0015, 0.20);
+    const pRareUp = Math.min(0.30 + floor * 0.003, 0.60);
+    const pRare = Math.max(0, pRareUp - pEpic - pLegend);
+    return { 普通: Math.max(0, 1 - pRareUp), 稀有: pRare, 史詩: pEpic, 傳說: pLegend, 禁忌: 0 };
+  }
   function ratesFor(cid) {
+    if (cid === 'tower') return towerRates();
     const b = C().gacha.baseRates;
     const r = { 普通: b.普通, 稀有: b.稀有, 史詩: b.史詩, 傳說: b.傳說, 禁忌: b.禁忌 };
     if (!poolOf(cid).some((i) => i.稀有度 === '禁忌')) { r.傳說 += r.禁忌; r.禁忌 = 0; }
@@ -34,7 +44,13 @@ QF.systems.gacha = (() => {
     if (!c.pity[cid]) c.pity[cid] = { rare: 0, epic: 0, legend: 0 };
     return c.pity[cid];
   }
-  function pityThresholds(cid) { return C().gacha.pity[cid] || { rare: 10, epic: 50, legend: 120 }; }
+  function pityThresholds(cid) {
+    if (cid === 'tower') { // §9.7 門檻隨層遞減(每 20 層各 −1;有下限)
+      const red = Math.floor((char().tower.floor || 1) / 20);
+      return { rare: Math.max(6, 10 - red), epic: Math.max(20, 40 - red), legend: Math.max(50, 90 - red) };
+    }
+    return C().gacha.pity[cid] || { rare: 10, epic: 50, legend: 120 };
+  }
   function pityStatus(cid) {
     const p = ensurePity(cid); const t = pityThresholds(cid);
     return { rare: { cur: p.rare, max: t.rare }, epic: { cur: p.epic, max: t.epic }, legend: { cur: p.legend, max: t.legend } };
@@ -93,7 +109,9 @@ QF.systems.gacha = (() => {
     if (item.類型 === '寵物') {
       if (!(c.inventory.pets || []).some((pt) => pt.ref === item.id)) { c.inventory.pets.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 1, exp: 0 }); isNew = true; }
     } else if (!(c.inventory.weapons || []).some((w) => w.ref === item.id)) {
-      c.inventory.weapons.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 }); isNew = true;
+      const inst = { iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 };
+      if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
+      c.inventory.weapons.push(inst); isNew = true;
     } else {
       const m = c.inventory.breakMats || (c.inventory.breakMats = {});
       m[item.id] = (m[item.id] || 0) + 1; dup = true; // §9.5 重複轉突破素材

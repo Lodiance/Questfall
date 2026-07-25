@@ -59,6 +59,7 @@ QF.data.CONFIG = {
     midMultiplier: 1.3,      // 中 Boss HP ×1.3
     eliteMultiplier: 1.6,    // 大 Boss HP ×1.6
     finalMultiplier: 2.5,    // 最終王 HP ×2.5
+    atkScale: (floor) => 0.8 + floor * 0.06, // §9.7 塔武器 ATK 係數(低層弱、約 floor78 超越 c6 5.5)
   },
 
   /* §9 抽卡 */
@@ -74,6 +75,7 @@ QF.data.CONFIG = {
       c4: { rare: 9,  epic: 35, legend: 90 },
       c5: { rare: 8,  epic: 30, legend: 80 },
       c6: { rare: 8,  epic: 25, legend: 70 },
+      tower: { rare: 10, epic: 40, legend: 90 }, // §9.7 基準;實際隨層遞減
     },
     // §9.4 Boss/挑戰獎勵券
     ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
