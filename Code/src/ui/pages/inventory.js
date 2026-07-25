@@ -85,14 +85,22 @@ QF.ui.pages.inventory = {
     function drawPets(page, c) {
       const pets = c.inventory.pets || [];
       if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
       const list = C.h('div', { class: 'inv-list' });
-      pets.forEach((p) => { const it = F.itemRef(p.ref); if (!it) return; list.appendChild(C.h('div', { class: 'inv-card' }, [
-        C.h('div', { class: 'wp-icon', text: it.圖示 }),
-        C.h('div', { class: 'inv-body' }, [
-          C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-          C.h('div', { class: 'muted small', text: '寵物 · 出戰 / 被動於 P3 開放' }),
-        ]),
-      ])); });
+      pets.forEach((p) => {
+        const it = F.itemRef(p.ref); if (!it) return;
+        const isActive = c.activePet === p.iid;
+        const bonus = it.被動 ? Math.round(it.被動.基礎值 * (1 + p.level * QF.data.CONFIG.pet.passiveGrowth) * 100) : 0;
+        list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
+          C.h('div', { class: 'wp-icon', text: it.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}%` }),
+          ]),
+          isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
+            : C.h('button', { class: 'btn mini-btn', text: '出戰', onClick: () => QF.systems.pets.setActive(p.iid) }),
+        ]));
+      });
       page.appendChild(list);
     }
 
@@ -139,7 +147,7 @@ QF.ui.pages.inventory = {
       page.appendChild(list);
     }
 
-    const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed'];
+    const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed', 'pet:changed'];
     const handler = () => draw();
     names.forEach((e) => evs.on(e, handler));
     this._off = () => names.forEach((e) => evs.off(e, handler));

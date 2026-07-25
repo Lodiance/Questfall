@@ -1106,6 +1106,10 @@ QF.systems.tasks = (() => {
       if (pv.type === 'epic_ap_bonus' && task.難度 === '史詩') ap += pv.value;
       if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
     }
+    const pet = QF.systems.pets; // §10 寵物被動
+    exp *= (1 + pet.passiveBonus('exp'));
+    gold *= (1 + pet.passiveBonus('gold'));
+    stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
       explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
@@ -1297,6 +1301,7 @@ QF.systems.progression = (() => {
     const c = char(); const from = c.level;
     c.exp += amount;
     while (c.exp >= C().expToNext(c.level)) { c.exp -= C().expToNext(c.level); c.level++; }
+    if (QF.systems.pets) QF.systems.pets.gainExp(amount); // §10 寵物 EXP ×0.65
     if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
   }
 
@@ -1523,6 +1528,7 @@ QF.systems.combat = (() => {
     if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
     if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
     if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
+    m *= (1 + QF.systems.pets.passiveBonus('boss')); // §10 寵物 Boss 傷害
     return m;
   }
 
@@ -1887,20 +1893,42 @@ QF.systems.forge = (() => {
  * 超稀有輔助,不參與出招;同時出戰 1 隻。
  */
 QF.systems.pets = (() => {
-  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家公式 */
-  function gainExp(playerExpGained) { /* TODO(P3) */ throw new Error('not implemented'); }
+  const C = () => QF.data.CONFIG;
+  const char = () => QF.core.state.char();
 
-  /** 出戰寵物切換 */
-  function setActive(petInstanceId) { /* TODO(P3) */ throw new Error('not implemented'); }
+  function activePet() {
+    const c = char();
+    if (!c.activePet) return null;
+    return (c.inventory.pets || []).find((p) => p.iid === c.activePet) || null;
+  }
+  function petItem(p) { return QF.systems.forge.itemRef(p.ref); }
 
-  /**
-   * 被動加成查詢(tasks/gacha/combat 呼叫):
-   * type ∈ exp | gold | stone_rate | boss_dmg
-   * 加成 = 基礎值 × (1 + 寵物等級 × 0.02)
-   */
-  function passiveBonus(type) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家 */
+  function gainExp(playerExpGained) {
+    const p = activePet();
+    if (!p || playerExpGained <= 0) return;
+    p.exp = (p.exp || 0) + Math.floor(playerExpGained * C().pet.expRatio);
+    while (p.exp >= C().expToNext(p.level)) { p.exp -= C().expToNext(p.level); p.level++; QF.core.events.emit('pet:levelup', { iid: p.iid, level: p.level }); }
+  }
 
-  return { gainExp, setActive, passiveBonus };
+  /** 出戰寵物切換(null = 收回) */
+  function setActive(iid) {
+    const c = char();
+    if (iid && !(c.inventory.pets || []).some((p) => p.iid === iid)) return { ok: false };
+    c.activePet = iid || null;
+    QF.core.state.persist(); QF.core.events.emit('pet:changed');
+    return { ok: true };
+  }
+
+  /** 被動加成(§10):加成 = 基礎值 × (1 + 寵物等級 × 0.02);type ∈ exp|gold|stone|boss */
+  function passiveBonus(type) {
+    const p = activePet(); if (!p) return 0;
+    const it = petItem(p);
+    if (!it || !it.被動 || it.被動.type !== type) return 0;
+    return it.被動.基礎值 * (1 + p.level * C().pet.passiveGrowth);
+  }
+
+  return { activePet, gainExp, setActive, passiveBonus };
 })();
 
 /* ===== systems/classes.js ===== */
@@ -3244,14 +3272,22 @@ QF.ui.pages.inventory = {
     function drawPets(page, c) {
       const pets = c.inventory.pets || [];
       if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
       const list = C.h('div', { class: 'inv-list' });
-      pets.forEach((p) => { const it = F.itemRef(p.ref); if (!it) return; list.appendChild(C.h('div', { class: 'inv-card' }, [
-        C.h('div', { class: 'wp-icon', text: it.圖示 }),
-        C.h('div', { class: 'inv-body' }, [
-          C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-          C.h('div', { class: 'muted small', text: '寵物 · 出戰 / 被動於 P3 開放' }),
-        ]),
-      ])); });
+      pets.forEach((p) => {
+        const it = F.itemRef(p.ref); if (!it) return;
+        const isActive = c.activePet === p.iid;
+        const bonus = it.被動 ? Math.round(it.被動.基礎值 * (1 + p.level * QF.data.CONFIG.pet.passiveGrowth) * 100) : 0;
+        list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
+          C.h('div', { class: 'wp-icon', text: it.圖示 }),
+          C.h('div', { class: 'inv-body' }, [
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}%` }),
+          ]),
+          isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
+            : C.h('button', { class: 'btn mini-btn', text: '出戰', onClick: () => QF.systems.pets.setActive(p.iid) }),
+        ]));
+      });
       page.appendChild(list);
     }
 
@@ -3298,7 +3334,7 @@ QF.ui.pages.inventory = {
       page.appendChild(list);
     }
 
-    const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed'];
+    const names = ['forge:changed', 'gacha:result', 'task:completed', 'tickets:changed', 'pet:changed'];
     const handler = () => draw();
     names.forEach((e) => evs.on(e, handler));
     this._off = () => names.forEach((e) => evs.off(e, handler));

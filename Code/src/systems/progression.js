@@ -15,6 +15,7 @@ QF.systems.progression = (() => {
     const c = char(); const from = c.level;
     c.exp += amount;
     while (c.exp >= C().expToNext(c.level)) { c.exp -= C().expToNext(c.level); c.level++; }
+    if (QF.systems.pets) QF.systems.pets.gainExp(amount); // §10 寵物 EXP ×0.65
     if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
   }
 

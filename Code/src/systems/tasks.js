@@ -99,6 +99,10 @@ QF.systems.tasks = (() => {
       if (pv.type === 'epic_ap_bonus' && task.難度 === '史詩') ap += pv.value;
       if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
     }
+    const pet = QF.systems.pets; // §10 寵物被動
+    exp *= (1 + pet.passiveBonus('exp'));
+    gold *= (1 + pet.passiveBonus('gold'));
+    stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
       explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
