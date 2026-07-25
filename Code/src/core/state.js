@@ -69,11 +69,18 @@ QF.core.state = (() => {
     return actual;
   }
 
-  /** 版本遷移:缺欄位補預設、version 升級(§13.3、§17 容錯) */
+  /** 舊四階難度 → 新六階段位(§4.1 v1.2) */
+  const DIFF_MIGRATE = { 小: '白銀', 中: '黃金', 大: '鑽石', 史詩: '史詩' };
+  function migrateDifficulties(ch) {
+    const names = C().diffNames();
+    (ch.tasks || []).forEach((t) => { if (!names.includes(t.難度)) t.難度 = DIFF_MIGRATE[t.難度] || '白銀'; });
+  }
+
+  /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
-      ? raw.characters.map((c) => fillDefaults(newCharacter(c && c.名稱), c || {}))
+      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); return ch; })
       : [newCharacter('冒險者')];
     return {
       version: C().version,

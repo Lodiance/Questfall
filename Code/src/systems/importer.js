@@ -3,7 +3,7 @@
  * 解析→預覽(不寫入)→確認建立。畸形輸入不崩潰(§17)。
  */
 QF.systems.importer = (() => {
-  const DIFFS = ['小', '中', '大', '史詩'];
+  const DIFFS = QF.data.CONFIG.diffNames();
   const TYPES = ['一次性', '每日', '週期', '里程碑'];
 
   const char = () => QF.core.state.char();

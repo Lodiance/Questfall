@@ -7,7 +7,7 @@ QF.data.INSTRUCTORS = [
   { 大陸: 'c1', 名稱: '', skillId: 'sk_ins_c1',
     trial: { type: 'consecutive_days', days: 5, tasksPerDay: 3, 描述: '連續 5 天每天完成 ≥3 任務' } },
   { 大陸: 'c2', 名稱: '', skillId: 'sk_ins_c2',
-    trial: { type: 'tasks_in_days', days: 7, count: 3, minDifficulty: '大', 描述: '7 天內完成 3 個大型任務' } },
+    trial: { type: 'tasks_in_days', days: 7, count: 3, minDifficulty: '鑽石', 描述: '7 天內完成 3 個鑽石以上任務' } },
   { 大陸: 'c3', 名稱: '', skillId: 'sk_ins_c3',
     trial: { type: 'complete_difficulty', difficulty: '史詩', count: 1, 描述: '完成 1 個史詩任務' } },
   { 大陸: 'c4', 名稱: '', skillId: 'sk_ins_c4',

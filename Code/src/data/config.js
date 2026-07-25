@@ -7,13 +7,18 @@ QF.data.CONFIG = {
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
 
-  /* §4.1 任務難度獎勵表 */
-  taskRewards: {
-    小:   { exp: 10,  ap: 1,  gold: 5,   explore: 2,  stoneRate: 0.15, stoneCount: 1, rareStoneRate: 0 },
-    中:   { exp: 30,  ap: 3,  gold: 15,  explore: 6,  stoneRate: 0.40, stoneCount: 1, rareStoneRate: 0 },
-    大:   { exp: 70,  ap: 6,  gold: 40,  explore: 14, stoneRate: 0.80, stoneCount: 2, rareStoneRate: 0 },
-    史詩: { exp: 150, ap: 12, gold: 100, explore: 30, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.20 },
-  },
+  /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
+  difficulties: [
+    { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0 },
+    { 名稱: '白銀', 提示: '15–45 分 · 例行小事 · 例:整理桌面、購物清單',    exp: 20,  ap: 2,  gold: 10,  explore: 5,  exploreGain: 6,  stoneRate: 0.30, stoneCount: 1, rareStoneRate: 0 },
+    { 名稱: '黃金', 提示: '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記', exp: 45,  ap: 4,  gold: 25,  explore: 9,  exploreGain: 10, stoneRate: 0.55, stoneCount: 1, rareStoneRate: 0 },
+    { 名稱: '鑽石', 提示: '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug',      exp: 90,  ap: 7,  gold: 55,  explore: 16, exploreGain: 16, stoneRate: 0.85, stoneCount: 2, rareStoneRate: 0 },
+    { 名稱: '史詩', 提示: '5–12 時 / 跨日 · 重大 · 例:完成論文一章',        exp: 160, ap: 12, gold: 110, explore: 30, exploreGain: 26, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.15 },
+    { 名稱: '神話', 提示: '數日大型 · 里程碑級 · 例:完成整份論文、辦活動',   exp: 300, ap: 20, gold: 220, explore: 50, exploreGain: 40, stoneRate: 1.00, stoneCount: 4, rareStoneRate: 0.40 },
+  ],
+  diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
+  diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
+  diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
   milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
 
   /* §4.4 Streak */
@@ -44,8 +49,7 @@ QF.data.CONFIG = {
 
   /* §2.2 探索度里程碑 */
   exploreMilestones: { instructor: 30, challenge: 60, boss: 90 },
-  /* §2.2 完成任務增加駐紮大陸探索度(依難度;高難度大陸以難度係數放慢)*/
-  continentExploreBase: { 小: 5, 中: 10, 大: 18, 史詩: 30 },
+  /* §2.2 大陸探索度增量已併入 difficulties[].exploreGain(依難度;大陸再除難度係數)*/
   /* §2.3 冒險者挑戰通過獎勵(券見 gacha.ticketRewards.challenge)*/
   challengeReward: { gold: 500 },
 

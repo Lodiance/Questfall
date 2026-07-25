@@ -91,10 +91,13 @@ p { margin: 0 0 8px; }
 .task-card.is-overdue { border-color: rgba(216, 90, 48, 0.4); }
 .task-card.subtask { margin-left: 18px; border-left: 2px solid var(--accent-soft); }
 .diff { flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
-.diff.d-s { background: var(--d-s-bg); color: var(--d-s-fg); }
-.diff.d-m { background: var(--d-m-bg); color: var(--d-m-fg); }
-.diff.d-l { background: var(--d-l-bg); color: var(--d-l-fg); }
-.diff.d-e { background: var(--d-e-bg); color: var(--d-e-fg); }
+.diff.d-r0 { background: #3d2f22; color: #d0a878; }  /* 青銅 */
+.diff.d-r1 { background: #33383d; color: #c8d2da; }  /* 白銀 */
+.diff.d-r2 { background: #4a3a12; color: #f0cd6a; }  /* 黃金 */
+.diff.d-r3 { background: #12414a; color: #7fdce6; }  /* 鑽石 */
+.diff.d-r4 { background: #3c3489; color: #cecbf6; }  /* 史詩 */
+.diff.d-r5 { background: #4a1a12; color: #f0a678; }  /* 神話 */
+.diff-hint { color: var(--text-dim); margin-bottom: 4px; }
 .task-body { flex: 1; min-width: 0; }
 .task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-name.done { text-decoration: line-through; color: var(--text-dim); }

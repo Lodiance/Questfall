@@ -72,7 +72,8 @@ QF.ui.components = (() => {
     setTimeout(() => el.remove(), 1500);
   }
 
-  const DIFF_CLASS = { 小: 's', 中: 'm', 大: 'l', 史詩: 'e' };
+  /** 難度徽章 class(依 rank;§4.1 六階) */
+  function diffClass(難度) { return 'diff d-r' + Math.max(0, QF.data.CONFIG.diffRank(難度)); }
 
   /** 任務卡片(清單共用;逾期標紅、難度色、快速完成按鈕) */
   function taskCard(task, opts = {}) {
@@ -86,7 +87,7 @@ QF.ui.components = (() => {
       : (task.截止日 ? metaParts.join(' · ') + ' · 截止 ' + task.截止日 : metaParts.join(' · '));
 
     const kids = [
-      h('span', { class: 'diff d-' + (DIFF_CLASS[task.難度] || 's'), text: task.難度 }),
+      h('span', { class: diffClass(task.難度), text: task.難度 }),
       h('div', { class: 'task-body' }, [
         h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
         h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
@@ -168,5 +169,5 @@ QF.ui.components = (() => {
     ]);
   }
 
-  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner };
+  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner, diffClass };
 })();

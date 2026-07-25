@@ -102,7 +102,6 @@ QF.systems.progression = (() => {
     if (!ins || !st || st.instructorDone) return;
     const tr = ins.trial; const prog = st.instructorTrialProgress || (st.instructorTrialProgress = {});
     const today = U().todayStr();
-    const RANK = { 小: 0, 中: 1, 大: 2, 史詩: 3 };
     let done = false;
     switch (tr.type) {
       case 'consecutive_days': {
@@ -117,7 +116,7 @@ QF.systems.progression = (() => {
         break;
       }
       case 'tasks_in_days': { // N 天內完成 count 個 minDifficulty 以上任務
-        if (RANK[task.難度] >= RANK[tr.minDifficulty]) {
+        if (C().diffRank(task.難度) >= C().diffRank(tr.minDifficulty)) {
           prog.dates = (prog.dates || []); prog.dates.push(today);
           prog.dates = prog.dates.filter((d) => U().daysBetween(d, today) < tr.days);
           if (prog.dates.length >= tr.count) done = true;
@@ -145,7 +144,7 @@ QF.systems.progression = (() => {
   function onTaskCompleted(task) {
     const c = char(); const id = c.currentContinent;
     if (!id) return;
-    const base = C().continentExploreBase[task.難度] || 0;
+    const base = C().diffOf(task.難度).exploreGain || 0;
     if (id === 'tower') { // §2.4 塔層探索度
       if (c.tower.unlocked) c.tower.floorExplore = Math.min(100, (c.tower.floorExplore || 0) + base);
       return;
@@ -156,7 +155,7 @@ QF.systems.progression = (() => {
     const st = c.continents[id];
     if (st.challenge && st.challenge.active) {
       st.challenge.done++;
-      if (['中', '大', '史詩'].includes(task.難度)) st.challenge.doneMidPlus++;
+      if (C().diffRank(task.難度) >= 2) st.challenge.doneMidPlus++; // 中型以上 = 黃金以上
       checkChallenge(id);
     }
     updateInstructorTrial(id, task);

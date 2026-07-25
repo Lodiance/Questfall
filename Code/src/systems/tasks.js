@@ -10,7 +10,7 @@ QF.systems.tasks = (() => {
   const char = () => QF.core.state.char();
 
   const TYPES = ['一次性', '每日', '週期', '里程碑'];
-  const DIFFS = ['小', '中', '大', '史詩'];
+  const DIFFS = C().diffNames();
 
   function find(id) { return char().tasks.find((t) => t.id === id); }
   function isRecurring(t) { return t.類型 === '每日' || t.類型 === '週期'; }
@@ -47,7 +47,7 @@ QF.systems.tasks = (() => {
       名稱: String(fields.名稱 || '').trim(),
       描述: fields.描述 || '',
       類型: TYPES.includes(fields.類型) ? fields.類型 : '一次性',
-      難度: DIFFS.includes(fields.難度) ? fields.難度 : '小',
+      難度: DIFFS.includes(fields.難度) ? fields.難度 : DIFFS[1],
       截止日: fields.截止日 || null,
       標籤: Array.isArray(fields.標籤) ? fields.標籤 : [],
       母任務id: fields.母任務id || null,
@@ -71,7 +71,7 @@ QF.systems.tasks = (() => {
     const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays'];
     for (const k of allow) if (k in fields) t[k] = fields[k];
     if (!TYPES.includes(t.類型)) t.類型 = '一次性';
-    if (!DIFFS.includes(t.難度)) t.難度 = '小';
+    if (!DIFFS.includes(t.難度)) t.難度 = DIFFS[1];
     state().persist();
     events().emit('task:changed');
     return t;
@@ -87,16 +87,17 @@ QF.systems.tasks = (() => {
   /** 依難度表計算獎勵(Streak + 流派被動;ratio 供里程碑母任務 ×0.5)§4.1、§4.4、§8.1 */
   function computeRewards(task, ratio) {
     const c = char();
-    const base = C().taskRewards[task.難度];
+    const base = C().diffOf(task.難度);
+    const rank = C().diffRank(task.難度);
     const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
     let exp = base.exp * sm, gold = base.gold * sm, ap = base.ap;
     let stoneRate = base.stoneRate, stoneCount = base.stoneCount, rareStoneRate = base.rareStoneRate;
     const pv = QF.systems.classes.activePassive();
     if (pv) {
       if (pv.type === 'exp_all') exp *= (1 + pv.value);
-      else if (pv.type === 'small_exp_mult' && task.難度 === '小') exp *= pv.value;
+      else if (pv.type === 'small_exp_mult' && rank <= 1) exp *= pv.value;       // 小型 = 青銅/白銀
       if (pv.type === 'daily_gold' && task.類型 === '每日') gold *= (1 + pv.value);
-      if (pv.type === 'epic_ap_bonus' && task.難度 === '史詩') ap += pv.value;
+      if (pv.type === 'epic_ap_bonus' && rank >= 4) ap += pv.value;              // 史詩以上 = 史詩/神話
       if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
     }
     const pet = QF.systems.pets; // §10 寵物被動
@@ -155,7 +156,7 @@ QF.systems.tasks = (() => {
 
     c.stats.tasksCompleted++;
     c.classTaskCounter++;           // §7.5 職業技能線
-    if (['大', '史詩'].includes(t.難度) && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升
+    if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
     bumpDailyCount(c, today);
 
     if (t.母任務id) settleMilestoneIfDone(t.母任務id);

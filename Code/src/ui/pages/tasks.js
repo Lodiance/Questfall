@@ -7,7 +7,6 @@ QF.ui.pages.tasks = {
   render(container, params) {
     const C = QF.ui.components, S = QF.core.state, T = QF.systems.tasks, evs = QF.core.events;
     const filter = { 狀態: '待辦', 類型: '全部', 標籤: '全部' };
-    const DIFF_CLASS = { 小: 's', 中: 'm', 大: 'l', 史詩: 'e' };
     const expanded = new Set(); // 展開中的里程碑母任務 id(跨重繪保留)
 
     function draw() {
@@ -85,7 +84,7 @@ QF.ui.pages.tasks = {
 
       const header = C.h('div', { class: 'task-card milestone-head', onClick: toggle }, [
         C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸', onClick: (e) => { e.stopPropagation(); toggle(); } }),
-        C.h('span', { class: 'diff d-' + (DIFF_CLASS[parent.難度] || 's'), text: parent.難度 }),
+        C.h('span', { class: C.diffClass ? C.diffClass(parent.難度) : 'diff', text: parent.難度 }),
         C.h('div', { class: 'task-body' }, [
           C.h('div', { class: 'task-name' + (parent.狀態 === '完成' ? ' done' : ''), text: parent.名稱 }),
           C.h('div', { class: 'task-meta', text: `里程碑 · ${doneKids}/${kids.length} 子任務完成` }),
@@ -116,7 +115,7 @@ QF.ui.pages.tasks = {
       const f = {
         名稱: task ? task.名稱 : '',
         類型: task ? task.類型 : '一次性',
-        難度: task ? task.難度 : '中',
+        難度: task ? task.難度 : '黃金',
         截止日: task ? (task.截止日 || '') : '',
         標籤: task ? (task.標籤 || []).join(' ') : '',
         母任務id: task ? (task.母任務id || '') : '',
@@ -144,9 +143,9 @@ QF.ui.pages.tasks = {
 
       const rewardNote = C.h('div', { class: 'reward-note' });
       function updateReward() {
-        const r = QF.data.CONFIG.taskRewards[diffSel.value] || QF.data.CONFIG.taskRewards[f.難度];
-        if (!r) return;
-        rewardNote.textContent = `獎勵(難度連動,不可單獨調整):EXP ${r.exp} · AP ${r.ap} · 金幣 ${r.gold} · 探險 ${r.explore}`;
+        const d = QF.data.CONFIG.diffOf(diffSel.value);
+        if (!d) return;
+        rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(難度連動):EXP ${d.exp} · AP ${d.ap} · 金幣 ${d.gold} · 探險 ${d.explore}`;
       }
       function updateCond() {
         wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
