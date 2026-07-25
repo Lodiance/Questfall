@@ -80,7 +80,7 @@
 **技術債 / 痛點**
 - **尚未真人實測**:目前僅 Node + **自製 DOM shim** 冒煙(`Code/test/`,14 套件)。shim 限制:不支援兩層 CSS selector、無 `<select>.value`、`boot()` 會重載存檔使先前抓的 `c` 參照失效(測試需重抓 `S.char()`)。仍建議在真實瀏覽器完整走一遍。
 - ~~測試不在 repo~~ ✅ **已入庫**:`Code/test/harness.js`(shim+載入)+ `cases/*.test.js` + `run.js`;`node test/run.js` 一次跑全部,任一失敗 exit 1。新增測試=在 `cases/` 加 `*.test.js`(開頭 `const { S, T, assert } = require('../harness')`)。⚠ harness 的 `ORDER` 需與 `build.js` 的 `BUILD_ORDER` 同步。
-- **repo 衛生**:`Code/dist/questfall.html`(建置產物)入庫;無 `.gitignore`/`.gitattributes`;每次 commit 有 LF→CRLF 警告(可加 `.gitattributes` 統一,尚未做)。
+- **repo 衛生**:`Code/dist/questfall.html`(建置產物)刻意入庫(Vercel 入口);~~LF→CRLF 警告~~ ✅ 已加 `.gitattributes`(`* text=auto eol=lf`)統一行尾;仍無 `.gitignore`(目前無需忽略項)。
 
 ---
 
