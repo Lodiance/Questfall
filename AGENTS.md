@@ -9,6 +9,7 @@
 - **是什麼**:遊戲化任務管理 RPG。唯一輸入=完成現實任務;離線單一 HTML;繁中;深色主題;無付費、無懲罰。
 - **技術**:無框架、無 npm 依賴。純 `data → systems → ui` 分層,全域命名空間 `QF`,每模組 IIFE。
 - **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開)。改 `src/` 後要重跑 build。
+- **測試**:`cd Code && node test/run.js`(14 套件 ~183 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離)。
 - **部署**:根目錄 `index.html` 為 Vercel 入口;更新線上版=重建 dist 後上傳。
 - **進度**:P1–P4 全數完成(v1 內容可通關)+ 多個 v1.2 加值(六階難度、區間獎勵、防具、人物圖…)。
 
@@ -76,9 +77,9 @@
 - 等級縮放 `level^0.7`、區間 ±18%、Bonus 機率/獎池 → 依手感調 `CONFIG.reward`。
 
 **技術債 / 痛點**
-- **尚未真人實測**:目前僅 Node + **自製 DOM shim** 冒煙(14 套件)。shim 限制:不支援兩層 CSS selector、無 `<select>.value`、`boot()` 會重載存檔使先前抓的 `c` 參照失效(測試需重抓 `S.char()`)。
-- **測試不在 repo**:所有冒煙測試在 scratchpad(暫存區),**未入庫**。建議搬進 `Code/test/` 並可 `node` 直跑,才不會遺失。
-- **repo 衛生**:`Code/dist/questfall.html`(建置產物)入庫;無 `.gitignore`/`.gitattributes`;每次 commit 有 LF→CRLF 警告(可加 `.gitattributes` 統一)。
+- **尚未真人實測**:目前僅 Node + **自製 DOM shim** 冒煙(`Code/test/`,14 套件)。shim 限制:不支援兩層 CSS selector、無 `<select>.value`、`boot()` 會重載存檔使先前抓的 `c` 參照失效(測試需重抓 `S.char()`)。仍建議在真實瀏覽器完整走一遍。
+- ~~測試不在 repo~~ ✅ **已入庫**:`Code/test/harness.js`(shim+載入)+ `cases/*.test.js` + `run.js`;`node test/run.js` 一次跑全部,任一失敗 exit 1。新增測試=在 `cases/` 加 `*.test.js`(開頭 `const { S, T, assert } = require('../harness')`)。⚠ harness 的 `ORDER` 需與 `build.js` 的 `BUILD_ORDER` 同步。
+- **repo 衛生**:`Code/dist/questfall.html`(建置產物)入庫;無 `.gitignore`/`.gitattributes`;每次 commit 有 LF→CRLF 警告(可加 `.gitattributes` 統一,尚未做)。
 
 ---
 
@@ -86,5 +87,5 @@
 - 分層鐵則:`data/` 只放常量;`systems/` 只讀寫存檔、不碰 DOM;`ui/` 只透過 systems API + `QF.events`。
 - 數值一律進 `CONFIG`,禁止散落魔術數字;難度判斷用 `CONFIG.diffRank`。
 - 改 `src/` → `node build.js` → 開 `dist/questfall.html` 驗證。
-- 每個功能:實作 → 冒煙測試(Node+shim)→ 0 失敗 → commit(訊息含驗證結果)。
+- 每個功能:實作 → `node test/run.js` 冒煙 → 0 失敗 → commit(訊息含驗證結果)。
 - commit 訊息結尾:`Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`。

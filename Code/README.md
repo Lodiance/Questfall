@@ -6,6 +6,7 @@
 
 ```bash
 node build.js        # 產出 dist/questfall.html(單檔,可離線開啟)
+node test/run.js     # 執行冒煙測試(14 套件;Node + 內建 DOM shim)
 ```
 
 無任何 npm 依賴,只需 Node.js。

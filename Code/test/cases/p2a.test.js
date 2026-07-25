@@ -1,0 +1,56 @@
+const { S, K, P, T, F, G, assert } = require('../harness');
+
+S.newSave('測試');
+let c=S.char();
+assert(c.inventory.weapons.length===1 && c.equippedWeapon===c.inventory.weapons[0].iid,'新角色有起始武器並已裝備');
+assert(F.weaponATK(c.inventory.weapons[0])===10,'起始鐵劍 ATK=10');
+
+// 探險值轉券
+c.explorePoints=250; G.convertExplorePoints();
+assert(c.tickets.c1===2 && c.explorePoints===50,'探險值 250 → 2 券,溢出 50 保留');
+
+// 抽卡(給足券)
+c.tickets.c1=30; let got=0,dup=0;
+for(let i=0;i<30;i++){const r=G.draw('c1');if(r.ok){got++;if(r.dup)dup++;}}
+assert(got===30 && c.tickets.c1===0,'抽 30 次扣光券');
+assert(c.inventory.weapons.length>1 || dup>0,'抽卡有取得武器或重複轉素材');
+assert(S.save.codex.weapons.length>=1,'圖鑑有記錄');
+
+// 保底:連抽必出稀有↑(rare 計數不會超過門檻)
+assert(c.pity.c1.rare<=10,'稀有保底計數在門檻內');
+
+// 強化
+c.stones=20;c.gold=200;c.rareStones=0;
+const w=c.inventory.weapons[0];
+const r=F.enhance(w.iid);
+assert(r.ok && w.level===1 && F.weaponATK(w)===11,'強化 +1 成功,ATK 10→11');
+
+c.inventory.breakMats={};
+assert(!F.breakthrough(w.iid).ok,'無突破素材時突破被拒');
+c.inventory.breakMats[w.ref]=1;
+assert(F.breakthrough(w.iid).ok && w.breakthrough===1,'有素材時突破成功');
+
+// UI:boot + 背包頁
+document._dom && document._dom(); c=S.char();
+QF.ui.router.goto('inventory');
+assert(qsa(byId['page-container'],'.inv-group').length>=1,'武器以摺疊群組渲染');
+
+
+// 換裝:塞一把新武器,點其卡片的裝備鈕
+c.inventory.weapons=[c.inventory.weapons.find(x=>x.iid===c.equippedWeapon),{iid:'w_test',ref:'wp_steel_sword',level:0,breakthrough:0}];
+QF.ui.router.goto('inventory');
+qsa(byId['page-container'],'.inv-head')[0].click();
+const eqBtns=qsa(byId['page-container'],'.act-equip');
+assert(eqBtns.length>=1,'展開武器後有裝備鈕');
+eqBtns[0].click();
+assert(c.equippedWeapon==='w_test','展開 → 點裝備 → 換裝成功');
+
+// UI:抽卡頁 + 單抽
+c.tickets.c1=5;
+QF.ui.router.goto('gacha');
+assert(qsa(byId['page-container'],'.pool-card').length===1,'抽卡頁渲染');
+const drawBtns=qsa(byId['page-container'],'.btn');
+drawBtns[0].click();
+assert(c.tickets.c1===4 && qsa(byId['page-container'],'.gres').length>=1,'單抽 → 扣券並顯示結果');
+
+console.log('\nP2a 冒煙完成。');

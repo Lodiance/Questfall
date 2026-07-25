@@ -1,0 +1,20 @@
+const { S, K, P, T, assert } = require('../harness');
+QF.data.CONFIG.reward.variance=0.18; QF.data.CONFIG.reward.bonus.baseChance=0; QF.data.CONFIG.reward.bonus.perRankChance=0;
+S.newSave('賭徒'); let c=S.char(); c.level=10;
+const base=QF.data.CONFIG.diffOf('黃金').exp, m=QF.data.CONFIG.reward.levelScale(10);
+const t=T.create({名稱:'測',難度:'黃金'});
+assert(t.rollExp>=Math.floor(base*m*0.82) && t.rollExp<=Math.ceil(base*m*1.18),'建立時鎖定 rollExp 落在等級縮放區間內');
+assert(t.rollExp!==base,'rollExp 已含等級縮放(非固定 base)');
+let hi=0,lo=0; for(let i=0;i<60;i++){c.level=50;hi+=T.create({名稱:'h',難度:'黃金'}).rollExp; c.level=5;lo+=T.create({名稱:'l',難度:'黃金'}).rollExp;}
+assert(hi/60 > lo/60*2,'Lv50 平均 rollExp 明顯高於 Lv5(等級縮放)');
+QF.data.CONFIG.reward.bonus.baseChance=1;
+c.level=10; const t2=T.create({名稱:'b',難度:'黃金'}); const r=T.complete(t2.id);
+assert(r.bonus && r.bonus.type,'機率調 100% → 完成必中 Bonus');
+const t3=T.create({名稱:'g',難度:'青銅'}); const e1=t3.rollExp; T.update(t3.id,{難度:'神話'});
+assert(t3.rollExp>e1,'改難度 → 重擲(神話 > 青銅)');
+document._dom && document._dom(); c=S.char(); QF.data.CONFIG.reward.bonus.baseChance=1;
+QF.systems.tasks.create({名稱:'今日',類型:'每日',難度:'黃金'});
+QF.ui.router.goto('home');
+const btn=qsa(byId['page-container'],'.task-check'); btn[0].click();
+assert(qsa(byId['modal-layer'],'.reward-pop').length>=1,'完成任務 → 揭曉獎勵彈窗');
+console.log('\n區間獎勵/Bonus 冒煙完成。');
