@@ -1,0 +1,12 @@
+# 統一以 LF 儲存並簽出,消除 Windows 上 LF↔CRLF 警告
+* text=auto eol=lf
+
+# 二進位資產(若日後加入):不做行尾轉換
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
