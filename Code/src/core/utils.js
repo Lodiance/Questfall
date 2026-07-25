@@ -45,6 +45,17 @@ QF.core.utils = (() => {
   /** 機率擲骰:roll(0.4) → 40% true */
   function roll(p) { return Math.random() < p; }
 
+  /** 區間隨機(浮點) */
+  function rand(min, max) { return min + Math.random() * (max - min); }
+
+  /** 加權抽選:items 每項有 weight */
+  function weightedPick(items) {
+    const total = items.reduce((s, it) => s + (it.weight || 0), 0);
+    let r = Math.random() * total;
+    for (const it of items) { r -= (it.weight || 0); if (r < 0) return it; }
+    return items[items.length - 1];
+  }
+
   /** 數字千分位格式化 */
   function fmt(n) { return Number(n || 0).toLocaleString('zh-Hant'); }
 
@@ -54,5 +65,5 @@ QF.core.utils = (() => {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, fmt, esc };
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, esc };
 })();

@@ -58,6 +58,7 @@ QF.systems.tasks = (() => {
       完成時間: null,
       狀態: '待辦',
     };
+    rollLockedReward(t); // §4.7 建立時擲定 EXP/金幣(隱藏,完成揭曉)
     char().tasks.push(t);
     state().persist();
     events().emit('task:changed');
@@ -72,6 +73,7 @@ QF.systems.tasks = (() => {
     for (const k of allow) if (k in fields) t[k] = fields[k];
     if (!TYPES.includes(t.類型)) t.類型 = '一次性';
     if (!DIFFS.includes(t.難度)) t.難度 = DIFFS[1];
+    if ('難度' in fields) rollLockedReward(t); // 改難度 → 重擲區間獎勵(§4.6、§4.7)
     state().persist();
     events().emit('task:changed');
     return t;
@@ -84,13 +86,38 @@ QF.systems.tasks = (() => {
     if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
   }
 
-  /** 依難度表計算獎勵(Streak + 流派被動;ratio 供里程碑母任務 ×0.5)§4.1、§4.4、§8.1 */
+  /** 建立/改難度時擲定 EXP/金幣(等級縮放 × ±區間;鎖定於任務)§4.7 */
+  function rollLockedReward(t) {
+    const c = char(); const d = C().diffOf(t.難度); const R = C().reward;
+    const m = R.levelScale(c.level);
+    t.rollExp = Math.max(1, Math.round(d.exp * m * utils().rand(1 - R.variance, 1 + R.variance)));
+    t.rollGold = Math.max(0, Math.round(d.gold * m * utils().rand(1 - R.variance, 1 + R.variance)));
+  }
+
+  /** 完成 Bonus(§4.7):機率中獎 → 加權抽一項幸運獎勵並發放 */
+  function rollBonus(task, rew) {
+    const c = char(); const B = C().reward.bonus;
+    const chance = B.baseChance + C().diffRank(task.難度) * B.perRankChance;
+    if (!utils().roll(chance)) return null;
+    const pick = utils().weightedPick(B.table);
+    const b = { type: pick.id, 名稱: pick.名稱 };
+    if (pick.id === 'gold') { b.gold = Math.round((rew.gold || 1) * 1.5) + 5; c.gold += b.gold; }
+    else if (pick.id === 'stone') { b.stones = 2 + Math.floor(Math.random() * 3); c.stones += b.stones; }
+    else if (pick.id === 'exp') { b.exp = Math.round((rew.exp || 1) * 0.5) + 3; QF.systems.progression.gainExp(b.exp); }
+    else if (pick.id === 'ticket') { const cid = c.currentContinent || 'c1'; c.tickets[cid] = (c.tickets[cid] || 0) + 1; b.ticket = 1; }
+    else if (pick.id === 'rare') { b.rareStones = 1; c.rareStones += 1; }
+    return b;
+  }
+
+  /** 依難度表計算獎勵(鎖定區間 + Streak + 流派/寵物被動;ratio 供里程碑 ×0.5)§4.1、§4.4、§4.7、§8.1 */
   function computeRewards(task, ratio) {
     const c = char();
     const base = C().diffOf(task.難度);
     const rank = C().diffRank(task.難度);
     const sm = 1 + Math.min(c.streak, C().streak.maxDays) * C().streak.bonusPerDay;
-    let exp = base.exp * sm, gold = base.gold * sm, ap = base.ap;
+    const rollExp = task.rollExp != null ? task.rollExp : Math.round(base.exp * C().reward.levelScale(c.level));
+    const rollGold = task.rollGold != null ? task.rollGold : Math.round(base.gold * C().reward.levelScale(c.level));
+    let exp = rollExp * sm, gold = rollGold * sm, ap = base.ap;
     let stoneRate = base.stoneRate, stoneCount = base.stoneCount, rareStoneRate = base.rareStoneRate;
     const pv = QF.systems.classes.activePassive();
     if (pv) {
@@ -165,9 +192,11 @@ QF.systems.tasks = (() => {
     if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
     QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
 
+    const bonus = rollBonus(t, rewards);            // §4.7 完成 Bonus
+    if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
     state().persist();
-    events().emit('task:completed', { task: t, rewards });
-    return rewards;
+    events().emit('task:completed', { task: t, rewards, bonus });
+    return Object.assign({}, rewards, { bonus });
   }
 
   /** 子步驟全部完成 → 母任務結算(獎勵 ×0.5 向下取整)§4.2 */

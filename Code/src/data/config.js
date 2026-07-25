@@ -21,6 +21,22 @@ QF.data.CONFIG = {
   diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
   milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
 
+  /* §4.7 區間獎勵 + 完成 Bonus(EXP/金幣:等級縮放 + ±區間;建立時鎖定隱藏、完成揭曉) */
+  reward: {
+    variance: 0.18,                                   // ±18% 區間(EXP/金幣)
+    levelScale: (level) => Math.pow(Math.max(1, level), 0.7), // 陡但次正比:Lv1=1 · Lv10≈5 · Lv50≈16
+    bonus: {
+      baseChance: 0.12, perRankChance: 0.015,         // 機率 = 12% + 階級×1.5%
+      table: [
+        { id: 'gold',   名稱: '金幣暴發',     weight: 30 },
+        { id: 'stone',  名稱: '額外強化石',   weight: 22 },
+        { id: 'exp',    名稱: 'EXP 暴擊',      weight: 20 },
+        { id: 'ticket', 名稱: '額外抽卡券',   weight: 18 },
+        { id: 'rare',   名稱: '稀有強化石',   weight: 10 },
+      ],
+    },
+  },
+
   /* §4.4 Streak */
   streak: { bonusPerDay: 0.01, maxDays: 30 }, // 上限 +30%,EXP 與金幣適用
 

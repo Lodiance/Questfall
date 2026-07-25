@@ -111,7 +111,35 @@ QF.ui.components = (() => {
 
   function defaultComplete(task) {
     const rew = QF.systems.tasks.complete(task.id);
-    if (rew) celebrate('task', '+' + rew.exp + ' EXP');
+    if (rew) rewardPopup(rew);
+  }
+
+  function bonusText(b) {
+    if (b.type === 'gold') return `🪙 金幣 +${b.gold}`;
+    if (b.type === 'stone') return `🪨 強化石 +${b.stones}`;
+    if (b.type === 'exp') return `⭐ EXP +${b.exp}`;
+    if (b.type === 'ticket') return `🎟 抽卡券 ×1`;
+    if (b.type === 'rare') return `💠 稀有強化石 ×1`;
+    return b.名稱;
+  }
+
+  /** 完成任務揭曉獎勵彈窗(§4.7;點擊/自動關閉) */
+  function rewardPopup(rew) {
+    const layer = document.getElementById('modal-layer');
+    if (!layer) return;
+    layer.hidden = false; layer.innerHTML = '';
+    const parts = [];
+    if (rew.exp) parts.push(`＋${rew.exp} EXP`);
+    if (rew.gold) parts.push(`🪙 ＋${rew.gold}`);
+    if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
+    if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
+    if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
+    const kids = [h('div', { class: 'rp-title', text: '任務完成' }), h('div', { class: 'rp-lines', text: parts.join('　') })];
+    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', text: '🍀 幸運!額外 ' + bonusText(rew.bonus) }));
+    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+    layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : ''), onClick: close }, kids));
+    layer.onclick = (e) => { if (e.target === layer) close(); };
+    setTimeout(close, rew.bonus ? 3200 : 1600);
   }
 
   /** 進度條(EXP 條 / AP 槽 / 探索度 共用) */

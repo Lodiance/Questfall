@@ -145,7 +145,9 @@ QF.ui.pages.tasks = {
       function updateReward() {
         const d = QF.data.CONFIG.diffOf(diffSel.value);
         if (!d) return;
-        rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(難度連動):EXP ${d.exp} · AP ${d.ap} · 金幣 ${d.gold} · 探險 ${d.explore}`;
+        const lv = QF.core.state.char().level; const R = QF.data.CONFIG.reward; const m = R.levelScale(lv);
+        const rng = (b) => `${Math.round(b * m * (1 - R.variance))}–${Math.round(b * m * (1 + R.variance))}`;
+        rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`;
       }
       function updateCond() {
         wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
