@@ -114,8 +114,12 @@ QF.systems.gacha = (() => {
       if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
       c.inventory.weapons.push(inst); isNew = true;
     } else {
-      const m = c.inventory.breakMats || (c.inventory.breakMats = {});
-      m[item.id] = (m[item.id] || 0) + 1; dup = true; // §9.5 重複轉突破素材
+      // §9.5 重複武器 → 對應階級「通用突破石」(可再合成為類型石)
+      const tier = C().forge.btTierByRarity[item.稀有度] || 'coarse';
+      const cnt = C().forge.btDupeStone[item.稀有度] || 1;
+      const sid = 'bt_uni_' + tier;
+      const m = c.inventory.materials || (c.inventory.materials = {});
+      m[sid] = (m[sid] || 0) + cnt; dup = true;
     }
 
     QF.core.state.persist();

@@ -114,6 +114,33 @@ QF.data.CONFIG = {
     enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
     breakthroughMax: 5,
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+
+    /* §9.5 突破材料(新制:少數特殊突破石 + 基礎材料;不再需要同款重複武器)
+     * 突破石分兩軸:類別(通用/劍/刃/弓/杖/錘/槍)× 階級(coarse 粗製 / fine 精製 / myth 神祕)。
+     * - 武器稀有度 → 決定該武器要吃哪個「階級」的突破石。
+     * - 武器子類型 → 決定要吃哪個「類別」的突破石(通用石不能直接突破,需先合成)。
+     * - 通用石(bt_uni_*)由重複武器轉換而來,可透過合成變成對應類別的類型石(§9.5 btConvert)。 */
+    btTierByRarity: { 普通: 'coarse', 稀有: 'coarse', 史詩: 'fine', 傳說: 'fine', 禁忌: 'myth' },
+    btCatBySubtype: {
+      '單手劍': 'sword', '雙手大劍': 'sword', '雙持單手劍': 'sword',
+      '匕首': 'blade', '雙刀': 'blade',
+      '弓': 'bow', '法杖': 'staff', '戰錘': 'hammer', '長槍': 'spear',
+    },
+    // 第 n 次突破(1..breakthroughMax)成本:對應類型突破石 stone 顆 + 基礎材料 mats。tier 越高、n 越大越貴。
+    btCost: (n, tier) => {
+      const mul = { coarse: 1, fine: 2, myth: 3 }[tier] || 1;
+      const cost = { stone: n, mats: { mat_iron: n * 4 * mul } };
+      if (tier !== 'coarse') cost.mats.mat_essence = Math.ceil(n / 2);
+      return cost;
+    },
+    // 通用石 → 類型石 合成(配方隨階級變化):消耗同階通用石 uni + 基礎材料 → 產 1 顆該類型石(同階)。
+    btConvert: {
+      coarse: { uni: 2 },
+      fine:   { uni: 3, mat_iron: 8 },
+      myth:   { uni: 4, mat_iron: 16, mat_essence: 4 },
+    },
+    // 重複武器 → 對應階級通用石的數量(依稀有度)。
+    btDupeStone: { 普通: 1, 稀有: 2, 史詩: 2, 傳說: 3, 禁忌: 5 },
   },
 
   /* §9.8 拆解武器產出材料(依稀有度) */

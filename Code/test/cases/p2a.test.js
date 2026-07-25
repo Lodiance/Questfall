@@ -25,10 +25,15 @@ const w=c.inventory.weapons[0];
 const r=F.enhance(w.iid);
 assert(r.ok && w.level===1 && F.weaponATK(w)===11,'強化 +1 成功,ATK 10→11');
 
-c.inventory.breakMats={};
-assert(!F.breakthrough(w.iid).ok,'無突破素材時突破被拒');
-c.inventory.breakMats[w.ref]=1;
-assert(F.breakthrough(w.iid).ok && w.breakthrough===1,'有素材時突破成功');
+// 突破新制:需對應「類型突破石」(劍石) + 基礎材料,不再需要同款重複武器(§9.5)
+c.inventory.materials={};
+assert(!F.breakthrough(w.iid).ok,'無突破石時突破被拒');
+c.inventory.materials['bt_sword_coarse']=1; c.inventory.materials['mat_iron']=20;
+assert(F.breakthrough(w.iid).ok && w.breakthrough===1,'備齊劍石+鐵料時突破成功');
+assert((c.inventory.materials['bt_sword_coarse']||0)===0,'突破消耗 1 顆粗製劍石');
+// 通用石 → 類型石 合成
+c.inventory.materials['bt_uni_coarse']=2;
+assert(F.convertStone('sword','coarse').ok && c.inventory.materials['bt_sword_coarse']===1,'通用石合成劍石成功');
 
 // UI:boot + 背包頁
 document._dom && document._dom(); c=S.char();

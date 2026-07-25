@@ -74,7 +74,8 @@ QF.ui.pages.inventory = {
     function weaponActions(w, c) {
       const item = F.itemRef(w.ref); const cap = F.enhanceCap(w); const cost = F.enhanceCost(w);
       const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
-      const btMats = (c.inventory.breakMats || {})[w.ref] || 0;
+      const bt = F.btInfo(w);
+      const btCostHtml = bt.need.map((x) => `${x.圖示}${x.have}/${x.need}`).join(' ');
       return C.h('div', { class: 'inv-exp' }, [
         C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
         C.h('div', { class: 'fp-actions' }, [
@@ -84,8 +85,10 @@ QF.ui.pages.inventory = {
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
                 onClick: () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); } })
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
-          C.h('button', { class: 'btn', html: `突破 <span class="cost">素材 ${btMats}/1</span>`,
-            onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
+          bt.maxed
+            ? C.h('span', { class: 'muted small', text: '已達突破上限' })
+            : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
+                onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
@@ -147,22 +150,63 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'kv' }, [C.h('span', { text: '稀有強化石' }), C.h('span', { text: U.fmt(c.rareStones) })]),
       ]);
       const mats = c.inventory.materials || {};
-      const mk = Object.keys(mats).filter((k) => mats[k] > 0).sort((a, b) => byStar(a, b, 0));
-      if (mk.length) {
+      const META = QF.data.MATERIALS || {};
+      const owned = Object.keys(mats).filter((k) => mats[k] > 0);
+      const isStone = (k) => (META[k] || {}).突破石;
+      const matRow = (k) => {
+        const md = META[k] || { 名稱: k, 圖示: '' };
+        return C.h('div', { class: 'kv star-row' }, [
+          C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
+          C.h('span', { text: '×' + mats[k] }),
+        ]);
+      };
+      const craftMats = owned.filter((k) => !isStone(k)).sort((a, b) => byStar(a, b, 0));
+      if (craftMats.length) {
         card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '製作材料' }));
-        mk.forEach((k) => {
-          const md = (QF.data.MATERIALS || {})[k] || { 名稱: k, 圖示: '' };
-          card.appendChild(C.h('div', { class: 'kv star-row' }, [
-            C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
-            C.h('span', { text: '×' + mats[k] }),
-          ]));
-        });
+        craftMats.forEach((k) => card.appendChild(matRow(k)));
       }
-      const bm = c.inventory.breakMats || {}; const bk = Object.keys(bm).filter((k) => bm[k] > 0);
-      if (bk.length) {
-        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破素材(重複武器)' }));
-        bk.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
+      const stones = owned.filter((k) => isStone(k))
+        .sort((a, b) => byStar(a, b, (TIER_ORD[META[a].tier] - TIER_ORD[META[b].tier]) || a.localeCompare(b)));
+      if (stones.length) {
+        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破石(重複武器 → 通用石,可合成類型石)' }));
+        stones.forEach((k) => card.appendChild(matRow(k)));
       }
+      page.appendChild(card);
+      drawStoneCraft(page, c);
+    }
+
+    // ---------- 突破石合成(通用石 → 類型石)----------
+    const TIER_ORD = { coarse: 0, fine: 1, myth: 2 };
+    const TIER_NAME = { coarse: '粗製', fine: '精製', myth: '神祕' };
+    let stoneCat = 'sword', stoneTier = 'coarse';
+    function drawStoneCraft(page, c) {
+      const META = QF.data.MATERIALS || {};
+      const cats = Object.keys(META).filter((k) => META[k].突破石 && META[k].cat !== 'uni')
+        .reduce((acc, k) => { if (!acc.includes(META[k].cat)) acc.push(META[k].cat); return acc; }, []);
+      // 類別短名:去掉階級前綴,只留「劍/刃/弓…」
+      const catName = (cat) => ((META['bt_' + cat + '_coarse'] || {}).名稱 || cat).replace(/^(粗製|精製|神祕)/, '').replace(/石$/, '');
+      const card = C.h('div', { class: 'card sect' }, [
+        C.h('div', { class: 'muted small', style: { margin: '0 0 6px' }, text: '突破石合成:通用石 → 類型石' }),
+      ]);
+      // 類別選擇
+      card.appendChild(C.h('div', { class: 'tabs', style: { flexWrap: 'wrap' } }, cats.map((cat) =>
+        C.h('button', { class: 'tab' + (stoneCat === cat ? ' on' : ''), text: catName(cat), onClick: () => { stoneCat = cat; draw(); } }))));
+      // 階級選擇
+      card.appendChild(C.h('div', { class: 'tabs', style: { flexWrap: 'wrap' } }, ['coarse', 'fine', 'myth'].map((t) =>
+        C.h('button', { class: 'tab' + (stoneTier === t ? ' on' : ''), text: TIER_NAME[t], onClick: () => { stoneTier = t; draw(); } }))));
+      // 配方與按鈕
+      const cost = F.convertCost(stoneCat, stoneTier);
+      const ok = cost.every((x) => x.have >= x.need);
+      const outMeta = META['bt_' + stoneCat + '_' + stoneTier] || {};
+      card.appendChild(C.h('div', { class: 'inv-card' }, [
+        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🔷' }),
+        C.h('div', { class: 'inv-body' }, [
+          C.h('div', { class: 'wp-name', text: outMeta.名稱 || '' }),
+          C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),
+        ]),
+        C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '合成',
+          onClick: () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); } }),
+      ]));
       page.appendChild(card);
     }
 

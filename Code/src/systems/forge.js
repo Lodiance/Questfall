@@ -54,17 +54,66 @@ QF.systems.forge = (() => {
     return { ok: true };
   }
 
-  /** 突破:消耗 1 個該武器的突破素材(重複武器轉來),ATK 上限 +10%,最多 5 次(§9.5) */
+  // ----- §9.5 突破素材(類型突破石 + 基礎材料;不再需要同款重複武器)-----
+  function btCat(item) { return item ? C().forge.btCatBySubtype[item.子類型] || null : null; }
+  function btTier(item) { return item ? (C().forge.btTierByRarity[item.稀有度] || 'coarse') : 'coarse'; }
+  function btStoneId(item) { const cat = btCat(item); return cat ? 'bt_' + cat + '_' + btTier(item) : null; }
+  function matMeta(id) { return (QF.data.MATERIALS || {})[id] || { 名稱: id, 圖示: '' }; }
+
+  /** 突破所需材料明細(供 UI/系統共用):回傳 { item, cat, tier, stoneId, n, maxed, need[], ok } */
+  function btInfo(inst) {
+    const item = itemRef(inst.ref); if (!item) return null;
+    const cat = btCat(item), tier = btTier(item), stoneId = btStoneId(item);
+    const maxed = (inst.breakthrough || 0) >= C().forge.breakthroughMax;
+    const n = (inst.breakthrough || 0) + 1;
+    const mats = char().inventory.materials || {};
+    const need = [];
+    if (!maxed && stoneId) {
+      const cost = C().forge.btCost(n, tier);
+      need.push({ id: stoneId, need: cost.stone, have: mats[stoneId] || 0, 名稱: matMeta(stoneId).名稱, 圖示: matMeta(stoneId).圖示 });
+      for (const m in cost.mats) need.push({ id: m, need: cost.mats[m], have: mats[m] || 0, 名稱: matMeta(m).名稱, 圖示: matMeta(m).圖示 });
+    }
+    const ok = !maxed && !!stoneId && need.every((x) => x.have >= x.need);
+    return { item, cat, tier, stoneId, n, maxed, need, ok };
+  }
+
+  /** 突破:消耗對應類型突破石 + 基礎材料,ATK 上限 +10%,最多 5 次(§9.5) */
   function breakthrough(instanceId) {
     const c = char(); const inst = findW(instanceId);
     if (!inst) return { ok: false, msg: '找不到武器' };
-    if ((inst.breakthrough || 0) >= C().forge.breakthroughMax) return { ok: false, msg: '已達突破上限' };
-    const mats = c.inventory.breakMats || (c.inventory.breakMats = {});
-    if ((mats[inst.ref] || 0) < 1) return { ok: false, msg: '突破素材不足(需重複同款武器)' };
-    mats[inst.ref] -= 1;
+    const info = btInfo(inst);
+    if (!info) return { ok: false, msg: '找不到武器資料' };
+    if (info.maxed) return { ok: false, msg: '已達突破上限' };
+    if (!info.stoneId) return { ok: false, msg: '此武器類型無對應突破石' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const x of info.need) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足(需 ${x.need})` };
+    for (const x of info.need) mats[x.id] -= x.need;
     inst.breakthrough = (inst.breakthrough || 0) + 1;
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
     return { ok: true };
+  }
+
+  /** 通用石 → 類型石 合成(§9.5)。cat=劍/刃/…(非 uni),tier=coarse/fine/myth */
+  function convertCost(cat, tier) {
+    const recipe = C().forge.btConvert[tier] || {};
+    const mats = char().inventory.materials || {};
+    return Object.keys(recipe).map((k) => {
+      const id = k === 'uni' ? 'bt_uni_' + tier : k;
+      return { id, need: recipe[k], have: mats[id] || 0, 名稱: matMeta(id).名稱, 圖示: matMeta(id).圖示 };
+    });
+  }
+  function convertStone(cat, tier) {
+    const c = char();
+    const outId = 'bt_' + cat + '_' + tier;
+    if (cat === 'uni' || !(QF.data.MATERIALS || {})[outId]) return { ok: false, msg: '無此突破石' };
+    if (!C().forge.btConvert[tier]) return { ok: false, msg: '無此合成配方' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    const cost = convertCost(cat, tier);
+    for (const x of cost) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足` };
+    for (const x of cost) mats[x.id] -= x.need;
+    mats[outId] = (mats[outId] || 0) + 1;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, ref: outId };
   }
 
   /** 裝備武器(不限職業;本職類型才吃流派被動與 Boss +10%,§8.2) */
@@ -150,6 +199,6 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
            equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
 })();

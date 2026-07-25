@@ -30,7 +30,7 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {}, starred: {}, armorBag: [] },
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, starred: {}, armorBag: [] },
       equippedWeapon: starterIid, activePet: null,
       armor: { head: null, chest: null, feet: null },
       tasks: [],
@@ -77,11 +77,28 @@ QF.core.state = (() => {
     (ch.tasks || []).forEach((t) => { if (!names.includes(t.難度)) t.難度 = DIFF_MIGRATE[t.難度] || '白銀'; });
   }
 
+  /** 舊突破素材(重複武器)→ 新制通用突破石(§9.5 v1.2)。依武器稀有度換對應階級通用石。 */
+  function migrateBreakMats(ch) {
+    const inv = ch.inventory || (ch.inventory = {});
+    const old = inv.breakMats; if (!old || typeof old !== 'object') return;
+    const mats = inv.materials || (inv.materials = {});
+    const gacha = QF.systems && QF.systems.gacha;
+    const tierBy = (C().forge && C().forge.btTierByRarity) || {};
+    for (const ref in old) {
+      const n = old[ref] || 0; if (n <= 0) continue;
+      const it = gacha ? gacha.itemRef(ref) : null;
+      const tier = (it && tierBy[it.稀有度]) || 'coarse';
+      const sid = 'bt_uni_' + tier;
+      mats[sid] = (mats[sid] || 0) + n;
+    }
+    delete inv.breakMats;
+  }
+
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
-      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); return ch; })
+      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateBreakMats(ch); return ch; })
       : [newCharacter('冒險者')];
     return {
       version: C().version,

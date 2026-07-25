@@ -23,7 +23,7 @@
 - `continents.js` — 六大陸;`skills.js` — 通用+教官技能;`classes.js` — 8 基礎職 + `UPGRADE_CLASSES`×8 + `HIDDEN_CLASSES`(佔位)。
 - `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。
 - `bosses.js` — 大陸 Boss(HP/獎勵/圖紙/材料/armorSet)。`instructors.js` — 教官試煉。
-- `recipes.js` — `RECIPES`(製作配方)+ `MATERIALS`。`armor.js` — 防具(頭/胸/腳 ×6 陸)。
+- `recipes.js` — `RECIPES`(製作配方)+ `MATERIALS`(基礎材料 + **自動生成的突破石**:7 類別 × 3 階級,見 §9.5.1)。`armor.js` — 防具(頭/胸/腳 ×6 陸)。
 
 ### 核心 `Code/src/core/`
 - `utils.js` — uuid/時區日期/daysBetween/rand/weightedPick/esc。
@@ -33,7 +33,7 @@
 - `tasks.js` — CRUD、完成結算、Streak(時區)、每日/週期重生、**區間獎勵鎖定/Bonus**。
 - `progression.js` — EXP/等級/稱號、`totalATK`(含防具)、探索度/里程碑、挑戰、教官試煉(全 6 型)、Boss 後處理、隱藏職判定。
 - `combat.js` — Boss 戰引擎 + 效果引擎 + 塔層 Boss(階級/推進)。`gacha.js` — 抽卡/保底/塔專屬機率/轉券。
-- `forge.js` — 武器 ATK/強化/突破/裝備/製作/拆解 + **防具裝備/ATK**。`pets.js` — 出戰/EXP/被動。
+- `forge.js` — 武器 ATK/強化/**突破(新制:類型突破石+基礎材料)**/裝備/製作/拆解 + **突破石合成**(`btInfo`/`breakthrough`/`convertStone`)+ **防具裝備/ATK**。`pets.js` — 出戰/EXP/被動。
 - `classes.js` — 轉職/上位職晉升/逐技能保留/技能線/配置/被動。`importer.js` — CSV+文字匯入。
 - `ai_prompt.js` — §12.2 提示詞。`battlecode.js` — 戰績碼。
 
@@ -50,6 +50,7 @@
 
 ## 2. 最近解決的核心邏輯與 Bug
 **新增/重構的核心邏輯(v1.2)**
+- **武器突破材料改制(§9.5.1)**:移除「需同款重複武器」需求。突破改吃**類型突破石**(依子類型:劍/刃/弓/杖/錘/槍石)+**基礎材料**;石頭分 3 階級(粗製/精製/神祕,依武器稀有度)。重複武器→**通用石**,再於材料頁**合成**為想要的類型石(配方隨階級變化)。石頭全存 `inventory.materials`(沿用材料 UI);舊 `inventory.breakMats` 於 `migrate` 折算為通用石。全數值進 `CONFIG.forge.{btCatBySubtype,btTierByRarity,btCost,btConvert,btDupeStone}`。
 - **六階難度 rank 系統**:青銅/白銀/黃金/鑽石/史詩/神話,集中 `CONFIG.difficulties`(有序、rank=索引);全面把 `['中','大']` 這類字串比對改成 `diffRank(x) >= K`(挑戰=黃金以上、教官/上位職=鑽石以上、刺客=青銅白銀、破軍系=史詩以上)。
 - **區間獎勵 + 完成 Bonus**(§4.7):EXP/金幣 = 該階 × 等級縮放 `level^0.7` × ±18%,**建立時鎖定 `rollExp/rollGold`(隱藏)、完成彈窗揭曉**;完成有 `12%+階級×1.5%` 機率抽幸運獎勵。
 - **防具系統**:`data/armor.js` + forge 裝備欄 + `totalATK` 併入;Boss 掉整套。**人物圖紙娃娃**(頭/胸/腳/雙手武器/寵物欄;空欄留白)+ **裝備詳情側邊抽屜**。

@@ -567,6 +567,33 @@ QF.data.CONFIG = {
     enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
     breakthroughMax: 5,
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+
+    /* §9.5 突破材料(新制:少數特殊突破石 + 基礎材料;不再需要同款重複武器)
+     * 突破石分兩軸:類別(通用/劍/刃/弓/杖/錘/槍)× 階級(coarse 粗製 / fine 精製 / myth 神祕)。
+     * - 武器稀有度 → 決定該武器要吃哪個「階級」的突破石。
+     * - 武器子類型 → 決定要吃哪個「類別」的突破石(通用石不能直接突破,需先合成)。
+     * - 通用石(bt_uni_*)由重複武器轉換而來,可透過合成變成對應類別的類型石(§9.5 btConvert)。 */
+    btTierByRarity: { 普通: 'coarse', 稀有: 'coarse', 史詩: 'fine', 傳說: 'fine', 禁忌: 'myth' },
+    btCatBySubtype: {
+      '單手劍': 'sword', '雙手大劍': 'sword', '雙持單手劍': 'sword',
+      '匕首': 'blade', '雙刀': 'blade',
+      '弓': 'bow', '法杖': 'staff', '戰錘': 'hammer', '長槍': 'spear',
+    },
+    // 第 n 次突破(1..breakthroughMax)成本:對應類型突破石 stone 顆 + 基礎材料 mats。tier 越高、n 越大越貴。
+    btCost: (n, tier) => {
+      const mul = { coarse: 1, fine: 2, myth: 3 }[tier] || 1;
+      const cost = { stone: n, mats: { mat_iron: n * 4 * mul } };
+      if (tier !== 'coarse') cost.mats.mat_essence = Math.ceil(n / 2);
+      return cost;
+    },
+    // 通用石 → 類型石 合成(配方隨階級變化):消耗同階通用石 uni + 基礎材料 → 產 1 顆該類型石(同階)。
+    btConvert: {
+      coarse: { uni: 2 },
+      fine:   { uni: 3, mat_iron: 8 },
+      myth:   { uni: 4, mat_iron: 16, mat_essence: 4 },
+    },
+    // 重複武器 → 對應階級通用石的數量(依稀有度)。
+    btDupeStone: { 普通: 1, 稀有: 2, 史詩: 2, 傳說: 3, 禁忌: 5 },
   },
 
   /* §9.8 拆解武器產出材料(依稀有度) */
@@ -926,6 +953,29 @@ QF.data.MATERIALS = {
   mat_essence: { 名稱: '精魂', 圖示: '🔮' },
 };
 
+/**
+ * §9.5 武器突破石 —— 兩軸自動生成(類別 × 階級)。
+ * 通用石(uni)由重複武器轉換,可合成為對應類別的類型石;類型石用於突破對應子類型的武器。
+ * id 格式:bt_<cat>_<tier>;共通旗標 突破石:true、cat、tier 供系統/UI 分派。
+ */
+(() => {
+  const TIERS = { coarse: '粗製', fine: '精製', myth: '神祕' };
+  const CATS = {
+    uni:    { 名: '通用石', 圖: '🔷' },
+    sword:  { 名: '劍石',   圖: '🗡️' },
+    blade:  { 名: '刃石',   圖: '🔪' },
+    bow:    { 名: '弓石',   圖: '🏹' },
+    staff:  { 名: '杖石',   圖: '🪄' },
+    hammer: { 名: '錘石',   圖: '🔨' },
+    spear:  { 名: '槍石',   圖: '🔱' },
+  };
+  for (const cat in CATS) for (const tier in TIERS) {
+    QF.data.MATERIALS['bt_' + cat + '_' + tier] = {
+      名稱: TIERS[tier] + CATS[cat].名, 圖示: CATS[cat].圖, 突破石: true, cat, tier,
+    };
+  }
+})();
+
 QF.data.RECIPES = [
   { id: 'bp_steel_sword', 名稱: '精鋼闊劍・圖紙', 產出武器: 'wp_steel_sword', 稀有度: '稀有',
     材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },
@@ -1098,7 +1148,7 @@ QF.core.state = (() => {
       currentContinent: 'c1',
       continents: {},
       tower: { unlocked: false, floor: 0, floorExplore: 0, clearedFloors: 0, 'ng+': false },
-      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, breakMats: {}, starred: {}, armorBag: [] },
+      inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, starred: {}, armorBag: [] },
       equippedWeapon: starterIid, activePet: null,
       armor: { head: null, chest: null, feet: null },
       tasks: [],
@@ -1145,11 +1195,28 @@ QF.core.state = (() => {
     (ch.tasks || []).forEach((t) => { if (!names.includes(t.難度)) t.難度 = DIFF_MIGRATE[t.難度] || '白銀'; });
   }
 
+  /** 舊突破素材(重複武器)→ 新制通用突破石(§9.5 v1.2)。依武器稀有度換對應階級通用石。 */
+  function migrateBreakMats(ch) {
+    const inv = ch.inventory || (ch.inventory = {});
+    const old = inv.breakMats; if (!old || typeof old !== 'object') return;
+    const mats = inv.materials || (inv.materials = {});
+    const gacha = QF.systems && QF.systems.gacha;
+    const tierBy = (C().forge && C().forge.btTierByRarity) || {};
+    for (const ref in old) {
+      const n = old[ref] || 0; if (n <= 0) continue;
+      const it = gacha ? gacha.itemRef(ref) : null;
+      const tier = (it && tierBy[it.稀有度]) || 'coarse';
+      const sid = 'bt_uni_' + tier;
+      mats[sid] = (mats[sid] || 0) + n;
+    }
+    delete inv.breakMats;
+  }
+
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
-      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); return ch; })
+      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateBreakMats(ch); return ch; })
       : [newCharacter('冒險者')];
     return {
       version: C().version,
@@ -2077,8 +2144,12 @@ QF.systems.gacha = (() => {
       if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
       c.inventory.weapons.push(inst); isNew = true;
     } else {
-      const m = c.inventory.breakMats || (c.inventory.breakMats = {});
-      m[item.id] = (m[item.id] || 0) + 1; dup = true; // §9.5 重複轉突破素材
+      // §9.5 重複武器 → 對應階級「通用突破石」(可再合成為類型石)
+      const tier = C().forge.btTierByRarity[item.稀有度] || 'coarse';
+      const cnt = C().forge.btDupeStone[item.稀有度] || 1;
+      const sid = 'bt_uni_' + tier;
+      const m = c.inventory.materials || (c.inventory.materials = {});
+      m[sid] = (m[sid] || 0) + cnt; dup = true;
     }
 
     QF.core.state.persist();
@@ -2150,17 +2221,66 @@ QF.systems.forge = (() => {
     return { ok: true };
   }
 
-  /** 突破:消耗 1 個該武器的突破素材(重複武器轉來),ATK 上限 +10%,最多 5 次(§9.5) */
+  // ----- §9.5 突破素材(類型突破石 + 基礎材料;不再需要同款重複武器)-----
+  function btCat(item) { return item ? C().forge.btCatBySubtype[item.子類型] || null : null; }
+  function btTier(item) { return item ? (C().forge.btTierByRarity[item.稀有度] || 'coarse') : 'coarse'; }
+  function btStoneId(item) { const cat = btCat(item); return cat ? 'bt_' + cat + '_' + btTier(item) : null; }
+  function matMeta(id) { return (QF.data.MATERIALS || {})[id] || { 名稱: id, 圖示: '' }; }
+
+  /** 突破所需材料明細(供 UI/系統共用):回傳 { item, cat, tier, stoneId, n, maxed, need[], ok } */
+  function btInfo(inst) {
+    const item = itemRef(inst.ref); if (!item) return null;
+    const cat = btCat(item), tier = btTier(item), stoneId = btStoneId(item);
+    const maxed = (inst.breakthrough || 0) >= C().forge.breakthroughMax;
+    const n = (inst.breakthrough || 0) + 1;
+    const mats = char().inventory.materials || {};
+    const need = [];
+    if (!maxed && stoneId) {
+      const cost = C().forge.btCost(n, tier);
+      need.push({ id: stoneId, need: cost.stone, have: mats[stoneId] || 0, 名稱: matMeta(stoneId).名稱, 圖示: matMeta(stoneId).圖示 });
+      for (const m in cost.mats) need.push({ id: m, need: cost.mats[m], have: mats[m] || 0, 名稱: matMeta(m).名稱, 圖示: matMeta(m).圖示 });
+    }
+    const ok = !maxed && !!stoneId && need.every((x) => x.have >= x.need);
+    return { item, cat, tier, stoneId, n, maxed, need, ok };
+  }
+
+  /** 突破:消耗對應類型突破石 + 基礎材料,ATK 上限 +10%,最多 5 次(§9.5) */
   function breakthrough(instanceId) {
     const c = char(); const inst = findW(instanceId);
     if (!inst) return { ok: false, msg: '找不到武器' };
-    if ((inst.breakthrough || 0) >= C().forge.breakthroughMax) return { ok: false, msg: '已達突破上限' };
-    const mats = c.inventory.breakMats || (c.inventory.breakMats = {});
-    if ((mats[inst.ref] || 0) < 1) return { ok: false, msg: '突破素材不足(需重複同款武器)' };
-    mats[inst.ref] -= 1;
+    const info = btInfo(inst);
+    if (!info) return { ok: false, msg: '找不到武器資料' };
+    if (info.maxed) return { ok: false, msg: '已達突破上限' };
+    if (!info.stoneId) return { ok: false, msg: '此武器類型無對應突破石' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const x of info.need) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足(需 ${x.need})` };
+    for (const x of info.need) mats[x.id] -= x.need;
     inst.breakthrough = (inst.breakthrough || 0) + 1;
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
     return { ok: true };
+  }
+
+  /** 通用石 → 類型石 合成(§9.5)。cat=劍/刃/…(非 uni),tier=coarse/fine/myth */
+  function convertCost(cat, tier) {
+    const recipe = C().forge.btConvert[tier] || {};
+    const mats = char().inventory.materials || {};
+    return Object.keys(recipe).map((k) => {
+      const id = k === 'uni' ? 'bt_uni_' + tier : k;
+      return { id, need: recipe[k], have: mats[id] || 0, 名稱: matMeta(id).名稱, 圖示: matMeta(id).圖示 };
+    });
+  }
+  function convertStone(cat, tier) {
+    const c = char();
+    const outId = 'bt_' + cat + '_' + tier;
+    if (cat === 'uni' || !(QF.data.MATERIALS || {})[outId]) return { ok: false, msg: '無此突破石' };
+    if (!C().forge.btConvert[tier]) return { ok: false, msg: '無此合成配方' };
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    const cost = convertCost(cat, tier);
+    for (const x of cost) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足` };
+    for (const x of cost) mats[x.id] -= x.need;
+    mats[outId] = (mats[outId] || 0) + 1;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, ref: outId };
   }
 
   /** 裝備武器(不限職業;本職類型才吃流派被動與 Boss +10%,§8.2) */
@@ -2246,7 +2366,7 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
            equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
 })();
 
@@ -3879,7 +3999,7 @@ QF.ui.pages.gacha = {
         C.h('span', { class: 'gres-icon', text: it.圖示 }),
         C.h('div', { class: 'gres-body' }, [
           C.h('div', { class: 'gres-name', text: it.名稱 }),
-          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→突破素材' : (r.isNew ? ' · NEW' : '')) }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : '')) }),
         ]),
       ]);
     }
@@ -3969,7 +4089,8 @@ QF.ui.pages.inventory = {
     function weaponActions(w, c) {
       const item = F.itemRef(w.ref); const cap = F.enhanceCap(w); const cost = F.enhanceCost(w);
       const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
-      const btMats = (c.inventory.breakMats || {})[w.ref] || 0;
+      const bt = F.btInfo(w);
+      const btCostHtml = bt.need.map((x) => `${x.圖示}${x.have}/${x.need}`).join(' ');
       return C.h('div', { class: 'inv-exp' }, [
         C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
         C.h('div', { class: 'fp-actions' }, [
@@ -3979,8 +4100,10 @@ QF.ui.pages.inventory = {
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
                 onClick: () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); } })
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
-          C.h('button', { class: 'btn', html: `突破 <span class="cost">素材 ${btMats}/1</span>`,
-            onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
+          bt.maxed
+            ? C.h('span', { class: 'muted small', text: '已達突破上限' })
+            : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
+                onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
@@ -4042,22 +4165,63 @@ QF.ui.pages.inventory = {
         C.h('div', { class: 'kv' }, [C.h('span', { text: '稀有強化石' }), C.h('span', { text: U.fmt(c.rareStones) })]),
       ]);
       const mats = c.inventory.materials || {};
-      const mk = Object.keys(mats).filter((k) => mats[k] > 0).sort((a, b) => byStar(a, b, 0));
-      if (mk.length) {
+      const META = QF.data.MATERIALS || {};
+      const owned = Object.keys(mats).filter((k) => mats[k] > 0);
+      const isStone = (k) => (META[k] || {}).突破石;
+      const matRow = (k) => {
+        const md = META[k] || { 名稱: k, 圖示: '' };
+        return C.h('div', { class: 'kv star-row' }, [
+          C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
+          C.h('span', { text: '×' + mats[k] }),
+        ]);
+      };
+      const craftMats = owned.filter((k) => !isStone(k)).sort((a, b) => byStar(a, b, 0));
+      if (craftMats.length) {
         card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '製作材料' }));
-        mk.forEach((k) => {
-          const md = (QF.data.MATERIALS || {})[k] || { 名稱: k, 圖示: '' };
-          card.appendChild(C.h('div', { class: 'kv star-row' }, [
-            C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
-            C.h('span', { text: '×' + mats[k] }),
-          ]));
-        });
+        craftMats.forEach((k) => card.appendChild(matRow(k)));
       }
-      const bm = c.inventory.breakMats || {}; const bk = Object.keys(bm).filter((k) => bm[k] > 0);
-      if (bk.length) {
-        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破素材(重複武器)' }));
-        bk.forEach((k) => { const it = F.itemRef(k); card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (it ? it.名稱 : k) + ' 突破素材' }), C.h('span', { text: '×' + bm[k] })])); });
+      const stones = owned.filter((k) => isStone(k))
+        .sort((a, b) => byStar(a, b, (TIER_ORD[META[a].tier] - TIER_ORD[META[b].tier]) || a.localeCompare(b)));
+      if (stones.length) {
+        card.appendChild(C.h('div', { class: 'muted small', style: { margin: '10px 0 4px' }, text: '突破石(重複武器 → 通用石,可合成類型石)' }));
+        stones.forEach((k) => card.appendChild(matRow(k)));
       }
+      page.appendChild(card);
+      drawStoneCraft(page, c);
+    }
+
+    // ---------- 突破石合成(通用石 → 類型石)----------
+    const TIER_ORD = { coarse: 0, fine: 1, myth: 2 };
+    const TIER_NAME = { coarse: '粗製', fine: '精製', myth: '神祕' };
+    let stoneCat = 'sword', stoneTier = 'coarse';
+    function drawStoneCraft(page, c) {
+      const META = QF.data.MATERIALS || {};
+      const cats = Object.keys(META).filter((k) => META[k].突破石 && META[k].cat !== 'uni')
+        .reduce((acc, k) => { if (!acc.includes(META[k].cat)) acc.push(META[k].cat); return acc; }, []);
+      // 類別短名:去掉階級前綴,只留「劍/刃/弓…」
+      const catName = (cat) => ((META['bt_' + cat + '_coarse'] || {}).名稱 || cat).replace(/^(粗製|精製|神祕)/, '').replace(/石$/, '');
+      const card = C.h('div', { class: 'card sect' }, [
+        C.h('div', { class: 'muted small', style: { margin: '0 0 6px' }, text: '突破石合成:通用石 → 類型石' }),
+      ]);
+      // 類別選擇
+      card.appendChild(C.h('div', { class: 'tabs', style: { flexWrap: 'wrap' } }, cats.map((cat) =>
+        C.h('button', { class: 'tab' + (stoneCat === cat ? ' on' : ''), text: catName(cat), onClick: () => { stoneCat = cat; draw(); } }))));
+      // 階級選擇
+      card.appendChild(C.h('div', { class: 'tabs', style: { flexWrap: 'wrap' } }, ['coarse', 'fine', 'myth'].map((t) =>
+        C.h('button', { class: 'tab' + (stoneTier === t ? ' on' : ''), text: TIER_NAME[t], onClick: () => { stoneTier = t; draw(); } }))));
+      // 配方與按鈕
+      const cost = F.convertCost(stoneCat, stoneTier);
+      const ok = cost.every((x) => x.have >= x.need);
+      const outMeta = META['bt_' + stoneCat + '_' + stoneTier] || {};
+      card.appendChild(C.h('div', { class: 'inv-card' }, [
+        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🔷' }),
+        C.h('div', { class: 'inv-body' }, [
+          C.h('div', { class: 'wp-name', text: outMeta.名稱 || '' }),
+          C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),
+        ]),
+        C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '合成',
+          onClick: () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); } }),
+      ]));
       page.appendChild(card);
     }
 

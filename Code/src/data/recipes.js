@@ -9,6 +9,29 @@ QF.data.MATERIALS = {
   mat_essence: { 名稱: '精魂', 圖示: '🔮' },
 };
 
+/**
+ * §9.5 武器突破石 —— 兩軸自動生成(類別 × 階級)。
+ * 通用石(uni)由重複武器轉換,可合成為對應類別的類型石;類型石用於突破對應子類型的武器。
+ * id 格式:bt_<cat>_<tier>;共通旗標 突破石:true、cat、tier 供系統/UI 分派。
+ */
+(() => {
+  const TIERS = { coarse: '粗製', fine: '精製', myth: '神祕' };
+  const CATS = {
+    uni:    { 名: '通用石', 圖: '🔷' },
+    sword:  { 名: '劍石',   圖: '🗡️' },
+    blade:  { 名: '刃石',   圖: '🔪' },
+    bow:    { 名: '弓石',   圖: '🏹' },
+    staff:  { 名: '杖石',   圖: '🪄' },
+    hammer: { 名: '錘石',   圖: '🔨' },
+    spear:  { 名: '槍石',   圖: '🔱' },
+  };
+  for (const cat in CATS) for (const tier in TIERS) {
+    QF.data.MATERIALS['bt_' + cat + '_' + tier] = {
+      名稱: TIERS[tier] + CATS[cat].名, 圖示: CATS[cat].圖, 突破石: true, cat, tier,
+    };
+  }
+})();
+
 QF.data.RECIPES = [
   { id: 'bp_steel_sword', 名稱: '精鋼闊劍・圖紙', 產出武器: 'wp_steel_sword', 稀有度: '稀有',
     材料: { mat_iron: 8, mat_leather: 2 }, 金幣: 300 },

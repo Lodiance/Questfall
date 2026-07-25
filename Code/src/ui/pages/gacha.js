@@ -78,7 +78,7 @@ QF.ui.pages.gacha = {
         C.h('span', { class: 'gres-icon', text: it.圖示 }),
         C.h('div', { class: 'gres-body' }, [
           C.h('div', { class: 'gres-name', text: it.名稱 }),
-          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→突破素材' : (r.isNew ? ' · NEW' : '')) }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : '')) }),
         ]),
       ]);
     }
