@@ -6,9 +6,10 @@ QF.ui.pages.battle = {
   render(container, params) {
     const C = QF.ui.components, S = QF.core.state, K = QF.systems.combat, P = QF.systems.progression;
     const back = (params && params.back) || S.char().currentContinent || 'c1';
+    const goBack = () => back === 'tower' ? QF.ui.router.goto('tower') : QF.ui.router.goto('continent', { id: back });
 
     if (!K.battle) {
-      if (params && params.bossRef) { const r = K.start(params.bossRef); if (!r.ok) { C.toast(r.msg, 'error'); QF.ui.router.goto('continent', { id: back }); return; } }
+      if (params && params.bossRef) { const r = K.start(params.bossRef); if (!r.ok) { C.toast(r.msg, 'error'); goBack(); return; } }
       else { QF.ui.router.goto('worldmap'); return; }
     }
 
@@ -79,7 +80,7 @@ QF.ui.pages.battle = {
     }
 
     function showResult(res) {
-      if (!res) { QF.ui.router.goto('continent', { id: back }); return; }
+      if (!res) { goBack(); return; }
       const win = res.result === 'win';
       const body = [C.h('h3', { text: win ? '⚔ 勝利!' : '戰敗' })];
       if (win) {
@@ -89,7 +90,7 @@ QF.ui.pages.battle = {
       } else {
         body.push(C.h('p', { class: 'muted', text: `AP 損耗 ${res.loss};其餘退回戰意槽。Boss 滿血重生,可再次挑戰。` }));
       }
-      body.push(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn primary', text: '返回大陸', onClick: () => { close(); QF.ui.router.goto('continent', { id: back }); } })]));
+      body.push(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn primary', text: back === 'tower' ? '返回攻略塔' : '返回大陸', onClick: () => { close(); goBack(); } })]));
       const close = C.modal(C.h('div', { class: 'form' }, body));
     }
 

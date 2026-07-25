@@ -29,22 +29,38 @@ QF.systems.combat = (() => {
 
   function resolveBoss(ref) {
     if (ref.kind === 'continent') return (QF.data.BOSSES || []).find((b) => b.id === ref.id);
-    return null; // 塔 P4
+    return null;
   }
-  function lossKey(kind) {
-    return ({ continent: 'continentBoss', towerNormal: 'towerNormal', towerMid: 'towerMid', towerElite: 'towerElite', towerFinal: 'towerElite' })[kind] || 'continentBoss';
+
+  /** 塔層 Boss 資訊(§2.4、§6.7、§9.4) */
+  function towerBossInfo(floor) {
+    const T = C().tower;
+    let mult = 1, tier = 'normal', tickets = C().gacha.ticketRewards.towerNormal, label = '層主', icon = '🗿';
+    if (floor >= T.floors) { mult = T.finalMultiplier; tier = 'final'; tickets = C().gacha.ticketRewards.towerFinal; label = '最終王'; icon = '👑'; }
+    else if (floor % T.eliteEvery === 0) { mult = T.eliteMultiplier; tier = 'big'; tickets = C().gacha.ticketRewards.towerElite; label = '大 Boss'; icon = '💀'; }
+    else if (floor % T.midEvery === 0) { mult = T.midMultiplier; tier = 'mid'; tickets = 2; label = '中 Boss'; icon = '☠'; }
+    const hp = Math.round(T.bossHp(floor) * mult);
+    const cont = (QF.data.CONTINENTS || [])[(floor - 1) % 6];
+    return { floor, tier, mult, hp, tickets, label, icon, theme: cont ? cont.名稱 : '', 名稱: `第 ${floor} 層 · ${label}`, 圖示: icon };
   }
+  function towerLossKey(tier) { return tier === 'mid' ? 'towerMid' : (tier === 'normal' ? 'towerNormal' : 'towerElite'); }
 
   /** 開戰(§6.4) */
   function start(bossRef) {
     const c = char();
-    const boss = resolveBoss(bossRef);
-    if (!boss) return { ok: false, msg: '找不到 Boss' };
-    if (bossRef.kind === 'continent') {
+    let boss, cap;
+    if (bossRef.kind === 'tower') {
+      if (!c.tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
+      const info = towerBossInfo(bossRef.floor);
+      boss = { 名稱: info.名稱, 圖示: info.圖示, hp: info.hp, 大陸: null, tower: info };
+      cap = C().apCapPerBattle.tower(bossRef.floor);
+    } else {
+      boss = resolveBoss(bossRef);
+      if (!boss) return { ok: false, msg: '找不到 Boss' };
       const cs = c.continents[boss.大陸];
       if (cs && cs.bossDefeated) return { ok: false, msg: '此 Boss 已擊破' };
+      cap = (C().apCapPerBattle.continentBoss) || 80;
     }
-    const cap = (C().apCapPerBattle.continentBoss) || 80;
     battle = {
       bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
       apCap: Math.min(c.ap, cap), apSpent: 0,
@@ -144,9 +160,28 @@ QF.systems.combat = (() => {
     return { ok: true, dmg, bossHp: battle.bossHp, result };
   }
 
+  /** 塔層勝利結算(§6.6、§2.4):推進層數、給塔券/資源 */
+  function settleTowerVictory() {
+    const c = char(); const info = battle.boss.tower;
+    c.ap = Math.max(0, c.ap - battle.apSpent);
+    const rew = { gold: Math.round(info.hp * 0.04), stones: 5 + info.floor, rareStones: (info.tier === 'big' || info.tier === 'final') ? 2 : (info.tier === 'mid' ? 1 : 0), tickets: info.tickets };
+    c.gold += rew.gold; c.stones += rew.stones; c.rareStones += rew.rareStones;
+    c.tickets.tower = (c.tickets.tower || 0) + info.tickets;
+    let final = false;
+    if (info.floor >= C().tower.floors) { c.tower.clearedFloors = C().tower.floors; c.tower.finalCleared = true; final = true; }
+    else { c.tower.floor = info.floor + 1; c.tower.floorExplore = 0; c.tower.clearedFloors = Math.max(c.tower.clearedFloors || 0, info.floor); }
+    c.stats.bossesKilled++;
+    if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); }
+    const res = { result: 'win', rewards: rew, boss: battle.boss, tower: info, final };
+    battle = null;
+    QF.core.state.persist(); QF.core.events.emit('tower:advanced', { floor: info.floor, final }); QF.core.events.emit('battle:end', res);
+    return res;
+  }
+
   /** 勝利結算(§6.6) */
   function settleVictory() {
     if (!battle) return null;
+    if (battle.bossRef.kind === 'tower') return settleTowerVictory();
     const c = char(); const boss = battle.boss; const cid = boss.大陸;
     c.ap = Math.max(0, c.ap - battle.apSpent);
     const rew = boss.獎勵 || {};
@@ -165,7 +200,7 @@ QF.systems.combat = (() => {
   function settleDefeat() {
     if (!battle) return null;
     const c = char();
-    const rate = C().apLossRate[lossKey(battle.bossRef.kind)] || 0.1;
+    const rate = (battle.bossRef.kind === 'tower' ? C().apLossRate[towerLossKey(battle.boss.tower.tier)] : C().apLossRate.continentBoss) || 0.1;
     const loss = Math.floor(battle.apSpent * rate);
     c.ap = Math.max(0, c.ap - loss);
     const res = { result: 'lose', loss, boss: battle.boss };
@@ -181,6 +216,6 @@ QF.systems.combat = (() => {
     debuff_amp: () => 1, combo_stack: () => 1, self_stun: () => 1, double_next: () => 1, ap_refund: () => 1,
   };
 
-  return { start, useSkill, estimate, retreat, settleVictory, settleDefeat, loadout, skillById, effectHandlers,
+  return { start, useSkill, estimate, retreat, settleVictory, settleDefeat, loadout, skillById, towerBossInfo, effectHandlers,
            get battle() { return battle; } };
 })();

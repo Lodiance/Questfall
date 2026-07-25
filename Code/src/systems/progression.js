@@ -59,10 +59,15 @@ QF.systems.progression = (() => {
     });
   }
 
-  /** 切換駐紮大陸(僅限已解鎖)§2.1 */
+  /** 切換駐紮大陸 / 攻略塔(僅限已解鎖)§2.1、§2.4 */
   function setContinent(id) {
-    if (!isUnlocked(id)) return { ok: false, msg: '尚未解鎖' };
-    ensureContinent(id);
+    if (id === 'tower') {
+      if (!char().tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
+      if (!char().tower.floor) char().tower.floor = 1;
+    } else {
+      if (!isUnlocked(id)) return { ok: false, msg: '尚未解鎖' };
+      ensureContinent(id);
+    }
     char().currentContinent = id;
     QF.core.state.persist(); QF.core.events.emit('continent:changed', { id });
     return { ok: true };
@@ -139,9 +144,13 @@ QF.systems.progression = (() => {
   /** 任務完成後的世界進度 hook(tasks.complete 呼叫)§2 */
   function onTaskCompleted(task) {
     const c = char(); const id = c.currentContinent;
-    if (!id || id === 'tower') return;
-    ensureContinent(id);
+    if (!id) return;
     const base = C().continentExploreBase[task.難度] || 0;
+    if (id === 'tower') { // §2.4 塔層探索度
+      if (c.tower.unlocked) c.tower.floorExplore = Math.min(100, (c.tower.floorExplore || 0) + base);
+      return;
+    }
+    ensureContinent(id);
     const coeff = (cont(id) || {}).難度係數 || 1;
     addExplore(base / coeff);
     const st = c.continents[id];
@@ -163,7 +172,7 @@ QF.systems.progression = (() => {
       c.stats.bossesKilled++;
       const s = QF.core.state.save; if (!s.codex.titles.includes('conquer:' + id)) s.codex.titles.push('conquer:' + id);
       const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
-      if (all) c.tower.unlocked = true;
+      if (all && !c.tower.unlocked) { c.tower.unlocked = true; c.tower.floor = c.tower.floor || 1; QF.core.events.emit('tower:unlocked'); }
       if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); } // 職業技3(§7.5)
       QF.core.events.emit('boss:defeated', { continent: id });
     }

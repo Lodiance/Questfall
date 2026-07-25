@@ -31,7 +31,7 @@ QF.data.CONFIG = {
   /* §6 戰鬥 */
   apMax: 80,             // 主頁戰意槽視覺基準;AP 儲存無上限(§6.1)
   skillSlots: 6,
-  apCapPerBattle: { continentBoss: 80 }, // §6.1 每場可投入 AP 上限(塔隨層數 P4)
+  apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
 
@@ -52,10 +52,13 @@ QF.data.CONFIG = {
   /* §2.4 中央攻略塔 */
   tower: {
     floors: 100,
-    eliteEvery: 10,
+    eliteEvery: 10,          // 每 10 層大 Boss(強化層主)
+    midEvery: 5,             // 每 5 層中 Boss
+    floorThreshold: 60,      // 本層探索度達此值可挑戰層主(§2.4)
     bossHp: (n) => Math.round(65000 * Math.pow(1.045, n)),
-    eliteMultiplier: 1.6,
-    finalMultiplier: 2.5,
+    midMultiplier: 1.3,      // 中 Boss HP ×1.3
+    eliteMultiplier: 1.6,    // 大 Boss HP ×1.6
+    finalMultiplier: 2.5,    // 最終王 HP ×2.5
   },
 
   /* §9 抽卡 */

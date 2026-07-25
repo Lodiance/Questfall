@@ -16,7 +16,7 @@ QF.ui.router = (() => {
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: true },
-    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: false },
+    tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: true },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       ready: false },
   };
 
