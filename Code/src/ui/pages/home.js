@@ -100,7 +100,7 @@ QF.ui.pages.home = {
       const pet = PET.activePet(); const petItem = pet ? F.itemRef(pet.ref) : null;
       const hands = wItem ? (cfg.weaponHands[wItem.子類型] || 'one') : null;
 
-      const doll = C.h('div', { class: 'doll' }, [C.h('div', { class: 'doll-body', html: DOLL_SVG })]);
+      const doll = C.h('div', { class: 'doll', onClick: () => openDetail(c) }, [C.h('div', { class: 'doll-body', html: DOLL_SVG })]);
       // 防具欄(空欄不畫,只在有裝備時顯示)
       ['head', 'chest', 'feet'].forEach((sl) => {
         const a = F.equippedArmor(sl); if (a) { const it = F.itemRef(a.ref); if (it) doll.appendChild(slot(sl, it.圖示, true, it.名稱)); }
@@ -119,10 +119,34 @@ QF.ui.pages.home = {
         doll,
         C.h('div', { class: 'sc-info' }, [
           C.h('div', { class: 'sc-atk' }, [C.h('span', { class: 'sc-atk-v', text: String(P.totalATK()) }), C.h('span', { class: 'sc-atk-l', text: ' 總攻擊力' })]),
-          C.h('div', { class: 'sc-row', text: wItem ? `🗡 ${wItem.名稱} +${w.level || 0}` : '🗡 未裝備武器' }),
-          C.h('div', { class: 'sc-row', text: petItem ? `🐾 ${petItem.名稱} Lv.${pet.level}` : '🐾 未出戰寵物' }),
+          C.h('button', { class: 'btn sc-detail-btn', text: '裝備詳情 ›', onClick: () => openDetail(c) }),
         ]),
       ]);
+    }
+
+    // 側邊抽屜:完整裝備詳情(避免主頁欄寬擠壓字體)
+    function openDetail(c) {
+      const F = QF.systems.forge, PET = QF.systems.pets, P = QF.systems.progression, cfg = QF.data.CONFIG;
+      const w = F.equippedInstance(); const wItem = w ? F.itemRef(w.ref) : null;
+      const pet = PET.activePet(); const petItem = pet ? F.itemRef(pet.ref) : null;
+      const base = cfg.baseATK(c.level); const watk = w ? F.weaponATK(w) : 0; const aatk = F.armorATKTotal();
+      const row = (item, sub, atk) => C.h('div', { class: 'det-row' }, [
+        C.h('div', { class: 'det-ic', text: item ? item.圖示 : '·' }),
+        C.h('div', { class: 'det-body' }, [C.h('div', { class: 'det-name' + (item ? '' : ' muted'), text: item ? item.名稱 : '未裝備' }), C.h('div', { class: 'muted small', text: sub })]),
+        atk != null ? C.h('div', { class: 'det-atk', text: '+' + atk }) : null,
+      ]);
+      const armorRow = (sl, label) => { const a = F.equippedArmor(sl); const it = a ? F.itemRef(a.ref) : null; return row(it, label, it ? F.weaponATK(a) : null); };
+      let close;
+      const node = C.h('div', {}, [
+        C.h('div', { class: 'drawer-head' }, [C.h('span', { text: '裝備詳情' }), C.h('button', { class: 'mini', html: '✕', onClick: () => close() })]),
+        C.h('div', { class: 'det-total' }, [C.h('span', { class: 'det-total-v', text: String(P.totalATK()) }), C.h('span', { class: 'muted', text: ' 總攻擊力' })]),
+        C.h('div', { class: 'muted small', style: { marginBottom: '12px' }, text: `基礎 ${base} + 武器 ${watk} + 防具 ${aatk}` }),
+        row(wItem, wItem ? `武器 · ${wItem.子類型} · +${w.level || 0}` : '武器', wItem ? watk : null),
+        armorRow('head', '頭盔'), armorRow('chest', '胸甲'), armorRow('feet', '鞋子'),
+        row(petItem, petItem ? `寵物 · Lv.${pet.level}` : '寵物', null),
+        C.h('div', { class: 'form-actions', style: { marginTop: '14px' } }, [C.h('button', { class: 'btn primary', text: '前往背包', onClick: () => { close(); QF.ui.router.goto('inventory'); } })]),
+      ]);
+      close = C.drawer(node);
     }
 
     const handler = () => draw();

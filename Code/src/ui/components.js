@@ -51,6 +51,18 @@ QF.ui.components = (() => {
     layer.onclick = (e) => { if (e.target === layer) close(); };
   }
 
+  /** 右側滑出抽屜(查看細節用);回傳 close 函式 */
+  function drawer(node) {
+    const layer = document.getElementById('modal-layer');
+    layer.hidden = false; layer.innerHTML = ''; layer.classList.add('drawer-layer');
+    const box = h('div', { class: 'side-drawer' }, [node]);
+    const close = () => { box.classList.remove('open'); layer.classList.remove('drawer-layer'); setTimeout(() => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; }, 220); };
+    layer.appendChild(box);
+    requestAnimationFrame(() => box.classList.add('open'));
+    layer.onclick = (e) => { if (e.target === layer) close(); };
+    return close;
+  }
+
   /** 顯示自訂內容彈窗(表單用);回傳 close 函式 */
   function modal(node) {
     const layer = document.getElementById('modal-layer');
@@ -197,5 +209,5 @@ QF.ui.components = (() => {
     ]);
   }
 
-  return { h, toast, confirmModal, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner, diffClass };
+  return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner, diffClass };
 })();
