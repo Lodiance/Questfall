@@ -51,6 +51,7 @@ QF.ui.pages.home = {
           ]),
         ]));
       }
+      leftKids.push(showcase(c));
       const leftCol = C.h('div', { class: 'home-left' }, leftKids);
 
       // --- 右欄:今日任務 ---
@@ -81,8 +82,31 @@ QF.ui.pages.home = {
       container.appendChild(page);
     }
 
+    // 人物圖:裝備武器 + 出戰寵物 + 總攻擊力(隨裝備/寵物/等級更新)
+    function classEmoji(cls) {
+      return ({ cls_sword: '🤺', cls_great: '🗡️', cls_dual: '🥷', cls_lance: '🐉', cls_bow: '🏹', cls_dagger: '🗡', cls_hammer: '🛡️', cls_staff: '🧙',
+        up_saint: '⚔️', up_overlord: '👑', up_phantom: '🥷', up_dragoon: '🐲', up_sniper: '🎯', up_reaper: '💀', up_titan: '🗿', up_sage: '🔮' })[cls] || '🧑‍🎤';
+    }
+    function showcase(c) {
+      const F = QF.systems.forge, PET = QF.systems.pets, P = QF.systems.progression;
+      const w = F.equippedInstance(); const wItem = w ? F.itemRef(w.ref) : null;
+      const pet = PET.activePet(); const petItem = pet ? F.itemRef(pet.ref) : null;
+      return C.h('div', { class: 'char-showcase' }, [
+        C.h('div', { class: 'sc-stage' }, [
+          C.h('div', { class: 'sc-avatar', text: classEmoji(c.class) }),
+          wItem ? C.h('div', { class: 'sc-badge sc-weapon', title: wItem.名稱, text: wItem.圖示 }) : null,
+          petItem ? C.h('div', { class: 'sc-badge sc-pet', title: petItem.名稱, text: petItem.圖示 }) : null,
+        ]),
+        C.h('div', { class: 'sc-info' }, [
+          C.h('div', { class: 'sc-atk' }, [C.h('span', { class: 'sc-atk-v', text: String(P.totalATK()) }), C.h('span', { class: 'sc-atk-l', text: ' 總攻擊力' })]),
+          C.h('div', { class: 'sc-row', text: wItem ? `🗡 ${wItem.名稱} +${w.level || 0}` : '🗡 未裝備武器' }),
+          C.h('div', { class: 'sc-row', text: petItem ? `🐾 ${petItem.名稱} Lv.${pet.level}` : '🐾 未出戰寵物' }),
+        ]),
+      ]);
+    }
+
     const handler = () => draw();
-    const names = ['task:completed', 'task:changed', 'level:up', 'streak:changed', 'save:written'];
+    const names = ['task:completed', 'task:changed', 'level:up', 'streak:changed', 'save:written', 'forge:changed', 'pet:changed'];
     names.forEach((e) => evs.on(e, handler));
     const lvl = (p) => C.celebrate('level', '升級! Lv.' + p.to);
     evs.on('level:up', lvl);
