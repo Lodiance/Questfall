@@ -75,18 +75,25 @@ p { margin: 0 0 8px; }
 .bar.exp .bar-fill { background: var(--exp); }
 .bar.ap .bar-fill { background: var(--ap); }
 
-/* ---------- 人物圖(主頁)---------- */
-.char-showcase { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 14px; }
-.sc-stage { position: relative; width: 92px; height: 92px; flex-shrink: 0; border-radius: 14px; background: radial-gradient(circle at 50% 38%, #2a2540, #16161d 72%); display: flex; align-items: center; justify-content: center; }
-.sc-avatar { font-size: 44px; }
-.sc-badge { position: absolute; width: 30px; height: 30px; border-radius: 9px; background: #1d1d27; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-size: 17px; }
-.sc-weapon { right: -6px; top: 8px; }
-.sc-pet { left: -6px; bottom: 8px; }
+/* ---------- 人物圖 紙娃娃(主頁)---------- */
+.char-showcase { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+.doll { position: relative; width: 160px; height: 190px; flex-shrink: 0; border-radius: 12px; background: radial-gradient(ellipse at 50% 42%, #201d2e, #14141b 76%); }
+.doll-body { position: absolute; inset: 0; }
+.doll-body svg { display: block; }
+.slot { position: absolute; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.18); color: var(--text-mute); }
+.slot.filled { background: #1d1d27; border: 1px solid var(--accent); color: var(--text); }
+.slot-head { left: 63px; top: 16px; }
+.slot-chest { left: 63px; top: 60px; }
+.slot-handr { left: 110px; top: 74px; }
+.slot-handl { left: 16px; top: 74px; }
+.slot-twohand { left: 58px; top: 70px; width: 44px; height: 44px; font-size: 22px; }
+.slot-feet { left: 62px; top: 148px; width: 36px; }
+.slot-pet { left: 122px; top: 2px; width: 30px; height: 30px; border-radius: 8px; font-size: 16px; }
 .sc-info { flex: 1; min-width: 0; }
-.sc-atk { margin-bottom: 6px; }
-.sc-atk-v { font-size: 22px; font-weight: 700; color: var(--gold); }
+.sc-atk { margin-bottom: 8px; }
+.sc-atk-v { font-size: 24px; font-weight: 700; color: var(--gold); }
 .sc-atk-l { font-size: 11px; color: var(--text-dim); }
-.sc-row { font-size: 12px; color: var(--text-dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-row { font-size: 12px; color: var(--text-dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Streak ---------- */
 .streak-banner { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }

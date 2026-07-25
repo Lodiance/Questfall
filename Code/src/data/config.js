@@ -55,6 +55,10 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+  /* 武器持握(人物圖裝備欄位):one=單手(右手) · dual=雙持(左右各一) · two=雙手(佔雙手) */
+  weaponHands: { 單手劍: 'one', 匕首: 'one', 法杖: 'one', 雙刀: 'dual', 雙持單手劍: 'dual', 雙手大劍: 'two', 長槍: 'two', 弓: 'two', 戰錘: 'two', 鐮刀: 'two' },
+  /* 人物圖裝備欄位(v1 僅武器有物品;頭盔/胸甲/鞋為未來裝備類型的空欄)*/
+  equipSlots: ['head', 'chest', 'feet'],
 
   /* §8.2 A 案起始武器(無職業給通用鐵劍;選職/晉升缺本職武器時發對應見習武器) */
   starterWeapon: 'wp_iron_sword',

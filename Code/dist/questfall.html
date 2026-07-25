@@ -82,18 +82,25 @@ p { margin: 0 0 8px; }
 .bar.exp .bar-fill { background: var(--exp); }
 .bar.ap .bar-fill { background: var(--ap); }
 
-/* ---------- 人物圖(主頁)---------- */
-.char-showcase { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 14px; }
-.sc-stage { position: relative; width: 92px; height: 92px; flex-shrink: 0; border-radius: 14px; background: radial-gradient(circle at 50% 38%, #2a2540, #16161d 72%); display: flex; align-items: center; justify-content: center; }
-.sc-avatar { font-size: 44px; }
-.sc-badge { position: absolute; width: 30px; height: 30px; border-radius: 9px; background: #1d1d27; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-size: 17px; }
-.sc-weapon { right: -6px; top: 8px; }
-.sc-pet { left: -6px; bottom: 8px; }
+/* ---------- 人物圖 紙娃娃(主頁)---------- */
+.char-showcase { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+.doll { position: relative; width: 160px; height: 190px; flex-shrink: 0; border-radius: 12px; background: radial-gradient(ellipse at 50% 42%, #201d2e, #14141b 76%); }
+.doll-body { position: absolute; inset: 0; }
+.doll-body svg { display: block; }
+.slot { position: absolute; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.18); color: var(--text-mute); }
+.slot.filled { background: #1d1d27; border: 1px solid var(--accent); color: var(--text); }
+.slot-head { left: 63px; top: 16px; }
+.slot-chest { left: 63px; top: 60px; }
+.slot-handr { left: 110px; top: 74px; }
+.slot-handl { left: 16px; top: 74px; }
+.slot-twohand { left: 58px; top: 70px; width: 44px; height: 44px; font-size: 22px; }
+.slot-feet { left: 62px; top: 148px; width: 36px; }
+.slot-pet { left: 122px; top: 2px; width: 30px; height: 30px; border-radius: 8px; font-size: 16px; }
 .sc-info { flex: 1; min-width: 0; }
-.sc-atk { margin-bottom: 6px; }
-.sc-atk-v { font-size: 22px; font-weight: 700; color: var(--gold); }
+.sc-atk { margin-bottom: 8px; }
+.sc-atk-v { font-size: 24px; font-weight: 700; color: var(--gold); }
 .sc-atk-l { font-size: 11px; color: var(--text-dim); }
-.sc-row { font-size: 12px; color: var(--text-dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-row { font-size: 12px; color: var(--text-dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Streak ---------- */
 .streak-banner { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }
@@ -488,6 +495,10 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+  /* 武器持握(人物圖裝備欄位):one=單手(右手) · dual=雙持(左右各一) · two=雙手(佔雙手) */
+  weaponHands: { 單手劍: 'one', 匕首: 'one', 法杖: 'one', 雙刀: 'dual', 雙持單手劍: 'dual', 雙手大劍: 'two', 長槍: 'two', 弓: 'two', 戰錘: 'two', 鐮刀: 'two' },
+  /* 人物圖裝備欄位(v1 僅武器有物品;頭盔/胸甲/鞋為未來裝備類型的空欄)*/
+  equipSlots: ['head', 'chest', 'feet'],
 
   /* §8.2 A 案起始武器(無職業給通用鐵劍;選職/晉升缺本職武器時發對應見習武器) */
   starterWeapon: 'wp_iron_sword',
@@ -2906,21 +2917,38 @@ QF.ui.pages.home = {
       container.appendChild(page);
     }
 
-    // 人物圖:裝備武器 + 出戰寵物 + 總攻擊力(隨裝備/寵物/等級更新)
-    function classEmoji(cls) {
-      return ({ cls_sword: '🤺', cls_great: '🗡️', cls_dual: '🥷', cls_lance: '🐉', cls_bow: '🏹', cls_dagger: '🗡', cls_hammer: '🛡️', cls_staff: '🧙',
-        up_saint: '⚔️', up_overlord: '👑', up_phantom: '🥷', up_dragoon: '🐲', up_sniper: '🎯', up_reaper: '💀', up_titan: '🗿', up_sage: '🔮' })[cls] || '🧑‍🎤';
+    // 人物圖(紙娃娃):人體 + 頭盔/胸甲/雙手武器/鞋 裝備欄 + 寵物格
+    const DOLL_SVG = `<svg viewBox="0 0 160 190" width="160" height="190" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="34" r="17" fill="#2a2a38"/>
+      <path d="M62 53 h36 l-5 52 h-26 z" fill="#242432"/>
+      <path d="M64 57 L30 92" stroke="#2a2a38" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M96 57 L130 92" stroke="#2a2a38" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M70 104 L62 162" stroke="#242432" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <path d="M90 104 L98 162" stroke="#242432" stroke-width="11" stroke-linecap="round" fill="none"/>
+    </svg>`;
+    function slot(pos, content, filled, title) {
+      return C.h('div', { class: 'slot slot-' + pos + (filled ? ' filled' : ''), title: title || '', text: content });
     }
     function showcase(c) {
-      const F = QF.systems.forge, PET = QF.systems.pets, P = QF.systems.progression;
+      const F = QF.systems.forge, PET = QF.systems.pets, P = QF.systems.progression, cfg = QF.data.CONFIG;
       const w = F.equippedInstance(); const wItem = w ? F.itemRef(w.ref) : null;
       const pet = PET.activePet(); const petItem = pet ? F.itemRef(pet.ref) : null;
+      const hands = wItem ? (cfg.weaponHands[wItem.子類型] || 'one') : null;
+
+      const doll = C.h('div', { class: 'doll' }, [C.h('div', { class: 'doll-body', html: DOLL_SVG })]);
+      doll.appendChild(slot('head', '🪖', false, '頭盔(未開放)'));
+      doll.appendChild(slot('chest', '👕', false, '胸甲(未開放)'));
+      doll.appendChild(slot('feet', '🥾', false, '鞋子(未開放)'));
+      if (wItem && hands === 'two') {
+        doll.appendChild(slot('twohand', wItem.圖示, true, wItem.名稱 + '(雙手)'));
+      } else {
+        doll.appendChild(slot('handr', wItem ? wItem.圖示 : '✊', !!wItem, wItem ? wItem.名稱 : '主手'));
+        doll.appendChild(slot('handl', (wItem && hands === 'dual') ? wItem.圖示 : '✋', !!(wItem && hands === 'dual'), (wItem && hands === 'dual') ? wItem.名稱 : '副手'));
+      }
+      doll.appendChild(slot('pet', petItem ? petItem.圖示 : '🐾', !!petItem, petItem ? petItem.名稱 : '寵物欄'));
+
       return C.h('div', { class: 'char-showcase' }, [
-        C.h('div', { class: 'sc-stage' }, [
-          C.h('div', { class: 'sc-avatar', text: classEmoji(c.class) }),
-          wItem ? C.h('div', { class: 'sc-badge sc-weapon', title: wItem.名稱, text: wItem.圖示 }) : null,
-          petItem ? C.h('div', { class: 'sc-badge sc-pet', title: petItem.名稱, text: petItem.圖示 }) : null,
-        ]),
+        doll,
         C.h('div', { class: 'sc-info' }, [
           C.h('div', { class: 'sc-atk' }, [C.h('span', { class: 'sc-atk-v', text: String(P.totalATK()) }), C.h('span', { class: 'sc-atk-l', text: ' 總攻擊力' })]),
           C.h('div', { class: 'sc-row', text: wItem ? `🗡 ${wItem.名稱} +${w.level || 0}` : '🗡 未裝備武器' }),
