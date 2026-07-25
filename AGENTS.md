@@ -1,0 +1,90 @@
+# Questfall — 開發現況板(AGENTS.md)
+
+> 這份是「工地現況板」:專案**現在做到哪、怎麼接手**。設計規則的真相在 [`Doc/questfall-spec.md`](Doc/questfall-spec.md)(spec v1.2)。兩者互補:改功能查 spec,接手/找檔案/看待辦查這裡。
+> 最後更新對應 commit:`51e1122`(裝備詳情側邊抽屜)。
+
+---
+
+## 0. 專案速覽
+- **是什麼**:遊戲化任務管理 RPG。唯一輸入=完成現實任務;離線單一 HTML;繁中;深色主題;無付費、無懲罰。
+- **技術**:無框架、無 npm 依賴。純 `data → systems → ui` 分層,全域命名空間 `QF`,每模組 IIFE。
+- **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開)。改 `src/` 後要重跑 build。
+- **部署**:根目錄 `index.html` 為 Vercel 入口;更新線上版=重建 dist 後上傳。
+- **進度**:P1–P4 全數完成(v1 內容可通關)+ 多個 v1.2 加值(六階難度、區間獎勵、防具、人物圖…)。
+
+---
+
+## 1. 檔案地圖(已建立/實作的檔案)
+> P1→P4 期間幾乎所有 `src/` 檔都從骨架寫成實作。以下為現況與職責。
+
+### 資料層 `Code/src/data/`(純常量)
+- `config.js` — 所有數值:`difficulties`(六階 + rank 助手)、`reward`(區間/等級縮放/bonus)、forge、gacha、tower、pet、classChange、weaponHands、apCapPerBattle…
+- `continents.js` — 六大陸;`skills.js` — 通用+教官技能;`classes.js` — 8 基礎職 + `UPGRADE_CLASSES`×8 + `HIDDEN_CLASSES`(佔位)。
+- `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。
+- `bosses.js` — 大陸 Boss(HP/獎勵/圖紙/材料/armorSet)。`instructors.js` — 教官試煉。
+- `recipes.js` — `RECIPES`(製作配方)+ `MATERIALS`。`armor.js` — 防具(頭/胸/腳 ×6 陸)。
+
+### 核心 `Code/src/core/`
+- `utils.js` — uuid/時區日期/daysBetween/rand/weightedPick/esc。
+- `events.js` — pub/sub。`state.js` — 存檔 schema、localStorage 主檔+備援、`migrate`(缺欄位 + 舊四階難度遷移)、多角色槽底層。
+
+### 系統 `Code/src/systems/`(不碰 DOM)
+- `tasks.js` — CRUD、完成結算、Streak(時區)、每日/週期重生、**區間獎勵鎖定/Bonus**。
+- `progression.js` — EXP/等級/稱號、`totalATK`(含防具)、探索度/里程碑、挑戰、教官試煉(全 6 型)、Boss 後處理、隱藏職判定。
+- `combat.js` — Boss 戰引擎 + 效果引擎 + 塔層 Boss(階級/推進)。`gacha.js` — 抽卡/保底/塔專屬機率/轉券。
+- `forge.js` — 武器 ATK/強化/突破/裝備/製作/拆解 + **防具裝備/ATK**。`pets.js` — 出戰/EXP/被動。
+- `classes.js` — 轉職/上位職晉升/逐技能保留/技能線/配置/被動。`importer.js` — CSV+文字匯入。
+- `ai_prompt.js` — §12.2 提示詞。`battlecode.js` — 戰績碼。
+
+### UI `Code/src/ui/`(只透過 systems + events)
+- `components.js` — h()/toast/confirmModal/**drawer**/modal/celebrate/taskCard/rarityBadge/continentBanner/diffClass/rewardPopup。
+- `router.js` — 導覽(ready 旗標分階開放)+ boot。
+- `pages/` — home, tasks, worldmap, continent, tower, battle, gacha, inventory, guild, codex, publish, import, settings(全部已實作)。
+- `styles/main.css` — 深色主題 + 響應式(手機底部導覽 / 桌面側欄 §14.1)。
+
+### 其他
+- `Code/build.js`(合併 src→dist,含 `BUILD_ORDER`)、`Code/README.md`(架構+階段)、`Code/dist/questfall.html`(**建置產物,勿手改**)、`Doc/questfall-spec.md`、`index.html`(Vercel)。
+
+---
+
+## 2. 最近解決的核心邏輯與 Bug
+**新增/重構的核心邏輯(v1.2)**
+- **六階難度 rank 系統**:青銅/白銀/黃金/鑽石/史詩/神話,集中 `CONFIG.difficulties`(有序、rank=索引);全面把 `['中','大']` 這類字串比對改成 `diffRank(x) >= K`(挑戰=黃金以上、教官/上位職=鑽石以上、刺客=青銅白銀、破軍系=史詩以上)。
+- **區間獎勵 + 完成 Bonus**(§4.7):EXP/金幣 = 該階 × 等級縮放 `level^0.7` × ±18%,**建立時鎖定 `rollExp/rollGold`(隱藏)、完成彈窗揭曉**;完成有 `12%+階級×1.5%` 機率抽幸運獎勵。
+- **防具系統**:`data/armor.js` + forge 裝備欄 + `totalATK` 併入;Boss 掉整套。**人物圖紙娃娃**(頭/胸/腳/雙手武器/寵物欄;空欄留白)+ **裝備詳情側邊抽屜**。
+- **背包摺疊式** + **星星收藏**(`inventory.starred` 置頂排序)。
+
+**修掉的實際 Bug**
+- `forge.isMainClassWeapon` 只查 `CLASSES` → 上位職被動不生效 → 改用 `classes.classById`(含上位/隱藏)。
+- `router.routes` 有重複 `codex` 鍵(後者 `ready:false` 覆蓋)→ 移除。
+- 任務表單 `<select>` 依賴 `selected` 屬性取值不穩 → 建立後明確 `sel.value = …`。
+- 存檔遷移:舊四階難度自動轉六階;`fillDefaults` 補齊新欄位(starred/armor/armorBag…)。
+
+---
+
+## 3. 未完成任務與技術痛點
+**功能待補**
+- **防具**:目前僅給 ATK、`效果` 欄未用、不可強化/突破;取得僅「Boss 掉整套」(無抽卡/製作/塔防具)。
+- **隱藏職業**:月蝕/血劍魔/狂戰為佔位——可解鎖+可轉入,但**技能線空**、月蝕鐮刀無對應武器物品。
+- **圖鑑**:未涵蓋防具、塔專屬武器;禁忌僅緋色雙星。
+- **多角色槽**:`state` 已支援 `characters[]`,但**無切換/新增 UI**(P4 原訂)。
+- **二週目**:僅 `tower['ng+']` 旗標,無實際內容(§16 明列非目標)。
+- **PC 佈局**:側欄 + 主頁雙欄已做;其餘頁面桌面版仍偏手機式,可再提資訊密度。
+
+**平衡待調(都在 CONFIG,試玩後調)**
+- **攻略塔低層偏硬**:`tower.bossHp(1)≈68k` 但 `apCapPerBattle.tower(1)≈82`,低層需 c6 頂裝 + 高效連段才過。可調 `tower.bossHp`/`apCapPerBattle.tower`。
+- 等級縮放 `level^0.7`、區間 ±18%、Bonus 機率/獎池 → 依手感調 `CONFIG.reward`。
+
+**技術債 / 痛點**
+- **尚未真人實測**:目前僅 Node + **自製 DOM shim** 冒煙(14 套件)。shim 限制:不支援兩層 CSS selector、無 `<select>.value`、`boot()` 會重載存檔使先前抓的 `c` 參照失效(測試需重抓 `S.char()`)。
+- **測試不在 repo**:所有冒煙測試在 scratchpad(暫存區),**未入庫**。建議搬進 `Code/test/` 並可 `node` 直跑,才不會遺失。
+- **repo 衛生**:`Code/dist/questfall.html`(建置產物)入庫;無 `.gitignore`/`.gitattributes`;每次 commit 有 LF→CRLF 警告(可加 `.gitattributes` 統一)。
+
+---
+
+## 4. 開發慣例
+- 分層鐵則:`data/` 只放常量;`systems/` 只讀寫存檔、不碰 DOM;`ui/` 只透過 systems API + `QF.events`。
+- 數值一律進 `CONFIG`,禁止散落魔術數字;難度判斷用 `CONFIG.diffRank`。
+- 改 `src/` → `node build.js` → 開 `dist/questfall.html` 驗證。
+- 每個功能:實作 → 冒煙測試(Node+shim)→ 0 失敗 → commit(訊息含驗證結果)。
+- commit 訊息結尾:`Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`。
