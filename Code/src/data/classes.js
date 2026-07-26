@@ -107,14 +107,31 @@ QF.data.UPGRADE_CLASSES = [
     ] },
 ];
 
-/* §8.5 隱藏職業(v1:資料佔位,不優先實作) */
-// 一律 c4(霧隱古森)之後才可能觸發解鎖;技能線 v1 留空(佔位),轉入清空原職業技能。
+/* §8.5 隱藏職業(一律 c4 後才可能解鎖;轉入清空原職業技能,技1 轉入即得、技2=30任務、技3=以該職擊破Boss) */
+// 技能沿用 combat 既有 effect type;月蝕特色 allSkillApDiscount 使全技能 −1 AP(下限 min)。
 QF.data.HIDDEN_CLASSES = [
   { id: 'cls_eclipse',    名稱: '月蝕',   武器類型: '鐮刀',     來源: '獨立',
     條件: { type: 'day_and_tower', dayTasks: 10, towerFloor: 50, 描述: '單日完成 10 任務且塔達 50 層' },
-    特色: { allSkillApDiscount: 1, min: 1 }, skills: [] },
+    特色: { allSkillApDiscount: 1, min: 1 },
+    skills: [
+      { id: 'sk_ecl_1', 名稱: '蝕月斬',   AP消耗: 2, 倍率: 1.5, 效果: { type: 'combo_stack', value: 0.10 } },
+      { id: 'sk_ecl_2', 名稱: '死神鐮',   AP消耗: 4, 倍率: 2.5, 效果: { type: 'debuff_amp', value: 0.3, duration: 2 } },
+      { id: 'sk_ecl_3', 名稱: '月蝕終焉', AP消耗: 9, 倍率: 5.5, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.06 } },
+    ] },
   { id: 'cls_bloodsword', 名稱: '血劍魔', 武器類型: '單手劍',   來源: '劍士',
-    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' }, skills: [] },
+    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' },
+    被動: { type: 'boss_dmg', value: 0.10 },
+    skills: [
+      { id: 'sk_blood_1', 名稱: '血刃',   AP消耗: 2, 倍率: 1.4, 效果: { type: 'combo_stack', value: 0.10 } },
+      { id: 'sk_blood_2', 名稱: '嗜血',   AP消耗: 3, 倍率: 1.8, 效果: { type: 'ap_refund', chance: 0.25 } },
+      { id: 'sk_blood_3', 名稱: '血祭斬', AP消耗: 8, 倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
+    ] },
   { id: 'cls_berserker',  名稱: '狂戰',   武器類型: '雙手大劍', 來源: '破軍',
-    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' }, skills: [] },
+    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' },
+    被動: { type: 'epic_ap_bonus', value: 2 },
+    skills: [
+      { id: 'sk_ber_1', 名稱: '狂斬',       AP消耗: 3,  倍率: 2.0, 效果: { type: 'none' } },
+      { id: 'sk_ber_2', 名稱: '血怒',       AP消耗: 5,  倍率: 3.0, 效果: { type: 'debuff_amp', value: 0.35, duration: 1 } },
+      { id: 'sk_ber_3', 名稱: '狂戰士之魂', AP消耗: 10, 倍率: 6.5, 效果: { type: 'low_ap_mult', threshold: 12, value: 1.6 } },
+    ] },
 ];

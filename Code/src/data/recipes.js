@@ -47,4 +47,6 @@ QF.data.RECIPES = [
   { id: 'bp_c4_epic', 名稱: '古樹巨劍・圖紙', 產出武器: 'wp_c4_e1', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 5 }, 金幣: 6500 },
   { id: 'bp_c5_epic', 名稱: '焚天巨劍・圖紙', 產出武器: 'wp_c5_e1', 稀有度: '史詩', 材料: { mat_iron: 52, mat_leather: 18, mat_essence: 7 }, 金幣: 9500 },
   { id: 'bp_c6_epic', 名稱: '星河巨劍・圖紙', 產出武器: 'wp_c6_e1', 稀有度: '史詩', 材料: { mat_iron: 70, mat_leather: 26, mat_essence: 10 }, 金幣: 14000 },
+  // §8.5 月蝕本職異種武器(鐮刀);解鎖月蝕時給圖紙
+  { id: 'bp_eclipse_scythe', 名稱: '蝕月鐮・圖紙', 產出武器: 'wp_eclipse_scythe', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 6 }, 金幣: 6500 },
 ];

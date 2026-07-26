@@ -542,6 +542,8 @@ QF.data.CONFIG = {
   starterWeaponByClass: {
     cls_sword: 'sw_sword', cls_great: 'sw_great', cls_dual: 'sw_dual', cls_lance: 'sw_lance',
     cls_bow: 'sw_bow', cls_dagger: 'sw_dagger', cls_hammer: 'sw_hammer', cls_staff: 'sw_staff',
+    // §8.5 隱藏職:月蝕用鐮刀(見習鐮刀);血劍魔/狂戰沿用單手劍/雙手大劍見習武器
+    cls_eclipse: 'sw_scythe', cls_bloodsword: 'sw_sword', cls_berserker: 'sw_great',
   },
 
   /* §2.2 探索度里程碑 */
@@ -600,7 +602,7 @@ QF.data.CONFIG = {
     btTierByRarity: { 普通: 'coarse', 稀有: 'coarse', 史詩: 'fine', 傳說: 'fine', 禁忌: 'myth' },
     btCatBySubtype: {
       '單手劍': 'sword', '雙手大劍': 'sword', '雙持單手劍': 'sword',
-      '匕首': 'blade', '雙刀': 'blade',
+      '匕首': 'blade', '雙刀': 'blade', '鐮刀': 'blade',
       '弓': 'bow', '法杖': 'staff', '戰錘': 'hammer', '長槍': 'spear',
     },
     // 第 n 次突破(1..breakthroughMax)成本:對應類型突破石 stone 顆 + 基礎材料 mats。tier 越高、n 越大越貴。
@@ -800,16 +802,33 @@ QF.data.UPGRADE_CLASSES = [
     ] },
 ];
 
-/* §8.5 隱藏職業(v1:資料佔位,不優先實作) */
-// 一律 c4(霧隱古森)之後才可能觸發解鎖;技能線 v1 留空(佔位),轉入清空原職業技能。
+/* §8.5 隱藏職業(一律 c4 後才可能解鎖;轉入清空原職業技能,技1 轉入即得、技2=30任務、技3=以該職擊破Boss) */
+// 技能沿用 combat 既有 effect type;月蝕特色 allSkillApDiscount 使全技能 −1 AP(下限 min)。
 QF.data.HIDDEN_CLASSES = [
   { id: 'cls_eclipse',    名稱: '月蝕',   武器類型: '鐮刀',     來源: '獨立',
     條件: { type: 'day_and_tower', dayTasks: 10, towerFloor: 50, 描述: '單日完成 10 任務且塔達 50 層' },
-    特色: { allSkillApDiscount: 1, min: 1 }, skills: [] },
+    特色: { allSkillApDiscount: 1, min: 1 },
+    skills: [
+      { id: 'sk_ecl_1', 名稱: '蝕月斬',   AP消耗: 2, 倍率: 1.5, 效果: { type: 'combo_stack', value: 0.10 } },
+      { id: 'sk_ecl_2', 名稱: '死神鐮',   AP消耗: 4, 倍率: 2.5, 效果: { type: 'debuff_amp', value: 0.3, duration: 2 } },
+      { id: 'sk_ecl_3', 名稱: '月蝕終焉', AP消耗: 9, 倍率: 5.5, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.06 } },
+    ] },
   { id: 'cls_bloodsword', 名稱: '血劍魔', 武器類型: '單手劍',   來源: '劍士',
-    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' }, skills: [] },
+    條件: { type: 'has_item', itemId: 'wp_crimson_twin', 描述: '收集禁忌武器「緋色雙星」' },
+    被動: { type: 'boss_dmg', value: 0.10 },
+    skills: [
+      { id: 'sk_blood_1', 名稱: '血刃',   AP消耗: 2, 倍率: 1.4, 效果: { type: 'combo_stack', value: 0.10 } },
+      { id: 'sk_blood_2', 名稱: '嗜血',   AP消耗: 3, 倍率: 1.8, 效果: { type: 'ap_refund', chance: 0.25 } },
+      { id: 'sk_blood_3', 名稱: '血祭斬', AP消耗: 8, 倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
+    ] },
   { id: 'cls_berserker',  名稱: '狂戰',   武器類型: '雙手大劍', 來源: '破軍',
-    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' }, skills: [] },
+    條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' },
+    被動: { type: 'epic_ap_bonus', value: 2 },
+    skills: [
+      { id: 'sk_ber_1', 名稱: '狂斬',       AP消耗: 3,  倍率: 2.0, 效果: { type: 'none' } },
+      { id: 'sk_ber_2', 名稱: '血怒',       AP消耗: 5,  倍率: 3.0, 效果: { type: 'debuff_amp', value: 0.35, duration: 1 } },
+      { id: 'sk_ber_3', 名稱: '狂戰士之魂', AP消耗: 10, 倍率: 6.5, 效果: { type: 'low_ap_mult', threshold: 12, value: 1.6 } },
+    ] },
 ];
 
 /* ===== data/gacha_pools.js ===== */
@@ -921,6 +940,12 @@ QF.data.STARTER_WEAPONS = [
   { id: 'sw_dagger', 名稱: '見習匕首', 類型: '武器', 子類型: '匕首',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🗡', 基礎ATK: 8, 效果: null },
   { id: 'sw_hammer', 名稱: '見習鎚',   類型: '武器', 子類型: '戰錘',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🔨', 基礎ATK: 8, 效果: null },
   { id: 'sw_staff',  名稱: '見習法杖', 類型: '武器', 子類型: '法杖',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🪄', 基礎ATK: 8, 效果: null },
+  { id: 'sw_scythe', 名稱: '見習鐮刀', 類型: '武器', 子類型: '鐮刀',     稀有度: '普通', 所屬大陸: 'c1', 圖示: '🌾', 基礎ATK: 8, 效果: null }, // §8.5 月蝕本職武器
+];
+
+/** §9.8 異種武器(不進抽卡池,僅製作;itemRef 一併索引)。如月蝕本職鐮刀。 */
+QF.data.EXTRA_WEAPONS = [
+  { id: 'wp_eclipse_scythe', 名稱: '蝕月鐮', 類型: '武器', 子類型: '鐮刀', 稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🌑', 基礎ATK: 40, 效果: null },
 ];
 
 /* ===== data/bosses.js ===== */
@@ -1015,6 +1040,8 @@ QF.data.RECIPES = [
   { id: 'bp_c4_epic', 名稱: '古樹巨劍・圖紙', 產出武器: 'wp_c4_e1', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 5 }, 金幣: 6500 },
   { id: 'bp_c5_epic', 名稱: '焚天巨劍・圖紙', 產出武器: 'wp_c5_e1', 稀有度: '史詩', 材料: { mat_iron: 52, mat_leather: 18, mat_essence: 7 }, 金幣: 9500 },
   { id: 'bp_c6_epic', 名稱: '星河巨劍・圖紙', 產出武器: 'wp_c6_e1', 稀有度: '史詩', 材料: { mat_iron: 70, mat_leather: 26, mat_essence: 10 }, 金幣: 14000 },
+  // §8.5 月蝕本職異種武器(鐮刀);解鎖月蝕時給圖紙
+  { id: 'bp_eclipse_scythe', 名稱: '蝕月鐮・圖紙', 產出武器: 'wp_eclipse_scythe', 稀有度: '史詩', 材料: { mat_iron: 40, mat_leather: 14, mat_essence: 6 }, 金幣: 6500 },
 ];
 
 /* ===== data/armor.js ===== */
@@ -1061,7 +1088,7 @@ QF.data.LORE = {
   // 子類型 → 稱謂(套版時代換 {稱謂})
   subtypeTerm: {
     單手劍: '劍', 雙手大劍: '劍', 雙持單手劍: '劍',
-    匕首: '刃', 雙刀: '刃', 弓: '弓', 長槍: '槍', 戰錘: '鎚', 法杖: '杖',
+    匕首: '刃', 雙刀: '刃', 弓: '弓', 長槍: '槍', 戰錘: '鎚', 法杖: '杖', 鐮刀: '鐮',
   },
   // 稀有度語氣(套版;傳說/禁忌一般由手寫覆蓋,保留作後備)
   rarityTone: {
@@ -1873,7 +1900,11 @@ QF.systems.progression = (() => {
       if (cond.type === 'day_and_tower') met = (c.stats.maxDayTasks || 0) >= cond.dayTasks && (c.tower.clearedFloors || 0) >= cond.towerFloor;
       else if (cond.type === 'has_item') met = (c.inventory.weapons || []).some((w) => w.ref === cond.itemId);
       else if (cond.type === 'bosses_killed') met = (c.stats.bossesKilled || 0) >= cond.count;
-      if (met) { c.hiddenClassesUnlocked.push(h.id); QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 }); }
+      if (met) {
+        c.hiddenClassesUnlocked.push(h.id);
+        if (h.id === 'cls_eclipse') { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes('bp_eclipse_scythe')) bps.push('bp_eclipse_scythe'); } // §8.5 月蝕鐮刀圖紙
+        QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 });
+      }
     });
   }
 
@@ -1901,6 +1932,7 @@ QF.systems.combat = (() => {
     (S.instructor || []).forEach((s) => skillIndex[s.id] = s);
     (QF.data.CLASSES || []).forEach((cl) => (cl.skills || []).forEach((s) => skillIndex[s.id] = s));
     (QF.data.UPGRADE_CLASSES || []).forEach((cl) => (cl.newSkills || []).forEach((s) => skillIndex[s.id] = s));
+    (QF.data.HIDDEN_CLASSES || []).forEach((cl) => (cl.skills || []).forEach((s) => skillIndex[s.id] = s)); // §8.5 隱藏職
   }
   function skillById(id) { if (!skillIndex) buildSkills(); return skillIndex[id] || null; }
 
@@ -1963,6 +1995,8 @@ QF.systems.combat = (() => {
     let ap = sk.AP消耗;
     const pv = passive();
     if (pv && pv.type === 'instructor_ap_discount' && /教官/.test(sk.來源 || '')) ap = Math.max(pv.min || 1, ap - pv.value);
+    const cls = QF.systems.classes.classById(char().class); // §8.5 月蝕特色:全技能 −AP
+    if (cls && cls.特色 && cls.特色.allSkillApDiscount) ap = Math.max(cls.特色.min || 1, ap - cls.特色.allSkillApDiscount);
     return ap;
   }
 
@@ -2130,6 +2164,7 @@ QF.systems.gacha = (() => {
     const pools = QF.data.GACHA_POOLS || {};
     for (const cid in pools) (pools[cid] || []).forEach((it) => { if (it && it.id) index[it.id] = it; });
     (QF.data.STARTER_WEAPONS || []).forEach((it) => { if (it && it.id) index[it.id] = it; }); // §8.2 見習武器
+    (QF.data.EXTRA_WEAPONS || []).forEach((it) => { if (it && it.id) index[it.id] = it; });   // §9.8 異種武器(鐮刀)
     (QF.data.ARMOR || []).forEach((it) => { if (it && it.id) index[it.id] = it; });             // 防具
   }
   function itemRef(ref) { if (!index) buildIndex(); return index[ref] || null; }

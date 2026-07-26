@@ -188,7 +188,11 @@ QF.systems.progression = (() => {
       if (cond.type === 'day_and_tower') met = (c.stats.maxDayTasks || 0) >= cond.dayTasks && (c.tower.clearedFloors || 0) >= cond.towerFloor;
       else if (cond.type === 'has_item') met = (c.inventory.weapons || []).some((w) => w.ref === cond.itemId);
       else if (cond.type === 'bosses_killed') met = (c.stats.bossesKilled || 0) >= cond.count;
-      if (met) { c.hiddenClassesUnlocked.push(h.id); QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 }); }
+      if (met) {
+        c.hiddenClassesUnlocked.push(h.id);
+        if (h.id === 'cls_eclipse') { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes('bp_eclipse_scythe')) bps.push('bp_eclipse_scythe'); } // §8.5 月蝕鐮刀圖紙
+        QF.core.events.emit('hidden:unlocked', { id: h.id, 名稱: h.名稱 });
+      }
     });
   }
 

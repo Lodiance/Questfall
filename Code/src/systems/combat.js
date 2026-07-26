@@ -16,6 +16,7 @@ QF.systems.combat = (() => {
     (S.instructor || []).forEach((s) => skillIndex[s.id] = s);
     (QF.data.CLASSES || []).forEach((cl) => (cl.skills || []).forEach((s) => skillIndex[s.id] = s));
     (QF.data.UPGRADE_CLASSES || []).forEach((cl) => (cl.newSkills || []).forEach((s) => skillIndex[s.id] = s));
+    (QF.data.HIDDEN_CLASSES || []).forEach((cl) => (cl.skills || []).forEach((s) => skillIndex[s.id] = s)); // §8.5 隱藏職
   }
   function skillById(id) { if (!skillIndex) buildSkills(); return skillIndex[id] || null; }
 
@@ -78,6 +79,8 @@ QF.systems.combat = (() => {
     let ap = sk.AP消耗;
     const pv = passive();
     if (pv && pv.type === 'instructor_ap_discount' && /教官/.test(sk.來源 || '')) ap = Math.max(pv.min || 1, ap - pv.value);
+    const cls = QF.systems.classes.classById(char().class); // §8.5 月蝕特色:全技能 −AP
+    if (cls && cls.特色 && cls.特色.allSkillApDiscount) ap = Math.max(cls.特色.min || 1, ap - cls.特色.allSkillApDiscount);
     return ap;
   }
 

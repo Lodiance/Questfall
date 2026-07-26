@@ -65,6 +65,8 @@ QF.data.CONFIG = {
   starterWeaponByClass: {
     cls_sword: 'sw_sword', cls_great: 'sw_great', cls_dual: 'sw_dual', cls_lance: 'sw_lance',
     cls_bow: 'sw_bow', cls_dagger: 'sw_dagger', cls_hammer: 'sw_hammer', cls_staff: 'sw_staff',
+    // §8.5 隱藏職:月蝕用鐮刀(見習鐮刀);血劍魔/狂戰沿用單手劍/雙手大劍見習武器
+    cls_eclipse: 'sw_scythe', cls_bloodsword: 'sw_sword', cls_berserker: 'sw_great',
   },
 
   /* §2.2 探索度里程碑 */
@@ -123,7 +125,7 @@ QF.data.CONFIG = {
     btTierByRarity: { 普通: 'coarse', 稀有: 'coarse', 史詩: 'fine', 傳說: 'fine', 禁忌: 'myth' },
     btCatBySubtype: {
       '單手劍': 'sword', '雙手大劍': 'sword', '雙持單手劍': 'sword',
-      '匕首': 'blade', '雙刀': 'blade',
+      '匕首': 'blade', '雙刀': 'blade', '鐮刀': 'blade',
       '弓': 'bow', '法杖': 'staff', '戰錘': 'hammer', '長槍': 'spear',
     },
     // 第 n 次突破(1..breakthroughMax)成本:對應類型突破石 stone 顆 + 基礎材料 mats。tier 越高、n 越大越貴。
