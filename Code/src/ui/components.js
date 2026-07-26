@@ -135,7 +135,7 @@ QF.ui.components = (() => {
     return b.名稱;
   }
 
-  /** 完成任務揭曉獎勵彈窗(§4.7;點擊/自動關閉) */
+  /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉) */
   function rewardPopup(rew) {
     const layer = document.getElementById('modal-layer');
     if (!layer) return;
@@ -146,12 +146,16 @@ QF.ui.components = (() => {
     if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
     if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
     if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
-    const kids = [h('div', { class: 'rp-title', text: '任務完成' }), h('div', { class: 'rp-lines', text: parts.join('　') })];
-    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', text: '🍀 幸運!額外 ' + bonusText(rew.bonus) }));
     const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
-    layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : ''), onClick: close }, kids));
-    layer.onclick = (e) => { if (e.target === layer) close(); };
-    setTimeout(close, rew.bonus ? 3200 : 1600);
+    const kids = [
+      h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
+      h('div', { class: 'rp-title', text: '任務完成' }),
+      h('div', { class: 'rp-lines', text: parts.join('　') }),
+    ];
+    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', text: '🍀 幸運!額外 ' + bonusText(rew.bonus) }));
+    kids.push(h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]));
+    layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : '') }, kids));
+    layer.onclick = (e) => { if (e.target === layer) close(); }; // 點背景遮罩也可關
   }
 
   /** 進度條(EXP 條 / AP 槽 / 探索度 共用) */
