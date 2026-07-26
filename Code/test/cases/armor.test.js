@@ -2,16 +2,19 @@ const { S, K, P, T, assert } = require('../harness');
 const F=QF.systems.forge;
 S.newSave('鎧士'); let c=S.char();
 c.level=2000; c.ap=400; c.continents.c1={explore:90,bossDefeated:false,instructorTrialProgress:{},challenge:{active:false}};
+QF.data.CONFIG.armorPieceDropRate=1; // 測試:必掉單件
 K.start({kind:'continent',id:'boss_c1'});
 let res=null; for(let i=0;i<40;i++){const r=K.useSkill('sk_heavy'); if(r.result==='win'){res=K.settleVictory();break;} if(!r.ok)break;}
 assert(res&&res.result==='win','擊破 c1 Boss');
-assert((c.inventory.armorBag||[]).length===3,'掉落整套防具(頭/胸/鞋)');
+assert((c.inventory.armorBag||[]).length===1,'Boss 掉落單件防具(非整套)');
 const before=P.totalATK();
-const head=c.inventory.armorBag.find(a=>F.itemRef(a.ref).部位==='head');
-F.equipArmor(head.iid);
-assert(c.armor.head===head.iid,'頭盔裝備到 head 欄');
+const head0=c.inventory.armorBag[0];
+F.equipArmor(head0.iid);
+assert((c.armor||{})[F.itemRef(head0.ref).部位]===head0.iid,'防具裝備到對應部位欄');
 assert(P.totalATK()>before,'裝防具 → 總攻擊力提升');
-c.inventory.armorBag.forEach(a=>F.equipArmor(a.iid));
+// 集齊整套(補齊 c1 三部位)以測套裝效果
+['ar_c1_head','ar_c1_chest','ar_c1_feet'].forEach(ref=>{ if(!c.inventory.armorBag.some(a=>a.ref===ref)) c.inventory.armorBag.push({iid:'m_'+ref,ref,level:0,breakthrough:0}); });
+c.inventory.armorBag.filter(a=>a.ref.startsWith('ar_c1')).forEach(a=>F.equipArmor(a.iid));
 assert(c.armor.head&&c.armor.chest&&c.armor.feet,'三件防具都裝備');
 const setB=P.armorSetBonus('atk_pct');
 assert(setB>0 && P.activeArmorSetId()==='c1','集齊整套 → 晨曦套裝(atk_pct)生效');

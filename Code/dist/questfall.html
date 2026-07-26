@@ -630,6 +630,7 @@ QF.data.CONFIG = {
     禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
+  armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)
 
   /* §防具套裝:集齊整套(3 件同大陸)裝備 → 觸發效果;擁有整套後可突破 → 升級效果(t1→t2)。
    * 效果 type:atk_pct(總攻擊力)/boss_dmg(Boss 傷害)/exp/gold,套用方式同寵物被動。 */
@@ -2145,13 +2146,16 @@ QF.systems.combat = (() => {
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
     if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
-    if (rew.armorSet) { // 防具套(進背包 + 圖鑑,§14)
+    if (rew.armorSet && rew.armorSet.length && Math.random() < C().armorPieceDropRate) { // 高機率掉「單件」防具(優先尚缺部位)
       const bag = c.inventory.armorBag || (c.inventory.armorBag = []);
       const cx = QF.core.state.save.codex; if (!Array.isArray(cx.armor)) cx.armor = [];
-      rew.armorSet.forEach((ref) => {
-        if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 });
-        if (!cx.armor.includes(ref)) cx.armor.push(ref);
-      });
+      const owned = new Set(bag.map((a) => a.ref));
+      const missing = rew.armorSet.filter((r) => !owned.has(r));
+      const pool = missing.length ? missing : rew.armorSet;
+      const ref = pool[(Math.random() * pool.length) | 0];
+      if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 });
+      if (!cx.armor.includes(ref)) cx.armor.push(ref);
+      rew.armorDropped = ref;
     }
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };
@@ -2187,6 +2191,8 @@ QF.systems.combat = (() => {
 /* ===== systems/gacha.js ===== */
 /**
  * systems/gacha — 抽卡引擎(§9)
+ * 分池:draw(cid, category) category=weapon/armor/pet/material;券共用、各(池,品類)獨立保底。
+ * armor 抽自 QF.data.ARMOR;material 池必得通用石+基礎材料;未命中該稀有度 → 通用石保底。
  */
 QF.systems.gacha = (() => {
   const C = () => QF.data.CONFIG;
@@ -2240,8 +2246,9 @@ QF.systems.gacha = (() => {
     }
     return C().gacha.pity[cid] || { rare: 10, epic: 50, legend: 120 };
   }
-  function pityStatus(cid) {
-    const p = ensurePity(cid); const t = pityThresholds(cid);
+  function pityStatus(cid, category) {
+    const pkey = (!category || category === 'weapon') ? cid : cid + ':' + category;
+    const p = ensurePity(pkey); const t = pityThresholds(cid);
     return { rare: { cur: p.rare, max: t.rare }, epic: { cur: p.epic, max: t.epic }, legend: { cur: p.legend, max: t.legend } };
   }
 
@@ -2262,17 +2269,53 @@ QF.systems.gacha = (() => {
 
   function addCodex(item) {
     const s = QF.core.state.save;
-    const key = item.類型 === '寵物' ? 'pets' : 'weapons';
+    const key = item.類型 === '寵物' ? 'pets' : (item.類型 === '防具' ? 'armor' : 'weapons');
+    if (!Array.isArray(s.codex[key])) s.codex[key] = [];
     if (!s.codex[key].includes(item.id)) s.codex[key].push(item.id);
   }
 
-  /** 抽一次(§9.2–9.5) */
-  function draw(cid) {
+  /** §9 分池:各池可抽的品類。裝備=武器、防具=護甲、寵物、素材 */
+  function bannerCategories(cid) {
+    const pool = poolOf(cid);
+    const out = [{ key: 'weapon', label: '裝備' }];
+    if ((QF.data.ARMOR || []).some((a) => a.所屬大陸 === cid)) out.push({ key: 'armor', label: '防具' });
+    if (pool.some((i) => i.類型 === '寵物')) out.push({ key: 'pet', label: '寵物' });
+    out.push({ key: 'material', label: '素材' });
+    return out;
+  }
+  /** 某品類 + 稀有度的候選條目 */
+  function candidatesFor(cid, category, rarity) {
+    if (category === 'armor') return (QF.data.ARMOR || []).filter((a) => a.所屬大陸 === cid && a.稀有度 === rarity);
+    const pool = poolOf(cid); const wantPet = category === 'pet';
+    return pool.filter((i) => i.稀有度 === rarity && (wantPet ? i.類型 === '寵物' : i.類型 === '武器'));
+  }
+  /** 未命中 / 素材池 → 給對應階級通用突破石(素材池另給基礎材料)*/
+  function grantStoneResult(rarity, withBasic) {
+    const c = char();
+    const tier = C().forge.btTierByRarity[rarity] || 'coarse';
+    const cnt = C().forge.btDupeStone[rarity] || 1;
+    const sid = 'bt_uni_' + tier;
+    const m = c.inventory.materials || (c.inventory.materials = {});
+    m[sid] = (m[sid] || 0) + cnt;
+    let extra = '';
+    if (withBasic) { const b = cnt * 2; m.mat_iron = (m.mat_iron || 0) + b; extra = ' + ⛓️鐵料 ×' + b; }
+    QF.core.state.persist();
+    const meta = (QF.data.MATERIALS || {})[sid] || {};
+    const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🔷', 稀有度: rarity, 類型: '材料' };
+    const res = { ok: true, rarity, item, isNew: false, dup: true, kind: 'material' };
+    QF.core.events.emit('gacha:result', res);
+    return res;
+  }
+
+  /** 抽一次(§9.2–9.5)。category:weapon(預設)/armor/pet/material。券共用、各(池,品類)獨立保底 */
+  function draw(cid, category) {
+    category = category || 'weapon';
     const c = char();
     if ((c.tickets[cid] || 0) < 1) return { ok: false, msg: '抽卡券不足' };
     c.tickets[cid] -= 1;
 
-    const p = ensurePity(cid); const t = pityThresholds(cid);
+    const pkey = category === 'weapon' ? cid : cid + ':' + category;
+    const p = ensurePity(pkey); const t = pityThresholds(cid);
     p.rare++; p.epic++; p.legend++;
     let rarity = rollRarity(cid); let ri = ORDER.indexOf(rarity);
     if (p.legend >= t.legend && ri < 3) rarity = '傳說';
@@ -2281,33 +2324,31 @@ QF.systems.gacha = (() => {
     ri = ORDER.indexOf(rarity);
     if (ri >= 1) p.rare = 0; if (ri >= 2) p.epic = 0; if (ri >= 3) p.legend = 0;
 
-    const pool = poolOf(cid); let item = null;
-    if (rarity === '傳說' && Math.random() < C().gacha.petShareOfLegend) {
-      const pets = pool.filter((i) => i.類型 === '寵物' && i.稀有度 === '傳說');
-      if (pets.length) item = pets[(Math.random() * pets.length) | 0];
-    }
-    if (!item) {
-      let cands = pool.filter((i) => i.稀有度 === rarity && i.類型 !== '寵物');
-      for (let k = ri; k >= 0 && !cands.length; k--) cands = pool.filter((i) => i.稀有度 === ORDER[k] && i.類型 !== '寵物');
-      if (!cands.length) return { ok: false, msg: '獎池為空' };
-      item = cands[(Math.random() * cands.length) | 0];
-    }
+    if (category === 'material') return grantStoneResult(rarity, true); // 素材池:必得材料
 
+    let cands = candidatesFor(cid, category, rarity);
+    for (let k = ri; k >= 0 && !cands.length; k--) cands = candidatesFor(cid, category, ORDER[k]);
+    if (!cands.length) return grantStoneResult(rarity, false); // 該池此稀有度無條目 → 通用石保底
+
+    const item = cands[(Math.random() * cands.length) | 0];
     addCodex(item);
     let isNew = false, dup = false;
     if (item.類型 === '寵物') {
       if (!(c.inventory.pets || []).some((pt) => pt.ref === item.id)) { c.inventory.pets.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 1, exp: 0 }); isNew = true; }
+      else return grantStoneResult(rarity, false);
+    } else if (item.類型 === '防具') {
+      const bag = c.inventory.armorBag || (c.inventory.armorBag = []);
+      if (!bag.some((a) => a.ref === item.id)) { bag.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 }); isNew = true; }
+      else return grantStoneResult(rarity, false);
     } else if (!(c.inventory.weapons || []).some((w) => w.ref === item.id)) {
       const inst = { iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 };
       if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
       c.inventory.weapons.push(inst); isNew = true;
     } else {
-      // §9.5 重複武器 → 對應階級「通用突破石」(可再合成為類型石)
-      const tier = C().forge.btTierByRarity[item.稀有度] || 'coarse';
+      const tier = C().forge.btTierByRarity[item.稀有度] || 'coarse'; // §9.5 重複武器 → 通用突破石
       const cnt = C().forge.btDupeStone[item.稀有度] || 1;
-      const sid = 'bt_uni_' + tier;
       const m = c.inventory.materials || (c.inventory.materials = {});
-      m[sid] = (m[sid] || 0) + cnt; dup = true;
+      m['bt_uni_' + tier] = (m['bt_uni_' + tier] || 0) + cnt; dup = true;
     }
 
     QF.core.state.persist();
@@ -2358,7 +2399,7 @@ QF.systems.gacha = (() => {
     return { ok: true, ...res };
   }
 
-  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, applyImportedPools, itemRef, ratesFor };
+  return { convertExplorePoints, draw, displayRates, pityStatus, bannerCategories, importPools, applyImportedPools, itemRef, ratesFor };
 })();
 
 /* ===== systems/forge.js ===== */
@@ -4163,6 +4204,13 @@ QF.ui.pages.gacha = {
     let results = [];
     const cid = S.char().currentContinent || 'c1';
     const isTower = cid === 'tower';
+    let category = 'weapon';
+    const BANNER_HINT = {
+      weapon: '抽該大陸武器;重複武器轉通用突破石。',
+      armor: '抽該大陸防具部件;集齊整套可觸發套裝效果(重複轉突破石)。',
+      pet: '抽該大陸寵物(僅傳說級,靠保底);未命中轉通用突破石。',
+      material: '必得通用突破石 + 基礎材料,穩定累積突破資源。',
+    };
 
     function draw() {
       const c = S.char();
@@ -4180,6 +4228,13 @@ QF.ui.pages.gacha = {
         C.h('div', { class: 'pool-name', text: isTower ? ('攻略塔 · 第 ' + (c.tower.floor || 1) + ' 層') : (cont.名稱 + ' · ' + cont.武器池主題) }),
       ]));
 
+      // 分池選擇(裝備/防具/寵物/素材;券共用,各池獨立保底)
+      const banners = G.bannerCategories(cid);
+      if (!banners.some((b) => b.key === category)) category = 'weapon';
+      page.appendChild(C.h('div', { class: 'tabs' }, banners.map((b) =>
+        C.h('button', { class: 'tab' + (category === b.key ? ' on' : ''), text: b.label, onClick: () => { category = b.key; results = []; draw(); } }))));
+      page.appendChild(C.h('div', { class: 'muted small', style: { margin: '2px 2px 8px' }, text: BANNER_HINT[category] || '' }));
+
       const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);
       G.displayRates(cid).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
         C.h('span', { class: 'rar-dot r-' + rarClass(name), text: '● ' + name }),
@@ -4187,8 +4242,8 @@ QF.ui.pages.gacha = {
       ])));
       page.appendChild(rt);
 
-      const ps = G.pityStatus(cid);
-      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(本池獨立)' })]);
+      const ps = G.pityStatus(cid, category);
+      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(此分池獨立)' })]);
       [['稀有↑保底', ps.rare, 'rare'], ['史詩保底', ps.epic, 'epic'], ['傳說保底', ps.legend, 'legend']].forEach(([lbl, o, cls]) => {
         pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
           C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
@@ -4216,7 +4271,7 @@ QF.ui.pages.gacha = {
       if ((c.tickets[cid] || 0) < n) { C.toast(`抽卡券不足(需 ${n} 張)`, 'error'); return; }
       results = []; let best = -1;
       for (let i = 0; i < n; i++) {
-        const r = G.draw(cid);
+        const r = G.draw(cid, category);
         if (!r.ok) { C.toast(r.msg, 'error'); break; }
         results.push(r);
         const ri = ORDER.indexOf(r.rarity); if (ri > best) best = ri;
@@ -4231,7 +4286,7 @@ QF.ui.pages.gacha = {
         C.h('span', { class: 'gres-icon', text: it.圖示 }),
         C.h('div', { class: 'gres-body' }, [
           C.h('div', { class: 'gres-name', text: it.名稱 }),
-          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : '')) }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.kind === 'material' ? ' · 突破資源' : (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : ''))) }),
         ]),
       ]);
     }

@@ -67,7 +67,7 @@
 
 ## 3. 未完成任務與技術痛點
 **功能待補**
-- **防具**:目前僅給 ATK、`效果` 欄未用、不可強化/突破;取得僅「Boss 掉整套」(無抽卡/製作/塔防具)。
+- ~~**防具**半成品~~ ✅ **已擴充**:套裝系統(集齊 3 件同陸裝備 → 效果 atk/boss/exp/gold;整套可**突破**升級 t1→t2,見 `CONFIG.armorSets`)。取得:Boss **高機率掉單件**(優先缺件,`armorPieceDropRate`)+ **抽卡防具池**。防具本身不可逐件強化(照設計)。
 - ~~**隱藏職業**佔位~~ ✅ **已實作**:月蝕/血劍魔/狂戰各 3 技能線(沿用 combat effect type;combat.buildSkills 已索引);月蝕鐮刀齊備(見習鐮刀 `sw_scythe` + 異種製作 `wp_eclipse_scythe`,解鎖時給圖紙);月蝕特色「全技能 −1 AP」於 combat.apCostOf 生效。`EXTRA_WEAPONS`(無池異種武器)由 gacha.itemRef 一併索引。
 - **圖鑑**:已涵蓋武器/防具/寵物/塔專屬武器 + 物品說明彈窗;禁忌僅緋色雙星(達成前不顯示)。防具發現記錄於 `codex.armor`(Boss 掉落時寫入)。
 - **多角色槽**:`state` 已支援 `characters[]`,但**無切換/新增 UI**(P4 原訂)。

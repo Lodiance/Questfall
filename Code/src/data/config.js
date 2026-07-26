@@ -153,6 +153,7 @@ QF.data.CONFIG = {
     禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
+  armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)
 
   /* §防具套裝:集齊整套(3 件同大陸)裝備 → 觸發效果;擁有整套後可突破 → 升級效果(t1→t2)。
    * 效果 type:atk_pct(總攻擊力)/boss_dmg(Boss 傷害)/exp/gold,套用方式同寵物被動。 */

@@ -195,13 +195,16 @@ QF.systems.combat = (() => {
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
     if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
-    if (rew.armorSet) { // 防具套(進背包 + 圖鑑,§14)
+    if (rew.armorSet && rew.armorSet.length && Math.random() < C().armorPieceDropRate) { // 高機率掉「單件」防具(優先尚缺部位)
       const bag = c.inventory.armorBag || (c.inventory.armorBag = []);
       const cx = QF.core.state.save.codex; if (!Array.isArray(cx.armor)) cx.armor = [];
-      rew.armorSet.forEach((ref) => {
-        if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 });
-        if (!cx.armor.includes(ref)) cx.armor.push(ref);
-      });
+      const owned = new Set(bag.map((a) => a.ref));
+      const missing = rew.armorSet.filter((r) => !owned.has(r));
+      const pool = missing.length ? missing : rew.armorSet;
+      const ref = pool[(Math.random() * pool.length) | 0];
+      if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 });
+      if (!cx.armor.includes(ref)) cx.armor.push(ref);
+      rew.armorDropped = ref;
     }
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };

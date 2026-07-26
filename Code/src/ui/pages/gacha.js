@@ -10,6 +10,13 @@ QF.ui.pages.gacha = {
     let results = [];
     const cid = S.char().currentContinent || 'c1';
     const isTower = cid === 'tower';
+    let category = 'weapon';
+    const BANNER_HINT = {
+      weapon: '抽該大陸武器;重複武器轉通用突破石。',
+      armor: '抽該大陸防具部件;集齊整套可觸發套裝效果(重複轉突破石)。',
+      pet: '抽該大陸寵物(僅傳說級,靠保底);未命中轉通用突破石。',
+      material: '必得通用突破石 + 基礎材料,穩定累積突破資源。',
+    };
 
     function draw() {
       const c = S.char();
@@ -27,6 +34,13 @@ QF.ui.pages.gacha = {
         C.h('div', { class: 'pool-name', text: isTower ? ('攻略塔 · 第 ' + (c.tower.floor || 1) + ' 層') : (cont.名稱 + ' · ' + cont.武器池主題) }),
       ]));
 
+      // 分池選擇(裝備/防具/寵物/素材;券共用,各池獨立保底)
+      const banners = G.bannerCategories(cid);
+      if (!banners.some((b) => b.key === category)) category = 'weapon';
+      page.appendChild(C.h('div', { class: 'tabs' }, banners.map((b) =>
+        C.h('button', { class: 'tab' + (category === b.key ? ' on' : ''), text: b.label, onClick: () => { category = b.key; results = []; draw(); } }))));
+      page.appendChild(C.h('div', { class: 'muted small', style: { margin: '2px 2px 8px' }, text: BANNER_HINT[category] || '' }));
+
       const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);
       G.displayRates(cid).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
         C.h('span', { class: 'rar-dot r-' + rarClass(name), text: '● ' + name }),
@@ -34,8 +48,8 @@ QF.ui.pages.gacha = {
       ])));
       page.appendChild(rt);
 
-      const ps = G.pityStatus(cid);
-      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(本池獨立)' })]);
+      const ps = G.pityStatus(cid, category);
+      const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(此分池獨立)' })]);
       [['稀有↑保底', ps.rare, 'rare'], ['史詩保底', ps.epic, 'epic'], ['傳說保底', ps.legend, 'legend']].forEach(([lbl, o, cls]) => {
         pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
           C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
@@ -63,7 +77,7 @@ QF.ui.pages.gacha = {
       if ((c.tickets[cid] || 0) < n) { C.toast(`抽卡券不足(需 ${n} 張)`, 'error'); return; }
       results = []; let best = -1;
       for (let i = 0; i < n; i++) {
-        const r = G.draw(cid);
+        const r = G.draw(cid, category);
         if (!r.ok) { C.toast(r.msg, 'error'); break; }
         results.push(r);
         const ri = ORDER.indexOf(r.rarity); if (ri > best) best = ri;
@@ -78,7 +92,7 @@ QF.ui.pages.gacha = {
         C.h('span', { class: 'gres-icon', text: it.圖示 }),
         C.h('div', { class: 'gres-body' }, [
           C.h('div', { class: 'gres-name', text: it.名稱 }),
-          C.h('div', { class: 'muted small', text: r.rarity + (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : '')) }),
+          C.h('div', { class: 'muted small', text: r.rarity + (r.kind === 'material' ? ' · 突破資源' : (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : ''))) }),
         ]),
       ]);
     }
