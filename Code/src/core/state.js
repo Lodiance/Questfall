@@ -33,6 +33,7 @@ QF.core.state = (() => {
       inventory: { weapons: [{ iid: starterIid, ref: starterRef, level: 0, breakthrough: 0 }], pets: [], misc: [], blueprints: ['bp_steel_sword'], materials: {}, starred: {}, armorBag: [] },
       equippedWeapon: starterIid, activePet: null,
       armor: { head: null, chest: null, feet: null },
+      armorSetBreakthrough: {}, // §防具套裝突破旗標 { 大陸id: true }
       tasks: [],
       streak: 0, lastStreakDate: null,
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,

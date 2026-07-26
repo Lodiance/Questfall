@@ -97,10 +97,43 @@ QF.ui.pages.inventory = {
 
     // ---------- 防具 ----------
     const SLOT_NAME = { head: '頭盔', chest: '胸甲', feet: '鞋子' };
+    function drawArmorSets(page, c) {
+      const CFG = QF.data.CONFIG; const P = QF.systems.progression;
+      const activeSet = P.activeArmorSetId();
+      const sets = Object.keys(CFG.armorSets).filter((cid) => F.ownedArmorParts(cid).size > 0);
+      if (!sets.length) return;
+      const card = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { margin: '0 0 6px' }, text: '套裝效果(集齊 3 件裝備觸發;整套可突破升級)' })]);
+      sets.forEach((cid) => {
+        const set = CFG.armorSets[cid]; const owned = F.ownedArmorParts(cid).size;
+        const bt = F.armorSetBtDone(cid); const eff = bt ? set.t2 : set.t1;
+        const isActive = activeSet === cid;
+        const effLabel = `${CFG.armorSetEffectLabel[eff.type] || eff.type} +${Math.round(eff.value * 100)}%`;
+        const rows = [
+          C.h('div', { class: 'kv' }, [
+            C.h('span', {}, [document.createTextNode(set.名稱 + ` (${owned}/3) `), isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
+            C.h('span', { class: isActive ? '' : 'muted', text: effLabel + (bt ? ' · 已突破' : '') }),
+          ]),
+        ];
+        if (owned >= 3 && !bt) {
+          const cost = F.armorSetBtCostFor(cid);
+          const costStr = Object.keys(cost).map((id) => `${(QF.data.MATERIALS[id] || {}).圖示 || ''}${(QF.data.MATERIALS[id] || {}).名稱 || id}×${cost[id]}`).join(' ');
+          const mats = c.inventory.materials || {};
+          const canBt = Object.keys(cost).every((id) => (mats[id] || 0) >= cost[id]);
+          rows.push(C.h('div', { class: 'fp-actions' }, [
+            C.h('button', { class: 'btn' + (canBt ? ' primary' : ''), html: `套裝突破 <span class="cost">${costStr}</span>`,
+              onClick: () => { const r = F.breakthroughArmorSet(cid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '套裝突破!效果升級'); } }),
+          ]));
+        }
+        card.appendChild(C.h('div', { class: 'set-row', style: { padding: '6px 0', borderTop: '1px solid var(--border)' } }, rows));
+      });
+      page.appendChild(card);
+    }
+
     function drawArmor(page, c) {
+      drawArmorSets(page, c);
       const bag = (c.inventory.armorBag || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
-      if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 可獲得該大陸整套防具。' })])); return; }
+      if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 高機率掉落部件,或於抽卡防具池取得。' })])); return; }
       const list = C.h('div', { class: 'inv-list' });
       bag.forEach((a) => {
         const it = F.itemRef(a.ref); if (!it) return;

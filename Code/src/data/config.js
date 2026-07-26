@@ -154,6 +154,19 @@ QF.data.CONFIG = {
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
 
+  /* §防具套裝:集齊整套(3 件同大陸)裝備 → 觸發效果;擁有整套後可突破 → 升級效果(t1→t2)。
+   * 效果 type:atk_pct(總攻擊力)/boss_dmg(Boss 傷害)/exp/gold,套用方式同寵物被動。 */
+  armorSets: {
+    c1: { 名稱: '晨曦套裝', t1: { type: 'atk_pct', value: 0.05 }, t2: { type: 'atk_pct', value: 0.10 } },
+    c2: { 名稱: '燼日套裝', t1: { type: 'boss_dmg', value: 0.06 }, t2: { type: 'boss_dmg', value: 0.12 } },
+    c3: { 名稱: '霜語套裝', t1: { type: 'exp', value: 0.06 }, t2: { type: 'exp', value: 0.12 } },
+    c4: { 名稱: '霧隱套裝', t1: { type: 'gold', value: 0.08 }, t2: { type: 'gold', value: 0.15 } },
+    c5: { 名稱: '焚天套裝', t1: { type: 'atk_pct', value: 0.08 }, t2: { type: 'atk_pct', value: 0.15 } },
+    c6: { 名稱: '星懸套裝', t1: { type: 'boss_dmg', value: 0.10 }, t2: { type: 'boss_dmg', value: 0.20 } },
+  },
+  armorSetBtCost: (rank) => ({ bt_uni_fine: 3 + rank, mat_essence: 2 + rank }), // rank=大陸序 0..5
+  armorSetEffectLabel: { atk_pct: '總攻擊力', boss_dmg: 'Boss 傷害', exp: 'EXP', gold: '金幣' },
+
   /* §10 寵物 */
   pet: { expRatio: 0.65, passiveGrowth: 0.02 },
 

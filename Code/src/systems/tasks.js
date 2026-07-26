@@ -131,6 +131,9 @@ QF.systems.tasks = (() => {
     exp *= (1 + pet.passiveBonus('exp'));
     gold *= (1 + pet.passiveBonus('gold'));
     stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
+    const P = QF.systems.progression; // 防具套裝加成
+    exp *= (1 + P.armorSetBonus('exp'));
+    gold *= (1 + P.armorSetBonus('gold'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
       explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),

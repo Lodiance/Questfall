@@ -103,6 +103,7 @@ QF.systems.combat = (() => {
     if (fx.type === 'vs_elite_bonus' && b.boss.tower && (b.boss.tower.tier === 'big' || b.boss.tower.tier === 'final')) m *= (1 + fx.value); // 對強化層主/最終王
     if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     m *= (1 + QF.systems.pets.passiveBonus('boss')); // §10 寵物 Boss 傷害
+    m *= (1 + QF.systems.progression.armorSetBonus('boss_dmg')); // 防具套裝 Boss 傷害
     return m;
   }
 

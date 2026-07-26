@@ -13,8 +13,19 @@ assert(c.armor.head===head.iid,'頭盔裝備到 head 欄');
 assert(P.totalATK()>before,'裝防具 → 總攻擊力提升');
 c.inventory.armorBag.forEach(a=>F.equipArmor(a.iid));
 assert(c.armor.head&&c.armor.chest&&c.armor.feet,'三件防具都裝備');
-assert(P.totalATK()===before + F.armorATKTotal(),'總攻擊力 = 基礎 + 三件防具 ATK');
-assert(!F.equipArmor && false || F.armorATKTotal()>0,'防具提供 ATK');
+const setB=P.armorSetBonus('atk_pct');
+assert(setB>0 && P.activeArmorSetId()==='c1','集齊整套 → 晨曦套裝(atk_pct)生效');
+assert(P.totalATK()===Math.round((before + F.armorATKTotal())*(1+setB)),'總攻擊力 =(基礎+三件防具ATK)×(1+套裝加成)');
+assert(F.armorATKTotal()>0,'防具提供 ATK');
+// 套裝突破:t1 → t2(需集齊 + 材料)
+const btCost=QF.data.CONFIG.armorSetBtCost(0); // c1=rank0
+c.inventory.materials={};
+assert(!F.breakthroughArmorSet('c1').ok,'材料不足 → 套裝突破被拒');
+Object.keys(btCost).forEach(id=>c.inventory.materials[id]=btCost[id]);
+const t1=P.armorSetBonus('atk_pct');
+assert(F.breakthroughArmorSet('c1').ok && F.armorSetBtDone('c1'),'集齊+材料足 → 套裝突破成功');
+assert(P.armorSetBonus('atk_pct')>t1,'突破後套裝效果升級(t1→t2)');
+assert(!F.breakthroughArmorSet('c1').ok,'已突破不可再突破');
 document._dom && document._dom(); c=S.char();
 QF.ui.router.goto('inventory');
 qsa(byId['page-container'],'.tab')[1].click();

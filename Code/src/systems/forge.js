@@ -191,6 +191,34 @@ QF.systems.forge = (() => {
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
 
+  // ----- 防具套裝(集齊 3 件 → 效果;整套後可突破升級)-----
+  /** 已擁有某套裝的部位集合(大小 3 = 已集齊)*/
+  function ownedArmorParts(cid) {
+    const parts = new Set();
+    armorBag().forEach((a) => { const it = itemRef(a.ref); if (it && it.所屬大陸 === cid && it.部位) parts.add(it.部位); });
+    return parts;
+  }
+  function armorSetOwnedFull(cid) { return ownedArmorParts(cid).size >= 3; }
+  function armorSetBtDone(cid) { return !!(char().armorSetBreakthrough || {})[cid]; }
+  function armorSetBtCostFor(cid) {
+    const rank = Math.max(0, (QF.data.CONTINENTS || []).findIndex((x) => x.id === cid));
+    return C().armorSetBtCost(rank);
+  }
+  /** 套裝突破:須集齊整套 + 材料;成功後升級效果(t1→t2)*/
+  function breakthroughArmorSet(cid) {
+    const c = char();
+    if (!C().armorSets[cid]) return { ok: false, msg: '無此套裝' };
+    if (!armorSetOwnedFull(cid)) return { ok: false, msg: '需先集齊整套(3 件)' };
+    if (armorSetBtDone(cid)) return { ok: false, msg: '此套裝已突破' };
+    const cost = armorSetBtCostFor(cid);
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const id in cost) if ((mats[id] || 0) < cost[id]) return { ok: false, msg: `${matMeta(id).名稱}不足(需 ${cost[id]})` };
+    for (const id in cost) mats[id] -= cost[id];
+    (c.armorSetBreakthrough || (c.armorSetBreakthrough = {}))[cid] = true;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true };
+  }
+
   /** 發放起始武器(§8.2 A案;缺本職武器時補) */
   function grantStarter(ref) {
     const c = char();
@@ -202,5 +230,6 @@ QF.systems.forge = (() => {
   }
 
   return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
-           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
+           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor,
+           ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();

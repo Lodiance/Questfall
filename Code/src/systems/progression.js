@@ -33,7 +33,24 @@ QF.systems.progression = (() => {
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
     atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
+    atk = Math.round(atk * (1 + armorSetBonus('atk_pct'))); // 套裝總攻擊加成
     return atk;
+  }
+
+  /** 目前裝備中、三件同大陸的套裝 id(否則 null)*/
+  function activeArmorSetId() {
+    const c = char(); const a = c.armor || {}; const F = QF.systems.forge;
+    const parts = ['head', 'chest', 'feet'].map((sl) => { const inst = a[sl] ? F.findArmor(a[sl]) : null; return inst ? F.itemRef(inst.ref) : null; });
+    if (parts.some((p) => !p)) return null;
+    const cid = parts[0].所屬大陸;
+    return parts.every((p) => p.所屬大陸 === cid) ? cid : null;
+  }
+  /** 目前生效的套裝加成(依 type;未突破用 t1、已突破用 t2)*/
+  function armorSetBonus(type) {
+    const cid = activeArmorSetId(); if (!cid) return 0;
+    const set = C().armorSets[cid]; if (!set) return 0;
+    const eff = (char().armorSetBreakthrough || {})[cid] ? set.t2 : set.t1;
+    return (eff && eff.type === type) ? eff.value : 0;
   }
 
   /** 初始化大陸狀態欄位 */
@@ -196,7 +213,7 @@ QF.systems.progression = (() => {
     });
   }
 
-  return { gainExp, titleForLevel, currentTitle, totalATK, ensureContinent, isUnlocked,
+  return { gainExp, titleForLevel, currentTitle, totalATK, activeArmorSetId, armorSetBonus, ensureContinent, isUnlocked,
            addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,
            updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock };
 })();
