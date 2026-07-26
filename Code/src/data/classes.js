@@ -2,26 +2,26 @@
  * CLASSES — 八基礎職 + 隱藏職(§8)
  * passive.type 由 systems 各處查詢套用(tasks/combat/gacha/forge)。
  * skills:技能線 3 技,解鎖條件見 §7.5(轉職得1、30任務得2、破Boss得3)。
- * 技能數值:§8.3。多段攻擊以 hits 表示;細部效果 TODO(P2) 於 combat 引擎支援。
+ * 技能數值:§8.3。多段攻擊以 hits 表示;細部效果由 combat 引擎(castMult/useSkill)支援。
  */
 QF.data.CLASSES = [
   { id: 'cls_sword',  名稱: '劍士',   武器類型: '單手劍',   被動: { type: 'exp_all', value: 0.05 },
     skills: [
       { id: 'sk_sword_1', 名稱: '連斬',     AP消耗: 2, 倍率: 1.3, 效果: { type: 'combo_stack', value: 0.10 } },
       { id: 'sk_sword_2', 名稱: '燕返',     AP消耗: 4, 倍率: 2.2, 效果: { type: 'debuff_amp', value: 0.3, duration: 1 } },
-      { id: 'sk_sword_3', 名稱: '秘剣一閃', AP消耗: 7, 倍率: 4.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.5 } }, // TODO(P2)
+      { id: 'sk_sword_3', 名稱: '秘剣一閃', AP消耗: 7, 倍率: 4.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.5 } },
     ] },
   { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 2 },
     skills: [
       { id: 'sk_great_1', 名稱: '裂地斬',   AP消耗: 5,  倍率: 3.0, 效果: { type: 'none' } },
       { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
-      { id: 'sk_great_3', 名稱: '破軍之勢', AP消耗: 10, 倍率: 6.0, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.05 } }, // TODO(P2)
+      { id: 'sk_great_3', 名稱: '破軍之勢', AP消耗: 10, 倍率: 6.0, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.05 } },
     ] },
   { id: 'cls_dual',   名稱: '影舞者', 武器類型: '雙刀',     被動: { type: 'combo_stack_amp', value: 0.5 },
     skills: [
       { id: 'sk_dual_1', 名稱: '雙蝶',     AP消耗: 2, 倍率: 0.7, hits: 2, 效果: { type: 'combo_stack', value: 0.08 } },
       { id: 'sk_dual_2', 名稱: '影分身',   AP消耗: 3, 倍率: 1.6, 效果: { type: 'ap_refund', chance: 0.2 } },
-      { id: 'sk_dual_3', 名稱: '千刃亂舞', AP消耗: 9, 倍率: 1.0, hits: 6, 效果: { type: 'combo_consume' } }, // 每段吃combo加成 TODO(P2)
+      { id: 'sk_dual_3', 名稱: '千刃亂舞', AP消耗: 9, 倍率: 1.0, hits: 6, 效果: { type: 'combo_consume' } }, // 每段吃 combo 加成
     ] },
   { id: 'cls_lance',  名稱: '龍騎',   武器類型: '長槍',     被動: { type: 'boss_dmg', value: 0.08 },
     skills: [
@@ -33,13 +33,13 @@ QF.data.CLASSES = [
     skills: [
       { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'none' } },
       { id: 'sk_bow_2', 名稱: '三連矢', AP消耗: 3, 倍率: 0.7, hits: 3, 效果: { type: 'none' } },
-      { id: 'sk_bow_3', 名稱: '破魔箭', AP消耗: 6, 倍率: 3.5, 效果: { type: 'vs_tower_bonus', value: 0.2 } }, // TODO(P4)
+      { id: 'sk_bow_3', 名稱: '破魔箭', AP消耗: 6, 倍率: 3.5, 效果: { type: 'vs_tower_bonus', value: 0.2 } }, // 對塔層主 +20%
     ] },
   { id: 'cls_dagger', 名稱: '刺客',   武器類型: '匕首',     被動: { type: 'small_exp_mult', value: 2 },
     skills: [
       { id: 'sk_dag_1', 名稱: '急襲',     AP消耗: 1, 倍率: 1.1, 效果: { type: 'first_strike_mult', value: 1.5 } },
       { id: 'sk_dag_2', 名稱: '弱點看破', AP消耗: 2, 倍率: 0.5, 效果: { type: 'debuff_amp', value: 0.15, duration: 4 } },
-      { id: 'sk_dag_3', 名稱: '絕影',     AP消耗: 5, 倍率: 3.2, 效果: { type: 'low_ap_mult', threshold: 10, value: 1.5 } }, // TODO(P2)
+      { id: 'sk_dag_3', 名稱: '絕影',     AP消耗: 5, 倍率: 3.2, 效果: { type: 'low_ap_mult', threshold: 10, value: 1.5 } },
     ] },
   { id: 'cls_hammer', 名稱: '撼地者', 武器類型: '戰錘',     被動: { type: 'stone_rate_add', value: 0.15 },
     skills: [
@@ -51,7 +51,7 @@ QF.data.CLASSES = [
     skills: [
       { id: 'sk_stf_1', 名稱: '魔彈', AP消耗: 2, 倍率: 1.2, 效果: { type: 'none' } },
       { id: 'sk_stf_2', 名稱: '詠唱', AP消耗: 3, 倍率: 0,   效果: { type: 'debuff_amp', value: 0.35, duration: 3 } },
-      { id: 'sk_stf_3', 名稱: '星爆', AP消耗: 8, 倍率: 5.5, 效果: { type: 'buff_synergy', value: 0.3 } }, // TODO(P2)
+      { id: 'sk_stf_3', 名稱: '星爆', AP消耗: 8, 倍率: 5.5, 效果: { type: 'buff_synergy', value: 0.3 } },
     ] },
 ];
 

@@ -96,6 +96,8 @@ QF.systems.combat = (() => {
     if (fx.type === 'ap_spent_scaling') m *= (1 + Math.floor(b.apSpent / fx.per) * fx.value);
     if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
     if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
+    if (fx.type === 'vs_tower_bonus' && b.bossRef.kind === 'tower') m *= (1 + fx.value); // §7 對塔層主加成
+    if (fx.type === 'vs_elite_bonus' && b.boss.tower && (b.boss.tower.tier === 'big' || b.boss.tower.tier === 'final')) m *= (1 + fx.value); // 對強化層主/最終王
     if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     m *= (1 + QF.systems.pets.passiveBonus('boss')); // §10 寵物 Boss 傷害
     return m;
