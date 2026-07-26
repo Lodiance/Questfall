@@ -190,7 +190,7 @@ p { margin: 0 0 8px; }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
 
 /* ---------- 圖鑑物品說明彈窗 ---------- */
-.codex-pop { position: relative; text-align: center; max-width: 330px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
+.codex-pop { position: relative; text-align: center; max-width: 330px; padding-top: 10px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
 .codex-pop.r-common { border-top-color: var(--r-common); }
 .codex-pop.r-rare { border-top-color: var(--r-rare); }
 .codex-pop.r-epic { border-top-color: var(--r-epic); }
