@@ -128,8 +128,47 @@ QF.systems.gacha = (() => {
     return res;
   }
 
-  /** 匯入獎池 JSON 合併(§9.5;P3) */
-  function importPools(json) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 合併一份獎池 map { 大陸id: [條目…] } 進 GACHA_POOLS(同 id 覆蓋,否則新增)*/
+  function mergePoolMap(map) {
+    const pools = QF.data.GACHA_POOLS || (QF.data.GACHA_POOLS = {});
+    let added = 0, updated = 0;
+    for (const cid in map) {
+      const arr = map[cid]; if (!Array.isArray(arr)) continue;
+      const dest = pools[cid] || (pools[cid] = []);
+      arr.forEach((it) => {
+        if (!it || !it.id) return;
+        const i = dest.findIndex((x) => x.id === it.id);
+        if (i >= 0) { dest[i] = it; updated++; } else { dest.push(it); added++; }
+      });
+    }
+    index = null; // 強制重建索引(itemRef 下次呼叫時重建)
+    return { added, updated };
+  }
 
-  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, itemRef, ratesFor };
+  /** 開機時把存檔內已匯入的獎池重新併回 GACHA_POOLS(§9.5)*/
+  function applyImportedPools() {
+    const save = QF.core.state.save;
+    if (!save || !Array.isArray(save.importedPools)) return;
+    save.importedPools.forEach((m) => mergePoolMap(m));
+  }
+
+  /** 匯入獎池 JSON 合併(§9.5)。接受 { 大陸id:[…] } 或 { pools:{…} };存檔保留、開機重載 */
+  function importPools(json) {
+    let raw;
+    try { raw = typeof json === 'string' ? JSON.parse(json) : json; }
+    catch (e) { return { ok: false, msg: 'JSON 格式錯誤:' + e.message }; }
+    const map = raw && raw.pools ? raw.pools : raw;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return { ok: false, msg: '格式需為 { 大陸id: [條目…] }' };
+    let count = 0;
+    for (const cid in map) if (Array.isArray(map[cid])) count += map[cid].filter((x) => x && x.id).length;
+    if (!count) return { ok: false, msg: '找不到任何有效條目(每筆需含 id)' };
+    const res = mergePoolMap(map);
+    const save = QF.core.state.save;
+    (save.importedPools || (save.importedPools = [])).push(map);
+    QF.core.state.persist();
+    QF.core.events.emit('gacha:poolsImported', res);
+    return { ok: true, ...res };
+  }
+
+  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, applyImportedPools, itemRef, ratesFor };
 })();

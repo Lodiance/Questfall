@@ -90,10 +90,29 @@ QF.ui.pages.settings = {
         cmp,
       ]));
 
+      // 獎池 JSON 匯入(§9.5)
+      const poolTa = C.h('textarea', { class: 'import-ta', rows: '6',
+        placeholder: '貼上獎池 JSON,格式:{ "c1": [ { "id":"wp_x", "名稱":"…", "類型":"武器", "子類型":"單手劍", "稀有度":"稀有", "所屬大陸":"c1", "圖示":"🗡️", "基礎ATK":20 } ] }' });
+      const importedCount = (save.importedPools || []).reduce((n, m) => n + Object.keys(m).reduce((a, k) => a + (Array.isArray(m[k]) ? m[k].length : 0), 0), 0);
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '獎池 JSON 匯入' }),
+        C.h('p', { class: 'muted small', text: '合併自訂武器/寵物/圖紙/材料至抽卡池(同 id 覆蓋);存檔保留、開機自動重載。已匯入 ' + importedCount + ' 筆。' }),
+        C.h('div', { class: 'field' }, [poolTa]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn primary', text: '匯入獎池', onClick: () => {
+            const r = QF.systems.gacha.importPools(poolTa.value);
+            if (!r.ok) { C.toast(r.msg, 'error'); return; }
+            poolTa.value = '';
+            C.toast(`已匯入(新增 ${r.added} · 覆蓋 ${r.updated})`, 'success');
+            draw();
+          } }),
+        ]),
+      ]));
+
       // 後續階段
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '即將開放' }),
-        C.h('p', { class: 'muted small', text: '獎池 JSON 匯入、多角色槽 / 顯示稱號切換(P4)。' }),
+        C.h('p', { class: 'muted small', text: '多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
       page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));

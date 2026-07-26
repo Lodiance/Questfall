@@ -77,6 +77,7 @@ QF.ui.router = (() => {
     const S = QF.core.state;
     let save = S.load();
     if (!save) save = S.newSave('冒險者');
+    QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
     renderNav();
     goto('home');

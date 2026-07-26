@@ -1248,6 +1248,7 @@ QF.core.state = (() => {
       characters: [newCharacter(characterName)],
       codex: { weapons: [], pets: [], titles: [], badges: [] },
       settings: { displayTitle: 'guild', theme: 'dark' },
+      importedPools: [],
     };
     persist();
     return save;
@@ -1305,6 +1306,7 @@ QF.core.state = (() => {
       characters: chars,
       codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [] }, raw.codex),
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
+      importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };
   }
 
@@ -2237,10 +2239,49 @@ QF.systems.gacha = (() => {
     return res;
   }
 
-  /** 匯入獎池 JSON 合併(§9.5;P3) */
-  function importPools(json) { /* TODO(P3) */ throw new Error('not implemented'); }
+  /** 合併一份獎池 map { 大陸id: [條目…] } 進 GACHA_POOLS(同 id 覆蓋,否則新增)*/
+  function mergePoolMap(map) {
+    const pools = QF.data.GACHA_POOLS || (QF.data.GACHA_POOLS = {});
+    let added = 0, updated = 0;
+    for (const cid in map) {
+      const arr = map[cid]; if (!Array.isArray(arr)) continue;
+      const dest = pools[cid] || (pools[cid] = []);
+      arr.forEach((it) => {
+        if (!it || !it.id) return;
+        const i = dest.findIndex((x) => x.id === it.id);
+        if (i >= 0) { dest[i] = it; updated++; } else { dest.push(it); added++; }
+      });
+    }
+    index = null; // 強制重建索引(itemRef 下次呼叫時重建)
+    return { added, updated };
+  }
 
-  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, itemRef, ratesFor };
+  /** 開機時把存檔內已匯入的獎池重新併回 GACHA_POOLS(§9.5)*/
+  function applyImportedPools() {
+    const save = QF.core.state.save;
+    if (!save || !Array.isArray(save.importedPools)) return;
+    save.importedPools.forEach((m) => mergePoolMap(m));
+  }
+
+  /** 匯入獎池 JSON 合併(§9.5)。接受 { 大陸id:[…] } 或 { pools:{…} };存檔保留、開機重載 */
+  function importPools(json) {
+    let raw;
+    try { raw = typeof json === 'string' ? JSON.parse(json) : json; }
+    catch (e) { return { ok: false, msg: 'JSON 格式錯誤:' + e.message }; }
+    const map = raw && raw.pools ? raw.pools : raw;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return { ok: false, msg: '格式需為 { 大陸id: [條目…] }' };
+    let count = 0;
+    for (const cid in map) if (Array.isArray(map[cid])) count += map[cid].filter((x) => x && x.id).length;
+    if (!count) return { ok: false, msg: '找不到任何有效條目(每筆需含 id)' };
+    const res = mergePoolMap(map);
+    const save = QF.core.state.save;
+    (save.importedPools || (save.importedPools = [])).push(map);
+    QF.core.state.persist();
+    QF.core.events.emit('gacha:poolsImported', res);
+    return { ok: true, ...res };
+  }
+
+  return { convertExplorePoints, draw, displayRates, pityStatus, importPools, applyImportedPools, itemRef, ratesFor };
 })();
 
 /* ===== systems/forge.js ===== */
@@ -4740,10 +4781,29 @@ QF.ui.pages.settings = {
         cmp,
       ]));
 
+      // 獎池 JSON 匯入(§9.5)
+      const poolTa = C.h('textarea', { class: 'import-ta', rows: '6',
+        placeholder: '貼上獎池 JSON,格式:{ "c1": [ { "id":"wp_x", "名稱":"…", "類型":"武器", "子類型":"單手劍", "稀有度":"稀有", "所屬大陸":"c1", "圖示":"🗡️", "基礎ATK":20 } ] }' });
+      const importedCount = (save.importedPools || []).reduce((n, m) => n + Object.keys(m).reduce((a, k) => a + (Array.isArray(m[k]) ? m[k].length : 0), 0), 0);
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '獎池 JSON 匯入' }),
+        C.h('p', { class: 'muted small', text: '合併自訂武器/寵物/圖紙/材料至抽卡池(同 id 覆蓋);存檔保留、開機自動重載。已匯入 ' + importedCount + ' 筆。' }),
+        C.h('div', { class: 'field' }, [poolTa]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn primary', text: '匯入獎池', onClick: () => {
+            const r = QF.systems.gacha.importPools(poolTa.value);
+            if (!r.ok) { C.toast(r.msg, 'error'); return; }
+            poolTa.value = '';
+            C.toast(`已匯入(新增 ${r.added} · 覆蓋 ${r.updated})`, 'success');
+            draw();
+          } }),
+        ]),
+      ]));
+
       // 後續階段
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '即將開放' }),
-        C.h('p', { class: 'muted small', text: '獎池 JSON 匯入、多角色槽 / 顯示稱號切換(P4)。' }),
+        C.h('p', { class: 'muted small', text: '多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
       page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));
@@ -4837,6 +4897,7 @@ QF.ui.router = (() => {
     const S = QF.core.state;
     let save = S.load();
     if (!save) save = S.newSave('冒險者');
+    QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
     renderNav();
     goto('home');
