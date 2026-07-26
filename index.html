@@ -197,7 +197,7 @@ p { margin: 0 0 8px; }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
 
 /* ---------- 圖鑑物品說明彈窗 ---------- */
-.codex-pop { position: relative; text-align: center; max-width: 330px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
+.codex-pop { position: relative; text-align: center; max-width: 330px; padding-top: 10px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
 .codex-pop.r-common { border-top-color: var(--r-common); }
 .codex-pop.r-rare { border-top-color: var(--r-rare); }
 .codex-pop.r-epic { border-top-color: var(--r-epic); }
@@ -4744,12 +4744,13 @@ QF.ui.pages.codex = {
       const codex = S.save.codex;
       const page = C.h('div', { class: 'page codex' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '圖鑑' })]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '稱號', '徽章'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '材料', '稱號', '徽章'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawCollectibles(page, allItems('武器'), codex.weapons, true);
       else if (tab === '防具') drawCollectibles(page, (QF.data.ARMOR || []), codex.armor || [], false);
       else if (tab === '寵物') drawCollectibles(page, allItems('寵物'), codex.pets, false);
+      else if (tab === '材料') drawMaterialsRef(page);
       else if (tab === '稱號') drawTitles(page, codex);
       else drawBadges(page, codex);
 
@@ -4773,6 +4774,38 @@ QF.ui.pages.codex = {
         ]));
       });
       page.appendChild(grid);
+    }
+
+    // ---------- 材料參考(§14;非收集度,列出用途/來源/持有)----------
+    const MAT_USE = {
+      mat_iron: '武器/防具製作、突破消耗;拆解武器或任務掉落取得',
+      mat_leather: '武器製作材料;拆解武器取得',
+      mat_essence: '高階製作、上位職晉升、突破消耗;Boss 與拆解取得',
+    };
+    const TIER_SHORT = { coarse: '粗', fine: '精', myth: '神' };
+    function drawMaterialsRef(page) {
+      const c = S.char(); const META = QF.data.MATERIALS || {}; const owned = c.inventory.materials || {};
+      const basics = ['mat_iron', 'mat_leather', 'mat_essence'].filter((k) => META[k]);
+      const bcard = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '基礎材料' })]);
+      basics.forEach((k) => {
+        const m = META[k];
+        bcard.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (m.圖示 || '') + ' ' + m.名稱 }), C.h('span', { class: 'muted small', text: '持有 ×' + (owned[k] || 0) })]));
+        bcard.appendChild(C.h('div', { class: 'muted small', style: { margin: '0 0 8px', opacity: '.75' }, text: MAT_USE[k] || '' }));
+      });
+      page.appendChild(bcard);
+
+      const cats = []; Object.keys(META).forEach((k) => { const m = META[k]; if (m.突破石 && !cats.includes(m.cat)) cats.push(m.cat); });
+      const scard = C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '突破石' }),
+        C.h('p', { class: 'muted small', text: '重複武器 → 通用石;通用石可於背包「材料」頁合成為對應類型石,用於武器與套裝突破。階級依稀有度:粗製 < 精製 < 神祕。' }),
+      ]);
+      cats.forEach((cat) => {
+        const meta0 = META['bt_' + cat + '_coarse'] || {};
+        const name = (meta0.名稱 || cat).replace(/^(粗製|精製|神祕)/, '');
+        const counts = ['coarse', 'fine', 'myth'].map((t) => `${TIER_SHORT[t]}${owned['bt_' + cat + '_' + t] || 0}`).join(' ');
+        scard.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { text: (meta0.圖示 || '') + ' ' + name }), C.h('span', { class: 'muted small', text: counts })]));
+      });
+      page.appendChild(scard);
     }
 
     // ---------- 物品說明彈窗(§14)----------
