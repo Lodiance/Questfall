@@ -38,12 +38,89 @@ QF.ui.pages.codex = {
       const RAR = { 傳說: 0, 禁忌: 0, 史詩: 1, 稀有: 2, 普通: 3 };
       list.slice().sort((a, b) => (RAR[a.稀有度] ?? 9) - (RAR[b.稀有度] ?? 9)).forEach((it) => {
         const has = owned.includes(it.id);
-        grid.appendChild(C.h('div', { class: 'codex-cell' + (has ? '' : ' silh') + ' r-' + rarClass(it.稀有度) }, [
+        grid.appendChild(C.h('div', {
+          class: 'codex-cell' + (has ? ' has' : ' silh') + ' r-' + rarClass(it.稀有度),
+          onClick: has ? () => openItemPopup(it) : null,
+        }, [
           C.h('div', { class: 'codex-icon', text: has ? it.圖示 : '？' }),
           C.h('div', { class: 'codex-name', text: has ? it.名稱 : '？？？' }),
         ]));
       });
       page.appendChild(grid);
+    }
+
+    // ---------- 物品說明彈窗(§14)----------
+    const COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
+    const CONT_NAME = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
+    const PET_DESC = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+
+    function describeFlavor(it) {
+      const L = QF.data.LORE || {};
+      if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
+      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
+      const base = it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || '');
+      if (it.類型 === '寵物') {
+        const tone = (L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力';
+        return `「${base}此靈獸與冒險者結伴同行,能${tone}。」`;
+      }
+      const term = (L.subtypeTerm || {})[it.子類型] || '兵刃';
+      const tone = ((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
+      return `「${base}${tone}」`;
+    }
+    function effectText(it) {
+      if (!it.效果) return '—';
+      if (it.效果.unlockClass) {
+        const cls = QF.systems.classes.classById(it.效果.unlockClass);
+        return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
+      }
+      return '特殊';
+    }
+    function sourceText(it) {
+      if (it.稀有度 === '禁忌') return '達成後現蹤';
+      if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+      const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
+      return CONT_NAME(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+    }
+    function statRows(it) {
+      const F = QF.systems.forge;
+      if (it.類型 === '寵物') {
+        const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+        return [
+          ['被動', `${PET_DESC[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+          ['獲得途徑', sourceText(it)],
+        ];
+      }
+      const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * COEFF(it.所屬大陸)));
+      return [
+        ['攻擊力', atk, 'atk'],
+        ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
+        ['突破所需', F.btStoneNameForItem(it) || '—'],
+        ['特殊效果', effectText(it)],
+        ['獲得途徑', sourceText(it)],
+      ];
+    }
+    function openItemPopup(it) {
+      const layer = document.getElementById('modal-layer');
+      if (!layer) return;
+      layer.hidden = false; layer.innerHTML = '';
+      const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+      const rc = 'r-' + rarClass(it.稀有度);
+      const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
+        : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CONT_NAME(it.所屬大陸)));
+      const table = C.h('table', { class: 'cx-table' });
+      statRows(it).forEach(([k, v, cls]) => table.appendChild(
+        C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
+      const box = C.h('div', { class: 'modal codex-pop ' + rc }, [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
+        C.h('div', { class: 'cx-icon', text: it.圖示 }),
+        C.h('div', { class: 'cx-name', text: it.名稱 }),
+        C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
+        C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
+        table,
+        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: close })]),
+      ]);
+      layer.appendChild(box);
+      layer.onclick = (e) => { if (e.target === layer) close(); };
     }
 
     function drawTitles(page, codex) {

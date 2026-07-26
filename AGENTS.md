@@ -24,6 +24,7 @@
 - `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。
 - `bosses.js` — 大陸 Boss(HP/獎勵/圖紙/材料/armorSet)。`instructors.js` — 教官試煉。
 - `recipes.js` — `RECIPES`(製作配方)+ `MATERIALS`(基礎材料 + **自動生成的突破石**:7 類別 × 3 階級,見 §9.5.1)。`armor.js` — 防具(頭/胸/腳 ×6 陸)。
+- `lore.js` — **圖鑑物品說明文案**:手寫專屬(傳說/禁忌)+ 套版素材(稀有度語氣/子類型稱謂/寵物語氣/塔風味);大陸風味在 `continents.js` 的 `flavor`。
 
 ### 核心 `Code/src/core/`
 - `utils.js` — uuid/時區日期/daysBetween/rand/weightedPick/esc。
@@ -40,7 +41,7 @@
 ### UI `Code/src/ui/`(只透過 systems + events)
 - `components.js` — h()/toast/confirmModal/**drawer**/modal/celebrate/taskCard/rarityBadge/continentBanner/diffClass/rewardPopup。
 - `router.js` — 導覽(ready 旗標分階開放)+ boot。
-- `pages/` — home, tasks, worldmap, continent, tower, battle, gacha, inventory, guild, codex, publish, import, settings(全部已實作)。
+- `pages/` — home, tasks, worldmap, continent, tower, battle, gacha, inventory, guild, codex(**點物品→說明彈窗**), publish, import, settings(全部已實作)。
 - `styles/main.css` — 深色主題 + 響應式(手機底部導覽 / 桌面側欄 §14.1)。
 
 ### 其他

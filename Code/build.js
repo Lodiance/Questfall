@@ -22,6 +22,7 @@ const BUILD_ORDER = [
   'data/instructors.js',
   'data/recipes.js',
   'data/armor.js',
+  'data/lore.js',
   // core
   'core/utils.js',
   'core/events.js',

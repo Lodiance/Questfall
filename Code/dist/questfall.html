@@ -195,6 +195,24 @@ p { margin: 0 0 8px; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 .rp-close:hover { color: var(--text); }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
+
+/* ---------- 圖鑑物品說明彈窗 ---------- */
+.codex-pop { position: relative; text-align: center; max-width: 330px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
+.codex-pop.r-common { border-top-color: var(--r-common); }
+.codex-pop.r-rare { border-top-color: var(--r-rare); }
+.codex-pop.r-epic { border-top-color: var(--r-epic); }
+.codex-pop.r-legend { border-top-color: var(--r-legend); }
+.codex-pop.r-forbidden { border-top-color: var(--r-forbidden); }
+.cx-icon { font-size: 40px; line-height: 1; }
+.cx-name { font-size: 18px; font-weight: 600; margin-top: 8px; }
+.cx-sub { margin-top: 6px; }
+.cx-flavor { font-family: Georgia, "Songti TC", "Noto Serif TC", serif; font-size: 13.5px; line-height: 1.85; color: var(--text); opacity: .92; background: #17171f; border-radius: 10px; padding: 12px 14px; margin: 14px 0; text-align: left; }
+.cx-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.cx-table td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cx-table tr:last-child td { border-bottom: 0; }
+.cx-k { color: var(--text-dim); text-align: left; }
+.cx-v { text-align: right; color: var(--text); }
+.cx-v.cx-atk { color: var(--gold); font-weight: 600; }
 .rp-title { font-size: 14px; color: var(--text-dim); margin-bottom: 8px; }
 .rp-lines { font-size: 17px; font-weight: 600; }
 .rp-bonus { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 15px; color: var(--gold); }
@@ -398,6 +416,9 @@ p { margin: 0 0 8px; }
 .codex-cell.r-rare { border-left-color: var(--r-rare); } .codex-cell.r-epic { border-left-color: var(--r-epic); }
 .codex-cell.r-legend { border-left-color: var(--r-legend); } .codex-cell.r-forbidden { border-left-color: var(--r-forbidden); }
 .codex-cell.silh { opacity: 0.45; border-left-color: var(--border); }
+.codex-cell.has { cursor: pointer; transition: border-color .12s, transform .05s; }
+.codex-cell.has:hover { border-color: var(--border-strong); }
+.codex-cell.has:active { transform: scale(0.98); }
 .codex-icon { font-size: 24px; }
 .codex-name { font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -628,17 +649,17 @@ QF.data.CONFIG = {
  */
 QF.data.CONTINENTS = [
   { id: 'c1', 名稱: '晨曦草海', 主題: '新手草原', 解鎖等級: 1,  難度係數: 1.0, 武器池主題: '基礎鐵製武器',
-    挑戰: { 天數: 7,  任務數: 8,  中型以上: 2 },  flavor: '' /* TODO(P2) */ },
+    挑戰: { 天數: 7,  任務數: 8,  中型以上: 2 },  flavor: '晨曦草海的微風拂過無盡青草,是每位冒險者啟程的起點。' },
   { id: 'c2', 名稱: '燼日沙境', 主題: '烈日沙漠', 解鎖等級: 10, 難度係數: 1.5, 武器池主題: '炎系/曲刃武器',
-    挑戰: { 天數: 7,  任務數: 10, 中型以上: 3 },  flavor: '' /* TODO(P3) */ },
+    挑戰: { 天數: 7,  任務數: 10, 中型以上: 3 },  flavor: '燼日沙境烈陽灼地,曲刃與炎焰在無盡熱浪中淬鍊。' },
   { id: 'c3', 名稱: '霜語冰原', 主題: '霜雪之地', 解鎖等級: 20, 難度係數: 2.2, 武器池主題: '冰系/水晶武器',
-    挑戰: { 天數: 7,  任務數: 12, 中型以上: 4 },  flavor: '' /* TODO(P3) */ },
+    挑戰: { 天數: 7,  任務數: 12, 中型以上: 4 },  flavor: '霜語冰原萬里冰封,寒風裡低語著結晶般的鋒芒。' },
   { id: 'c4', 名稱: '霧隱古森', 主題: '迷霧森林', 解鎖等級: 30, 難度係數: 3.0, 武器池主題: '木靈/毒系武器',
-    挑戰: { 天數: 10, 任務數: 16, 中型以上: 6 },  flavor: '' /* TODO(P3) */ },
+    挑戰: { 天數: 10, 任務數: 16, 中型以上: 6 },  flavor: '霧隱古森終年濃霧繚繞,木靈與毒瘴潛伏於幽深小徑。' },
   { id: 'c5', 名稱: '焚天熔嶺', 主題: '火山',     解鎖等級: 40, 難度係數: 4.0, 武器池主題: '熔岩/黑曜武器',
-    挑戰: { 天數: 10, 任務數: 20, 中型以上: 8 },  flavor: '' /* TODO(P3) */ },
+    挑戰: { 天數: 10, 任務數: 20, 中型以上: 8 },  flavor: '焚天熔嶺熔岩奔流,黑曜與烈火鑄就毀滅般的力量。' },
   { id: 'c6', 名稱: '星懸浮嶼', 主題: '浮空島',   解鎖等級: 50, 難度係數: 5.5, 武器池主題: '星辰/風系武器',
-    挑戰: { 天數: 14, 任務數: 28, 中型以上: 10 }, flavor: '' /* TODO(P3) */ },
+    挑戰: { 天數: 14, 任務數: 28, 中型以上: 10 }, flavor: '星懸浮嶼漂浮於雲海之上,星辰與長風在此交會。' },
 ];
 
 /* ===== data/skills.js ===== */
@@ -1027,6 +1048,59 @@ QF.data.ARMOR = [
   { id: 'ar_c6_chest', 名稱: '星懸胸甲', 類型: '防具', 部位: 'chest', 稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🎽', 基礎ATK: 20, 效果: null },
   { id: 'ar_c6_feet', 名稱: '星懸戰靴', 類型: '防具', 部位: 'feet', 稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🥾', 基礎ATK: 13, 效果: null },
 ];
+
+/* ===== data/lore.js ===== */
+/**
+ * LORE — 圖鑑物品說明文案(§14 圖鑑)
+ * 風味描述 = 手寫專屬(傳說/禁忌)優先;否則自動套版:
+ *   武器:「{大陸風味}{稀有度語氣(依子類型代換稱謂)}」
+ *   寵物:「{大陸風味}此靈獸與冒險者結伴同行,能{被動語氣}。」
+ * 數值/取得途徑由 codex 依既有資料自動推導,不放這裡。
+ */
+QF.data.LORE = {
+  // 子類型 → 稱謂(套版時代換 {稱謂})
+  subtypeTerm: {
+    單手劍: '劍', 雙手大劍: '劍', 雙持單手劍: '劍',
+    匕首: '刃', 雙刀: '刃', 弓: '弓', 長槍: '槍', 戰錘: '鎚', 法杖: '杖',
+  },
+  // 稀有度語氣(套版;傳說/禁忌一般由手寫覆蓋,保留作後備)
+  rarityTone: {
+    普通: '此{稱謂}樸實可靠,是踏上旅途的穩健起點。',
+    稀有: '此{稱謂}經巧匠打磨,鋒芒已勝過尋常之作。',
+    史詩: '此{稱謂}蘊含一方大陸之力,唯強者能駕馭其威。',
+    傳說: '此{稱謂}乃傳說中的至寶,名號足以震懾群敵。',
+    禁忌: '此{稱謂}封印著禁忌之力,駕馭它需付出相應的代價。',
+  },
+  // 寵物被動 → 語氣(套版後備;v1 所有寵物皆傳說,通常走手寫)
+  petTone: {
+    exp: '為夥伴汲取更多成長的經驗', gold: '為旅途招來額外的財富',
+    stone: '嗅出藏於各地的強化石', boss: '在強敵之前激發夥伴的鬥志',
+  },
+  // 攻略塔專屬風味(tower 無所屬大陸風味)
+  towerFlavor: '攻略塔銘刻著歷代挑戰者的足跡,愈往高層,兵刃愈是不凡。',
+
+  // ---- 手寫專屬(傳說 + 禁忌)----
+  items: {
+    // 傳說武器
+    wp_light_saber: '「曦光聖劍承接第一縷晨光而生,劍身流轉著溫暖的金輝。相傳它只在心懷希望者手中,綻放真正的光芒。」',
+    wp_c2_l: '「赤鳳之劍淬自燼日沙境的烈焰核心,揮動時彷彿有火鳳隨劍尾振翅。灼熱的劍氣,能將沙暴一併焚盡。」',
+    wp_c3_l: '「永凍之刃封存著霜語冰原亙古的嚴寒,凡其所觸,時間彷彿也隨之凝結。持之者,心須如冰一般沉靜。」',
+    wp_c4_l: '「幽森聖劍由古森最深處的千年樹心所鑄,劍身纏繞著低語的藤蔓。它守護迷途者,也審判闖入者。」',
+    wp_c5_l: '「熔滅之劍取焚天熔嶺的熔岩為芯,劍脊至今仍隱隱發燙。一劍落下,足以劃開大地與烈焰。」',
+    wp_c6_l: '「蒼穹聖劍映照著星懸浮嶼永恆的星海,劍光所至如流星劃過夜幕。唯有登頂之人,方能執此問天。」',
+    wp_t_l: '「登臨之劍是攻略塔對登頂者的獻禮,劍身刻滿無數挑戰者的名。握起它,便是站上了世界的頂端。」',
+    // 禁忌武器
+    wp_crimson_twin: '「雙星緋落,血色的雙劍映照著背叛者的誓言。相傳唯有捨棄凡俗之名者,方能同時握起這對相剋的兵刃——而代價,是再也無法回頭的道路。」',
+    // 傳說寵物
+    pet_grass_wolf: '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。」',
+    pet_c2: '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。」',
+    pet_c3: '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。」',
+    pet_c4: '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。」',
+    pet_c5: '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。」',
+    pet_c6: '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。」',
+    pet_tower: '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」',
+  },
+};
 
 /* ===== core/utils.js ===== */
 /** core/utils — 共用工具 */
@@ -2229,6 +2303,8 @@ QF.systems.forge = (() => {
   function btTier(item) { return item ? (C().forge.btTierByRarity[item.稀有度] || 'coarse') : 'coarse'; }
   function btStoneId(item) { const cat = btCat(item); return cat ? 'bt_' + cat + '_' + btTier(item) : null; }
   function matMeta(id) { return (QF.data.MATERIALS || {})[id] || { 名稱: id, 圖示: '' }; }
+  /** 依池條目取得對應「類型突破石」名稱(圖鑑用;無對應則 null) */
+  function btStoneNameForItem(item) { const id = btStoneId(item); return id ? matMeta(id).名稱 : null; }
 
   /** 突破所需材料明細(供 UI/系統共用):回傳 { item, cat, tier, stoneId, n, maxed, need[], ok } */
   function btInfo(inst) {
@@ -2369,7 +2445,7 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
            equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor };
 })();
 
@@ -4450,12 +4526,89 @@ QF.ui.pages.codex = {
       const RAR = { 傳說: 0, 禁忌: 0, 史詩: 1, 稀有: 2, 普通: 3 };
       list.slice().sort((a, b) => (RAR[a.稀有度] ?? 9) - (RAR[b.稀有度] ?? 9)).forEach((it) => {
         const has = owned.includes(it.id);
-        grid.appendChild(C.h('div', { class: 'codex-cell' + (has ? '' : ' silh') + ' r-' + rarClass(it.稀有度) }, [
+        grid.appendChild(C.h('div', {
+          class: 'codex-cell' + (has ? ' has' : ' silh') + ' r-' + rarClass(it.稀有度),
+          onClick: has ? () => openItemPopup(it) : null,
+        }, [
           C.h('div', { class: 'codex-icon', text: has ? it.圖示 : '？' }),
           C.h('div', { class: 'codex-name', text: has ? it.名稱 : '？？？' }),
         ]));
       });
       page.appendChild(grid);
+    }
+
+    // ---------- 物品說明彈窗(§14)----------
+    const COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
+    const CONT_NAME = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
+    const PET_DESC = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+
+    function describeFlavor(it) {
+      const L = QF.data.LORE || {};
+      if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
+      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
+      const base = it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || '');
+      if (it.類型 === '寵物') {
+        const tone = (L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力';
+        return `「${base}此靈獸與冒險者結伴同行,能${tone}。」`;
+      }
+      const term = (L.subtypeTerm || {})[it.子類型] || '兵刃';
+      const tone = ((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
+      return `「${base}${tone}」`;
+    }
+    function effectText(it) {
+      if (!it.效果) return '—';
+      if (it.效果.unlockClass) {
+        const cls = QF.systems.classes.classById(it.效果.unlockClass);
+        return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
+      }
+      return '特殊';
+    }
+    function sourceText(it) {
+      if (it.稀有度 === '禁忌') return '達成後現蹤';
+      if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+      const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
+      return CONT_NAME(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+    }
+    function statRows(it) {
+      const F = QF.systems.forge;
+      if (it.類型 === '寵物') {
+        const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+        return [
+          ['被動', `${PET_DESC[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+          ['獲得途徑', sourceText(it)],
+        ];
+      }
+      const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * COEFF(it.所屬大陸)));
+      return [
+        ['攻擊力', atk, 'atk'],
+        ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
+        ['突破所需', F.btStoneNameForItem(it) || '—'],
+        ['特殊效果', effectText(it)],
+        ['獲得途徑', sourceText(it)],
+      ];
+    }
+    function openItemPopup(it) {
+      const layer = document.getElementById('modal-layer');
+      if (!layer) return;
+      layer.hidden = false; layer.innerHTML = '';
+      const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+      const rc = 'r-' + rarClass(it.稀有度);
+      const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
+        : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CONT_NAME(it.所屬大陸)));
+      const table = C.h('table', { class: 'cx-table' });
+      statRows(it).forEach(([k, v, cls]) => table.appendChild(
+        C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
+      const box = C.h('div', { class: 'modal codex-pop ' + rc }, [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
+        C.h('div', { class: 'cx-icon', text: it.圖示 }),
+        C.h('div', { class: 'cx-name', text: it.名稱 }),
+        C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
+        C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
+        table,
+        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: close })]),
+      ]);
+      layer.appendChild(box);
+      layer.onclick = (e) => { if (e.target === layer) close(); };
     }
 
     function drawTitles(page, codex) {

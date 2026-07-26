@@ -188,6 +188,24 @@ p { margin: 0 0 8px; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 .rp-close:hover { color: var(--text); }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
+
+/* ---------- 圖鑑物品說明彈窗 ---------- */
+.codex-pop { position: relative; text-align: center; max-width: 330px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
+.codex-pop.r-common { border-top-color: var(--r-common); }
+.codex-pop.r-rare { border-top-color: var(--r-rare); }
+.codex-pop.r-epic { border-top-color: var(--r-epic); }
+.codex-pop.r-legend { border-top-color: var(--r-legend); }
+.codex-pop.r-forbidden { border-top-color: var(--r-forbidden); }
+.cx-icon { font-size: 40px; line-height: 1; }
+.cx-name { font-size: 18px; font-weight: 600; margin-top: 8px; }
+.cx-sub { margin-top: 6px; }
+.cx-flavor { font-family: Georgia, "Songti TC", "Noto Serif TC", serif; font-size: 13.5px; line-height: 1.85; color: var(--text); opacity: .92; background: #17171f; border-radius: 10px; padding: 12px 14px; margin: 14px 0; text-align: left; }
+.cx-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.cx-table td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cx-table tr:last-child td { border-bottom: 0; }
+.cx-k { color: var(--text-dim); text-align: left; }
+.cx-v { text-align: right; color: var(--text); }
+.cx-v.cx-atk { color: var(--gold); font-weight: 600; }
 .rp-title { font-size: 14px; color: var(--text-dim); margin-bottom: 8px; }
 .rp-lines { font-size: 17px; font-weight: 600; }
 .rp-bonus { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 15px; color: var(--gold); }
@@ -391,6 +409,9 @@ p { margin: 0 0 8px; }
 .codex-cell.r-rare { border-left-color: var(--r-rare); } .codex-cell.r-epic { border-left-color: var(--r-epic); }
 .codex-cell.r-legend { border-left-color: var(--r-legend); } .codex-cell.r-forbidden { border-left-color: var(--r-forbidden); }
 .codex-cell.silh { opacity: 0.45; border-left-color: var(--border); }
+.codex-cell.has { cursor: pointer; transition: border-color .12s, transform .05s; }
+.codex-cell.has:hover { border-color: var(--border-strong); }
+.codex-cell.has:active { transform: scale(0.98); }
 .codex-icon { font-size: 24px; }
 .codex-name { font-size: 11px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

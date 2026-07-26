@@ -71,7 +71,7 @@ global.qsa = qsa;
 
 // ---------- 載入順序(需與 Code/build.js 的 BUILD_ORDER 一致)----------
 const ORDER = [
-  'data/config.js', 'data/continents.js', 'data/skills.js', 'data/classes.js', 'data/gacha_pools.js', 'data/bosses.js', 'data/instructors.js', 'data/recipes.js', 'data/armor.js',
+  'data/config.js', 'data/continents.js', 'data/skills.js', 'data/classes.js', 'data/gacha_pools.js', 'data/bosses.js', 'data/instructors.js', 'data/recipes.js', 'data/armor.js', 'data/lore.js',
   'core/utils.js', 'core/events.js', 'core/state.js',
   'systems/tasks.js', 'systems/progression.js', 'systems/combat.js', 'systems/gacha.js', 'systems/forge.js', 'systems/pets.js', 'systems/classes.js', 'systems/importer.js', 'systems/ai_prompt.js', 'systems/battlecode.js',
   'ui/components.js', 'ui/pages/home.js', 'ui/pages/tasks.js', 'ui/pages/publish.js', 'ui/pages/import.js', 'ui/pages/worldmap.js', 'ui/pages/continent.js', 'ui/pages/tower.js', 'ui/pages/battle.js', 'ui/pages/gacha.js', 'ui/pages/inventory.js', 'ui/pages/guild.js', 'ui/pages/codex.js', 'ui/pages/settings.js', 'ui/router.js',
