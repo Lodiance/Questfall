@@ -191,7 +191,14 @@ QF.systems.combat = (() => {
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
     if (rew.materials) { const mats = c.inventory.materials || (c.inventory.materials = {}); for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m]; }
-    if (rew.armorSet) { const bag = c.inventory.armorBag || (c.inventory.armorBag = []); rew.armorSet.forEach((ref) => { if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 }); }); } // 防具套
+    if (rew.armorSet) { // 防具套(進背包 + 圖鑑,§14)
+      const bag = c.inventory.armorBag || (c.inventory.armorBag = []);
+      const cx = QF.core.state.save.codex; if (!Array.isArray(cx.armor)) cx.armor = [];
+      rew.armorSet.forEach((ref) => {
+        if (!bag.some((a) => a.ref === ref)) bag.push({ iid: QF.core.utils.uuid(), ref, level: 0, breakthrough: 0 });
+        if (!cx.armor.includes(ref)) cx.armor.push(ref);
+      });
+    }
     QF.systems.progression.onBossDefeated(battle.bossRef);
     const res = { result: 'win', rewards: rew, boss };
     battle = null;

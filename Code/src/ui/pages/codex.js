@@ -19,10 +19,11 @@ QF.ui.pages.codex = {
       const codex = S.save.codex;
       const page = C.h('div', { class: 'page codex' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '圖鑑' })]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '寵物', '稱號', '徽章'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '稱號', '徽章'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawCollectibles(page, allItems('武器'), codex.weapons, true);
+      else if (tab === '防具') drawCollectibles(page, (QF.data.ARMOR || []), codex.armor || [], false);
       else if (tab === '寵物') drawCollectibles(page, allItems('寵物'), codex.pets, false);
       else if (tab === '稱號') drawTitles(page, codex);
       else drawBadges(page, codex);
@@ -53,6 +54,7 @@ QF.ui.pages.codex = {
     const COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
     const CONT_NAME = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
     const PET_DESC = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+    const PART_NAME = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
 
     function describeFlavor(it) {
       const L = QF.data.LORE || {};
@@ -63,7 +65,7 @@ QF.ui.pages.codex = {
         const tone = (L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力';
         return `「${base}此靈獸與冒險者結伴同行,能${tone}。」`;
       }
-      const term = (L.subtypeTerm || {})[it.子類型] || '兵刃';
+      const term = (L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃');
       const tone = ((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
       return `「${base}${tone}」`;
     }
@@ -83,6 +85,14 @@ QF.ui.pages.codex = {
     }
     function statRows(it) {
       const F = QF.systems.forge;
+      if (it.類型 === '防具') {
+        return [
+          ['部位', PART_NAME[it.部位] || it.部位],
+          ['攻擊力', String(Math.round(it.基礎ATK * COEFF(it.所屬大陸))), 'atk'],
+          ['特殊效果', effectText(it)],
+          ['獲得途徑', CONT_NAME(it.所屬大陸) + ' Boss 掉落'],
+        ];
+      }
       if (it.類型 === '寵物') {
         const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
         return [
@@ -106,6 +116,7 @@ QF.ui.pages.codex = {
       const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
       const rc = 'r-' + rarClass(it.稀有度);
       const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
+        : it.類型 === '防具' ? ((PART_NAME[it.部位] || '防具') + ' · ' + CONT_NAME(it.所屬大陸))
         : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CONT_NAME(it.所屬大陸)));
       const table = C.h('table', { class: 'cx-table' });
       statRows(it).forEach(([k, v, cls]) => table.appendChild(

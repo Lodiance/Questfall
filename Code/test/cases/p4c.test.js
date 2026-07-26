@@ -25,6 +25,6 @@ assert(cells.length>=9,'圖鑑武器格渲染');
 assert(cells.some(el=>el.classList.contains('silh')),'未取得武器顯示剪影');
 assert(!cells.some(el=>el.textContent.includes('緋色雙星')),'未取得禁忌不顯示於圖鑑');
 // 稱號分頁
-qsa(byId['page-container'],'.tab')[2].click();
+qsa(byId['page-container'],'.tab').find(t=>t.textContent==='稱號').click();
 assert(qsa(byId['page-container'],'.card').length>=2,'稱號分頁:公會+征服');
 console.log('\nP4c(圖鑑/隱藏職)冒煙完成。');

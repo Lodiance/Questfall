@@ -51,7 +51,7 @@ QF.core.state = (() => {
       updatedAt: now,
       activeCharacter: 0,
       characters: [newCharacter(characterName)],
-      codex: { weapons: [], pets: [], titles: [], badges: [] },
+      codex: { weapons: [], pets: [], titles: [], badges: [], armor: [] },
       settings: { displayTitle: 'guild', theme: 'dark' },
       importedPools: [],
     };
@@ -109,7 +109,7 @@ QF.core.state = (() => {
       activeCharacter: (typeof raw.activeCharacter === 'number' && raw.activeCharacter < chars.length)
         ? raw.activeCharacter : 0,
       characters: chars,
-      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [] }, raw.codex),
+      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex),
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };
