@@ -48,13 +48,14 @@ QF.systems.importer = (() => {
       let intervalDays = null;
       const m = /every:(\d+)/i.exec(備註 || '');
       if (m) intervalDays = parseInt(m[1], 10);
+      const 描述 = String(備註 || '').replace(/every:\d+/i, '').trim(); // 備註扣除 every:N 視為描述
       const f = {
         名稱: (名稱 || '').trim(),
         類型, 難度: 難度 || '',
         截止日: 截止日 || null,
         標籤: splitTags(標籤),
         母任務名: (母任務 || '').trim() || null,
-        intervalDays,
+        描述, intervalDays,
         weekdays: [],
       };
       return makeRow(line, f);
@@ -77,6 +78,10 @@ QF.systems.importer = (() => {
         else if (/^週期[:：]?\s*(\d+)$/.test(b)) { 類型 = '週期'; intervalDays = parseInt(b.match(/(\d+)/)[1], 10); }
         else if (b === '週期') 類型 = '週期';
       }
+      // 描述 // …(取到行尾;需先於 >母任務/#標籤 抽取,否則會被吃進去)
+      let 描述 = '';
+      const cm = /\/\/\s*(.*)$/.exec(rest);
+      if (cm) { 描述 = cm[1].trim(); rest = rest.slice(0, cm.index) + ' '; }
       // 母任務 >name
       let 母任務名 = null;
       const pm = /(?:^|\s)>\s*([^@#]+?)(?:\s+[@#]|$)/.exec(rest);
@@ -89,7 +94,7 @@ QF.systems.importer = (() => {
       const 標籤 = [...rest.matchAll(/#([^\s#@>]+)/g)].map((x) => x[1]);
       rest = rest.replace(/#[^\s#@>]+/g, ' ');
       const 名稱 = rest.replace(/\s+/g, ' ').trim();
-      return makeRow(line, { 名稱, 類型, 難度, 截止日, 標籤, 母任務名, intervalDays, weekdays: [] });
+      return makeRow(line, { 名稱, 類型, 難度, 截止日, 標籤, 母任務名, 描述, intervalDays, weekdays: [] });
     });
   }
 
@@ -103,29 +108,40 @@ QF.systems.importer = (() => {
   function preview(text) {
     const format = detect(text);
     const rows = format === 'csv' ? parseCSV(text) : parseText(text);
-    const batchNames = new Set(rows.filter((r) => r.ok).map((r) => r.task.名稱));
-    for (const r of rows) {
-      if (r.ok && r.task.母任務名) {
-        const p = r.task.母任務名;
-        if (!batchNames.has(p) && !findExistingByName(p)) {
-          r.ok = false;
-          r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`;
+    // 母任務檢查:以固定點迭代處理連鎖失效(母任務那列失效 → 其子任務也一併失效),
+    // 確保預覽與實際建立一致。
+    let changed = true;
+    while (changed) {
+      changed = false;
+      const names = new Set(rows.filter((r) => r.ok).map((r) => r.task.名稱));
+      for (const r of rows) {
+        if (r.ok && r.task.母任務名) {
+          const p = r.task.母任務名;
+          if (!names.has(p) && !findExistingByName(p)) {
+            r.ok = false;
+            r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`;
+            changed = true;
+          }
         }
       }
     }
+    // 重複標示(warning,不擋匯入):名稱已存在於現有(未封存)任務
+    for (const r of rows) if (r.ok) r.dup = !!findExistingByName(r.task.名稱);
     return { format, rows };
   }
 
-  /** 預覽結果 → 確認寫入(§5)。以工作佇列拓樸建立:母任務先於子任務;每列各建一次;循環保護。 */
-  function commit(rows) {
-    const okRows = rows.filter((r) => r.ok);
+  /** 預覽結果 → 確認寫入(§5)。以工作佇列拓樸建立:母任務先於子任務;每列各建一次;循環保護。
+   * opts.skipExisting=true → 略過名稱已存在(未封存)的列(子任務仍會關聯到既有同名母任務)。 */
+  function commit(rows, opts) {
+    let okRows = rows.filter((r) => r.ok);
+    if (opts && opts.skipExisting) okRows = okRows.filter((r) => !findExistingByName(r.task.名稱));
     const batchNames = new Set(okRows.map((r) => r.task.名稱));
     const nameToId = {}; // 名稱 → 首次建立的 id(供子任務關聯)
     const created = [];
     const createOne = (f) => {
       const 母任務id = f.母任務名 ? (nameToId[f.母任務名] || (findExistingByName(f.母任務名) || {}).id || null) : null;
       const t = QF.systems.tasks.create({
-        名稱: f.名稱, 描述: '', 類型: f.類型, 難度: f.難度,
+        名稱: f.名稱, 描述: f.描述 || '', 類型: f.類型, 難度: f.難度,
         截止日: f.截止日 || null, 標籤: f.標籤 || [], 母任務id,
         intervalDays: f.intervalDays || null, weekdays: f.weekdays || [],
       });

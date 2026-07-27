@@ -28,7 +28,11 @@ CSV(首行表頭):
 [黃金][每日] 背50個NLP單字 @2026-08-01 #學習
 [史詩][里程碑] 完成論文第三章 @2026-09-15 #研究
 [黃金] 撰寫第三章大綱 @2026-08-05 #研究 >完成論文第三章
-[白銀][週期:3] 整理實驗紀錄 #研究`,
+[白銀][週期:3] 整理實驗紀錄 #研究
+[黃金] 分析資料 #研究 >完成論文第三章 // 這串在 // 之後會存成任務描述
+
+順序不限:子任務可寫在母任務前面,系統會自動先建母任務。
+同名任務會在預覽標「已存在」,可勾選略過。`,
       }),
     ]);
     page.appendChild(help);
@@ -52,9 +56,10 @@ CSV(首行表頭):
       if (!text) { C.toast('請先貼上內容'); return; }
       const { format, rows } = I.preview(text);
       const okRows = rows.filter((r) => r.ok);
+      const dupCount = okRows.filter((r) => r.dup).length;
       previewBox.appendChild(C.h('div', { class: 'preview-head' }, [
         C.h('span', { text: `偵測格式:${format === 'csv' ? 'CSV' : '簡易文字'}` }),
-        C.h('span', { class: 'muted', text: `可匯入 ${okRows.length} 筆 / 共 ${rows.length} 筆` }),
+        C.h('span', { class: 'muted', text: `可匯入 ${okRows.length} 筆 / 共 ${rows.length} 筆` + (dupCount ? ` · ${dupCount} 筆同名已存在` : '') }),
       ]));
 
       rows.forEach((r) => {
@@ -64,7 +69,9 @@ CSV(首行表頭):
           if (t.截止日) meta.push('@' + t.截止日);
           if (t.母任務名) meta.push('▸ ' + t.母任務名);
           if ((t.標籤 || []).length) meta.push(t.標籤.map((x) => '#' + x).join(' '));
-          previewBox.appendChild(C.h('div', { class: 'prow ok' }, [
+          if (t.描述) meta.push('📝 ' + t.描述);
+          if (r.dup) meta.push('⚠ 已存在,將重複建立');
+          previewBox.appendChild(C.h('div', { class: 'prow ok' + (r.dup ? ' dup' : '') }, [
             C.h('span', { class: 'prow-name', text: t.名稱 }),
             C.h('span', { class: 'prow-meta', text: meta.join(' · ') }),
           ]));
@@ -77,17 +84,24 @@ CSV(首行表頭):
       });
 
       if (okRows.length) {
-        previewBox.appendChild(C.h('div', { class: 'form-actions' }, [
-          C.h('button', {
-            class: 'btn primary', text: `確認匯入 ${okRows.length} 筆`,
-            onClick: () => {
-              const created = I.commit(rows);
-              C.toast(`已匯入 ${created.length} 筆任務`, 'success');
-              ta.value = ''; previewBox.innerHTML = '';
-              QF.ui.router.goto('tasks');
-            },
-          }),
-        ]));
+        const skipChk = C.h('input', { type: 'checkbox' });
+        const actions = [];
+        if (dupCount) {
+          actions.push(C.h('label', { class: 'check-row' }, [skipChk, C.h('span', { text: ` 略過已存在的 ${dupCount} 筆同名任務` })]));
+        }
+        const confirmBtn = C.h('button', {
+          class: 'btn primary', text: `確認匯入 ${okRows.length} 筆`,
+          onClick: () => {
+            const skip = skipChk.checked;
+            const created = I.commit(rows, { skipExisting: skip });
+            C.toast(`已匯入 ${created.length} 筆任務` + (skip && dupCount ? `(略過 ${dupCount} 筆同名)` : ''), 'success');
+            ta.value = ''; previewBox.innerHTML = '';
+            QF.ui.router.goto('tasks');
+          },
+        });
+        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${okRows.length - (skipChk.checked ? dupCount : 0)} 筆`; });
+        actions.push(C.h('div', { class: 'form-actions' }, [confirmBtn]));
+        previewBox.appendChild(C.h('div', {}, actions));
       }
     }
   },

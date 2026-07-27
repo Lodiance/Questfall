@@ -51,4 +51,26 @@ assert(T.complete(z.id) === null, '封存任務不可完成');
 T.unarchive(z.id);
 assert(z.狀態 === '待辦' && z.完成時間 === null, '解除封存 → 還原為待辦(可再做)');
 
-console.log('\n任務匯入/刪除/相依/封存冒煙完成。');
+// ---- // → 描述(且不污染名稱/母任務)----
+S.newSave('描述匯入');
+const pvD = I.preview('[鑽石] 分析 #研究 >母任務X // 這是描述\n[史詩][里程碑] 母任務X #研究');
+assert(pvD.rows.every((r) => r.ok), '母子 + // 描述 全部有效');
+const rA = pvD.rows.find((r) => r.task.名稱 === '分析');
+assert(rA.task.描述 === '這是描述' && rA.task.母任務名 === '母任務X', '// 後存成描述,母任務名不被污染');
+I.commit(pvD.rows);
+c = S.char();
+const tA = c.tasks.find((t) => t.名稱 === '分析');
+assert(tA.描述 === '這是描述' && c.tasks.find((t) => t.id === tA.母任務id).名稱 === '母任務X', '建立後描述與母子關聯皆正確');
+
+// ---- 重複標示 + 略過 ----
+S.newSave('重複匯入'); c = S.char();
+T.create({ 名稱: '重複任務', 難度: '白銀', 類型: '一次性' });
+const pvR = I.preview('[黃金] 重複任務 #研究\n[白銀] 新任務 #研究');
+assert(pvR.rows.find((r) => r.task.名稱 === '重複任務').dup === true, '同名既有任務 → 標記 dup');
+assert(pvR.rows.find((r) => r.task.名稱 === '新任務').dup === false, '不同名 → 非 dup');
+const cSkip = I.commit(pvR.rows, { skipExisting: true });
+assert(cSkip.length === 1 && cSkip[0].名稱 === '新任務', '略過已存在 → 只建新任務');
+const cAll = I.commit(pvR.rows);
+assert(cAll.length === 2, '不略過 → 兩筆都建(允許刻意重複)');
+
+console.log('\n任務匯入/刪除/相依/封存/描述/重複冒煙完成。');

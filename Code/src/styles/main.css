@@ -226,6 +226,7 @@ p { margin: 0 0 8px; }
 .prow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; margin-bottom: 5px; font-size: 12px; }
 .prow.ok { background: var(--surface); border-left: 3px solid var(--success); }
 .prow.err { background: rgba(226, 75, 74, 0.08); border-left: 3px solid var(--danger); }
+.prow.ok.dup { border-left-color: var(--gold); }
 .prow-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prow-meta { color: var(--text-dim); flex-shrink: 0; }
 .prow.err .prow-meta { color: #f0a0a0; }
