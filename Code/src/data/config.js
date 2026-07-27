@@ -19,7 +19,7 @@ QF.data.CONFIG = {
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
   diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
-  milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
+  milestoneParentRewardRatio: 0.8, // §4.2 母任務自動結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
 
   /* §4.7 區間獎勵 + 完成 Bonus(EXP/金幣:等級縮放 + ±區間;建立時鎖定隱藏、完成揭曉) */
   reward: {

@@ -110,19 +110,36 @@ QF.systems.importer = (() => {
     const rows = format === 'csv' ? parseCSV(text) : parseText(text);
     // 母任務檢查:以固定點迭代處理連鎖失效(母任務那列失效 → 其子任務也一併失效),
     // 確保預覽與實際建立一致。
+    const rank = QF.data.CONFIG.diffRank;
     let changed = true;
     while (changed) {
       changed = false;
-      const names = new Set(rows.filter((r) => r.ok).map((r) => r.task.名稱));
+      const okRows = rows.filter((r) => r.ok);
+      const names = new Set(okRows.map((r) => r.task.名稱));
+      const byName = {}; okRows.forEach((r) => { if (!(r.task.名稱 in byName)) byName[r.task.名稱] = r.task; });
       for (const r of rows) {
-        if (r.ok && r.task.母任務名) {
-          const p = r.task.母任務名;
-          if (!names.has(p) && !findExistingByName(p)) {
-            r.ok = false;
-            r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`;
-            changed = true;
-          }
+        if (!r.ok || !r.task.母任務名) continue;
+        const p = r.task.母任務名;
+        if (!names.has(p) && !findExistingByName(p)) {
+          r.ok = false; r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`; changed = true; continue;
         }
+        const parent = names.has(p) ? byName[p] : findExistingByName(p);
+        if (parent.類型 === '每日' || parent.類型 === '週期') {
+          r.ok = false; r.error = `母任務「${p}」為每日/週期,不可作為母任務`; changed = true; continue;
+        }
+        if (rank(r.task.難度) > rank(parent.難度)) {
+          r.ok = false; r.error = `子任務級別(${r.task.難度})不可高於母任務「${p}」(${parent.難度})`; changed = true; continue;
+        }
+      }
+    }
+    // 循環偵測(§5):本批次內母任務關係成環 → 標錯
+    const parentNameOf = {}; rows.forEach((r) => { if (r.ok && r.task.母任務名) parentNameOf[r.task.名稱] = r.task.母任務名; });
+    for (const r of rows) {
+      if (!r.ok || !r.task.母任務名) continue;
+      const seen = new Set([r.task.名稱]); let cur = r.task.母任務名;
+      while (cur && parentNameOf[cur]) {
+        if (seen.has(cur)) { r.ok = false; r.error = '母任務關係形成循環'; break; }
+        seen.add(cur); cur = parentNameOf[cur];
       }
     }
     // 重複判定(§5):比對現有未封存任務的「名稱 + 截止日 + 母任務名」

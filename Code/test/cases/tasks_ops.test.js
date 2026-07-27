@@ -112,12 +112,35 @@ assert(!probe.ok && probe.descendantCount === 2, '刪頂層前偵測到 2 個後
 const rMulti = T.remove(gg.id, { cascade: true });
 assert(rMulti.ok && rMulti.removed === 3 && c.tasks.length === 0, '多層 cascade → 中/底一併刪,不留孤兒');
 
-// ---- 封存的母任務不因子任務完成而被結算(不會被「復活」)----
+// ---- 封存母子相依 + 封存不被「復活」----
 S.newSave('封存母'); c = S.char();
 const am = T.create({ 名稱: '封存母', 難度: '鑽石', 類型: '一次性' });
 const ac = T.create({ 名稱: '其子', 難度: '白銀', 母任務id: am.id });
-T.archive(am.id);
-T.complete(ac.id);
-assert(am.狀態 === '封存', '封存的母任務不因子任務完成而變完成');
+const ar = T.archive(am.id);
+assert(!ar.ok && ar.hasChildren, '有子任務的母任務不可單獨封存(需一併)');
+T.archive(am.id, { cascade: true });
+assert(am.狀態 === '封存' && ac.狀態 === '封存', 'cascade 封存 → 母子一併封存');
+assert(T.complete(ac.id) === null, '封存的子任務不可完成');
+assert(am.狀態 === '封存', '封存母任務維持封存(settle 守衛)');
 
-console.log('\n任務匯入/刪除/相依/封存/描述/重複/母任務完成/多層冒煙完成。');
+// ---- 母子級別/類型規則(relationViolation)----
+S.newSave('級別規則'); c = S.char();
+const par = T.create({ 名稱: '父任務', 難度: '黃金', 類型: '一次性' });
+assert(T.relationViolation({ 難度: '鑽石', 類型: '一次性', 母任務id: par.id }, null), '子任務級別(鑽石)高於母任務(黃金)→ 擋');
+assert(!T.relationViolation({ 難度: '白銀', 類型: '一次性', 母任務id: par.id }, null), '子任務級別(白銀)≤ 母任務 → 通過');
+const dailyP = T.create({ 名稱: '每日父', 難度: '鑽石', 類型: '每日' });
+assert(T.relationViolation({ 難度: '白銀', 類型: '一次性', 母任務id: dailyP.id }, null), '每日任務不可作為母任務 → 擋');
+T.create({ 名稱: '高階子', 難度: '史詩', 母任務id: par.id });
+assert(T.relationViolation({ 難度: '黃金', 類型: '一次性', 母任務id: null }, par.id), '母任務級別(黃金)低於子任務(史詩)→ 擋');
+assert(T.relationViolation({ 難度: '鑽石', 類型: '每日', 母任務id: null }, par.id), '有子任務者不可設為每日 → 擋');
+
+// ---- 匯入:級別/每日母任務/循環 阻擋 ----
+S.newSave('匯入規則');
+const pvHi = I.preview('[史詩][里程碑] 母M #x\n[神話] 過強子 >母M #x');
+assert(pvHi.rows.find((r) => r.raw.includes('過強子')).ok === false, '匯入:子任務級別高於母任務 → 標錯');
+const pvDaily = I.preview('[黃金][每日] 每日母 #x\n[白銀] 其子 >每日母 #x');
+assert(pvDaily.rows.find((r) => r.raw.includes('其子')).ok === false, '匯入:每日任務作母任務 → 標錯');
+const pvCyc = I.preview('[鑽石] A >B\n[鑽石] B >A');
+assert(pvCyc.rows.every((r) => !r.ok), '匯入:A↔B 循環 → 兩列皆標錯');
+
+console.log('\n任務匯入/刪除/相依/封存/描述/重複/母任務完成/多層/規則冒煙完成。');

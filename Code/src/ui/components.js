@@ -231,7 +231,8 @@ QF.ui.components = (() => {
       while (cur && cur.母任務id && !seen.has(cur.id)) { seen.add(cur.id); if (cur.母任務id === ancId) return true; cur = c.tasks.find((x) => x.id === cur.母任務id); }
       return false;
     };
-    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
+    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.類型 !== '每日' && x.類型 !== '週期'
+      && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
     const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
     const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
@@ -293,6 +294,8 @@ QF.ui.components = (() => {
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
+            const rv = T.relationViolation(fields, isEdit ? task.id : null); // §4 母子級別/類型規則
+            if (rv) { toast(rv, 'error'); return; }
             if (isEdit) { T.update(task.id, fields); close(); return; }
             // §5 防重複:名稱+截止日+母任務三者皆同 → 不允許;僅同名 → 詢問
             if (T.exactDuplicate(fields.名稱, fields.截止日, fields.母任務id)) {
@@ -310,6 +313,15 @@ QF.ui.components = (() => {
     const close = modal(form);
     nameIn.focus();
   }
+
+  // 母任務自動結算 → 以 toast 告知(與子任務獎勵彈窗共存,不搶 modal;§4.2)
+  QF.core.events.on('task:completed', (e) => {
+    if (!e || !e.milestone || !e.task) return;
+    const r = e.rewards || {}; const parts = [];
+    if (r.exp) parts.push('＋' + r.exp + ' EXP');
+    if (r.gold) parts.push('🪙＋' + r.gold);
+    toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
+  });
 
   return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
 })();

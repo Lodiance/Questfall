@@ -108,12 +108,19 @@ QF.ui.pages.tasks = {
           () => { const r = T.remove(t.id); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
       }
     }
+    /** 封存(母子相依:有子任務則一併封存)*/
+    function archiveTask(t) {
+      const r = T.archive(t.id); // 探測(有子任務時不會真封存,回傳後代數)
+      if (r.ok) return;
+      C.confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
+        () => { T.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
+    }
     /** 任務操作列:編輯 / 封存(未封存時)/ 刪除 */
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
         t.狀態 !== '封存'
-          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); archiveTask(t); } })
           : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
         C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
       ]);

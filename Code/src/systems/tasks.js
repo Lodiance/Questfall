@@ -78,6 +78,33 @@ QF.systems.tasks = (() => {
   /** 是否為母任務(有未封存子任務)*/
   function hasChildren(t) { return char().tasks.some((x) => x.母任務id === t.id && x.狀態 !== '封存'); }
 
+  /**
+   * 母子關係規則檢查(§4)。回傳違規描述字串,或 null 表通過。
+   * - 每日/週期任務不可作為母任務(否則母任務無法結算)。
+   * - 母任務級別不可低於任一子任務(反之子任務級別不可高於母任務)。
+   * taskId 傳入時同時檢查「此任務作為母任務」的約束(編輯情境)。
+   */
+  function relationViolation(fields, taskId) {
+    const c = char(); const rank = C().diffRank;
+    if (fields.母任務id) {
+      const p = c.tasks.find((x) => x.id === fields.母任務id);
+      if (p) {
+        if (p.類型 === '每日' || p.類型 === '週期') return '每日/週期任務不可作為母任務';
+        if (rank(fields.難度) > rank(p.難度)) return `子任務級別(${fields.難度})不可高於母任務(${p.難度})`;
+      }
+    }
+    if (taskId) {
+      const kids = c.tasks.filter((x) => x.母任務id === taskId && x.狀態 !== '封存');
+      if (kids.length) {
+        if (fields.類型 === '每日' || fields.類型 === '週期') return '有子任務的任務不可設為每日/週期';
+        let maxRank = -1, worst = null;
+        kids.forEach((k) => { const r = rank(k.難度); if (r > maxRank) { maxRank = r; worst = k; } });
+        if (rank(fields.難度) < maxRank) return `母任務級別(${fields.難度})不可低於子任務「${worst.名稱}」(${worst.難度})`;
+      }
+    }
+    return null;
+  }
+
   /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
   function update(id, fields) {
     const t = find(id);
@@ -92,7 +119,19 @@ QF.systems.tasks = (() => {
     return t;
   }
 
-  function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
+  /** 封存(§4)。母子相依:有子任務時需 cascade 一併封存(比照刪除)。*/
+  function archive(id, opts) {
+    const c = char(); const t = find(id); if (!t) return { ok: false, msg: '找不到任務' };
+    const directKids = c.tasks.filter((x) => x.母任務id === id && x.狀態 !== '封存').length;
+    if (directKids && !(opts && opts.cascade)) {
+      return { ok: false, hasChildren: true, childCount: directKids, descendantCount: descendantIds(id).size, msg: '此母任務仍有子任務,需一併封存' };
+    }
+    const targets = new Set([id]);
+    if (opts && opts.cascade) descendantIds(id).forEach((x) => targets.add(x));
+    c.tasks.forEach((x) => { if (targets.has(x.id)) x.狀態 = '封存'; });
+    state().persist(); events().emit('task:changed');
+    return { ok: true };
+  }
   /** 解除封存 → 還原為待辦(清完成時間,重新可做)*/
   function unarchive(id) { const t = find(id); if (t && t.狀態 === '封存') { t.狀態 = '待辦'; t.完成時間 = null; state().persist(); events().emit('task:changed'); } }
   /**
@@ -347,7 +386,7 @@ QF.systems.tasks = (() => {
 
   return {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
-    exactDuplicate, sameNameActive, taskParentName, hasChildren,
+    exactDuplicate, sameNameActive, taskParentName, hasChildren, relationViolation,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };

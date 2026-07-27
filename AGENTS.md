@@ -59,7 +59,9 @@
 
 **任務管理修正(v1.2)**
 - **任務清單改遞迴巢狀樹**([tasks.js](Code/src/ui/pages/tasks.js) `renderNode`/`parentHeader`;**主頁今日任務**同機制 [home.js](Code/src/ui/pages/home.js) `homeNode`):**任何有子任務的母任務**(不限里程碑)皆為可摺疊群組,母→子→孫**多層巢狀**、預設收合、循環保護。篩選以 `passesDeep`/`passDeep` 讓被篩到的子任務其祖先鏈一併顯示;`狀態=封存` 檢視走平鋪;切換收合會重繪(`expanded`/`homeExpanded` Set 保留狀態)。⚠ 測試 shim 需 `insertBefore/firstChild`(已補於 `test/harness.js`)。
-- **母任務完成相依(修 bug)**:原本只擋里程碑手動完成,非里程碑母任務可被提早完成 → 不合理。改為 `tasks.hasChildren` 判定,**任何有子任務的母任務都不可手動完成**(`complete` 回 null、`taskCard` 不顯示完成鈕),只由子任務全完成後 `settleMilestoneIfDone` **自動結算**;該結算並會**往上層層遞迴**結算多層母任務。
+- **母任務完成相依(修 bug)**:原本只擋里程碑手動完成,非里程碑母任務可被提早完成 → 不合理。改為 `tasks.hasChildren` 判定,**任何有子任務的母任務都不可手動完成**(`complete` 回 null、`taskCard` 不顯示完成鈕),只由子任務全完成後 `settleMilestoneIfDone` **自動結算**(獎勵 **×0.8**,`CONFIG.milestoneParentRewardRatio`;子任務已各自發獎);該結算**往上層層遞迴**,並在完成時以 **toast** 告知(components 監聽 `task:completed` 的 `milestone` 旗標)。
+- **母子關係規則** `tasks.relationViolation`(表單 + 匯入預覽共用):母任務級別不可低於子任務、每日/週期不可作母任務;母任務下拉排除每日/週期與自身後代;匯入預覽另擋**批次內循環**。違規在表單以 toast、在匯入以該列標錯。
+- **cascade 刪除/封存**:`remove`/`archive` 皆以 `descendantIds` **遞迴含孫層**(避免孤兒);母任務有子任務時 UI 跳「含 N 個子孫任務」確認再一併處理。`settleMilestoneIfDone` 加「封存母任務不結算」守衛。
 - **母子同批匯入**:`importer.commit` 改工作佇列拓樸建立(母任務先於子任務,順序不限、每列建一次、循環保護);`preview` 只要母任務名在本批次或既有即通過,並以固定點迭代處理連鎖失效(母列失效→子列一併失效,預覽=實際)。
 - **匯入 `// 描述` 語法**:簡易文字行尾 `// …`(需先於 `>母任務`/`#標籤` 抽取)存進任務 `描述`;CSV 備註扣除 `every:N` 亦視為描述。
 - **防重複(三鍵:名稱+截止日+母任務)**:`tasks.exactDuplicate/sameNameActive`。`preview` 給每列 `r.dupType`:`exact`(三者皆同,**一律不建**,commit 直接排除)/`name`(僅同名,soft,預設建立、可勾「略過同名」)/null。手動新增(`taskForm`)同規則:exact → toast 擋下;僅同名 → confirm 詢問。重匯同一份清單 → exact 全數自動排除。**已知邊界**:同一次貼上內兩列完全相同不互相判重(僅比對既有任務)。
@@ -83,6 +85,7 @@
 - **多角色槽**:`state` 已支援 `characters[]`,但**無切換/新增 UI**(P4 原訂)。
 - **二週目**:僅 `tower['ng+']` 旗標 + 攻略塔頁預留開關,無實際內容(§16 非目標)。**開發規劃見 [`Doc/roadmap-ng-plus.md`](Doc/roadmap-ng-plus.md)**。
 - **PC 佈局**:側欄 + 主頁雙欄已做;其餘頁面桌面版仍偏手機式,可再提資訊密度。
+- **低風險待辦**:`tasks.hasChildren` 在每張任務卡渲染都掃全表(O(n²));任務量大時可改預先建 parent→children 索引一次。目前個人用量無感,暫緩。
 
 **平衡待調(都在 CONFIG,試玩後調)**
 - **攻略塔低層偏硬**:`tower.bossHp(1)≈68k` 但 `apCapPerBattle.tower(1)≈82`,低層需 c6 頂裝 + 高效連段才過。可調 `tower.bossHp`/`apCapPerBattle.tower`。
