@@ -188,7 +188,6 @@ p { margin: 0 0 8px; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 .rp-close:hover { color: var(--text); }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
-.sh-right { display: flex; align-items: center; gap: 10px; }
 
 /* ---------- 圖鑑物品說明彈窗 ---------- */
 .codex-pop { position: relative; text-align: center; max-width: 330px; padding-top: 10px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }

@@ -73,10 +73,7 @@ QF.ui.pages.home = {
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [
           C.h('span', { text: '今日任務' }),
-          C.h('div', { class: 'sh-right' }, [
-            C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
-            C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
-          ]),
+          C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
         ]),
         listEl,
       ]);

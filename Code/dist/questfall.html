@@ -195,7 +195,6 @@ p { margin: 0 0 8px; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 .rp-close:hover { color: var(--text); }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
-.sh-right { display: flex; align-items: center; gap: 10px; }
 
 /* ---------- 圖鑑物品說明彈窗 ---------- */
 .codex-pop { position: relative; text-align: center; max-width: 330px; padding-top: 10px; animation: popIn .2s ease-out; border-top: 3px solid var(--border-strong); }
@@ -3479,10 +3478,7 @@ QF.ui.pages.home = {
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [
           C.h('span', { text: '今日任務' }),
-          C.h('div', { class: 'sh-right' }, [
-            C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
-            C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
-          ]),
+          C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
         ]),
         listEl,
       ]);
