@@ -82,4 +82,24 @@ const pvN2 = I.preview('[黃金] 固定任務 @2026-10-10 #研究\n[白銀] 全�
 const cSkip = I.commit(pvN2.rows, { skipExisting: true });
 assert(cSkip.length === 1 && cSkip[0].名稱 === '全新任務', 'skipExisting → 略過 soft 同名,只建全新');
 
-console.log('\n任務匯入/刪除/相依/封存/描述/重複冒煙完成。');
+// ---- 母任務(非里程碑)不可手動完成;子任務全完成才自動結算 ----
+S.newSave('母完成'); c = S.char();
+const mpar = T.create({ 名稱: '母', 難度: '鑽石', 類型: '一次性' });
+const ca = T.create({ 名稱: '子甲', 難度: '白銀', 母任務id: mpar.id });
+const cb = T.create({ 名稱: '子乙', 難度: '白銀', 母任務id: mpar.id });
+assert(T.hasChildren(mpar) && T.complete(mpar.id) === null, '有子任務的母任務不可手動完成');
+assert(mpar.狀態 === '待辦', '被擋後母任務仍待辦');
+T.complete(ca.id);
+assert(mpar.狀態 !== '完成', '僅一個子完成 → 母未結算');
+T.complete(cb.id);
+assert(mpar.狀態 === '完成', '子任務全完成 → 母自動結算');
+
+// ---- 多層自動結算(孫完成 → 父、祖層層結算)----
+S.newSave('多層結算'); c = S.char();
+const g = T.create({ 名稱: '祖', 難度: '鑽石', 類型: '一次性' });
+const m = T.create({ 名稱: '父', 難度: '鑽石', 類型: '一次性', 母任務id: g.id });
+const s = T.create({ 名稱: '孫', 難度: '白銀', 母任務id: m.id });
+T.complete(s.id);
+assert(m.狀態 === '完成' && g.狀態 === '完成', '孫完成 → 父與祖層層自動結算');
+
+console.log('\n任務匯入/刪除/相依/封存/描述/重複/母任務完成冒煙完成。');

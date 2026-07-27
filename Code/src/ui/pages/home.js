@@ -7,6 +7,27 @@ QF.ui.pages.home = {
   render(container) {
     const C = QF.ui.components, S = QF.core.state, P = QF.systems.progression,
       T = QF.systems.tasks, U = QF.core.utils, cfg = QF.data.CONFIG, evs = QF.core.events;
+    const homeExpanded = new Set(); // 主頁今日任務:展開中的母任務(跨重繪保留)
+
+    /** 今日任務遞迴巢狀渲染(與任務管理頁同機制;母任務可摺疊,預設收合)*/
+    function homeNode(t, kidsOf, passDeep, seen) {
+      if (seen.has(t.id)) return C.h('span'); seen.add(t.id);
+      const kids = kidsOf(t.id).filter((k) => passDeep(k));
+      if (!kids.length) return C.taskCard(t);
+      const collapsed = !homeExpanded.has(t.id);
+      const done = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
+      const group = C.h('div', { class: 'milestone-group' + (collapsed ? ' collapsed' : '') });
+      const head = C.taskCard(t); head.classList.add('milestone-head');
+      const toggle = C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸',
+        onClick: (e) => { e.stopPropagation(); if (homeExpanded.has(t.id)) homeExpanded.delete(t.id); else homeExpanded.add(t.id); draw(); } });
+      head.insertBefore(toggle, head.firstChild);
+      head.appendChild(C.h('span', { class: 'ms-count' + (done === kids.length ? ' full' : ''), text: `${done}/${kids.length}` }));
+      group.appendChild(head);
+      const wrap = C.h('div', { class: 'ms-children' });
+      kids.forEach((k) => wrap.appendChild(homeNode(k, kidsOf, passDeep, seen)));
+      group.appendChild(wrap);
+      return group;
+    }
 
     function draw() {
       const c = S.char();
@@ -64,11 +85,14 @@ QF.ui.pages.home = {
           C.h('button', { class: 'btn primary', text: '＋ 新增任務', onClick: () => C.taskForm() }),
         ]));
       } else {
-        list.slice().sort((a, b) => {
-          const da = T.isRecurring(a) ? T.isDoneToday(a) : a.狀態 === '完成';
-          const db = T.isRecurring(b) ? T.isDoneToday(b) : b.狀態 === '完成';
-          return (da ? 1 : 0) - (db ? 1 : 0);
-        }).forEach((t) => listEl.appendChild(C.taskCard(t)));
+        // 遞迴巢狀:母任務可摺疊(預設收合),把今日任務歸到其母任務下,方便任務多時尋找
+        const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
+        const todayIds = new Set(list.map((t) => t.id));
+        const active = c.tasks.filter((t) => t.狀態 !== '封存');
+        const kidsOf = (id) => active.filter((x) => x.母任務id === id);
+        const passDeep = (t, seen) => { seen = seen || new Set(); if (seen.has(t.id)) return false; seen.add(t.id); return todayIds.has(t.id) || kidsOf(t.id).some((k) => passDeep(k, seen)); };
+        const roots = active.filter((t) => (!t.母任務id || !byId[t.母任務id] || byId[t.母任務id].狀態 === '封存') && passDeep(t));
+        roots.forEach((t) => listEl.appendChild(homeNode(t, kidsOf, passDeep, new Set())));
       }
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [

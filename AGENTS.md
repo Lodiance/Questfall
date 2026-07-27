@@ -58,7 +58,8 @@
 - **背包摺疊式** + **星星收藏**(`inventory.starred` 置頂排序)。
 
 **任務管理修正(v1.2)**
-- **任務清單改遞迴巢狀樹**([tasks.js](Code/src/ui/pages/tasks.js) `renderNode`/`parentHeader`):**任何有子任務的母任務**(不再限里程碑類型)皆為可摺疊群組,母→子→孫**多層巢狀**、預設收合、循環保護;標頭仍是完整任務卡(可完成/編輯/封存/刪除)。篩選以 `passesDeep` 讓被篩到的子任務其祖先鏈一併顯示;`狀態=封存` 檢視走平鋪。切換收合會重繪(`expanded` Set 保留狀態)。⚠ 測試 shim 需 `insertBefore/firstChild`(已補於 `test/harness.js`)。
+- **任務清單改遞迴巢狀樹**([tasks.js](Code/src/ui/pages/tasks.js) `renderNode`/`parentHeader`;**主頁今日任務**同機制 [home.js](Code/src/ui/pages/home.js) `homeNode`):**任何有子任務的母任務**(不限里程碑)皆為可摺疊群組,母→子→孫**多層巢狀**、預設收合、循環保護。篩選以 `passesDeep`/`passDeep` 讓被篩到的子任務其祖先鏈一併顯示;`狀態=封存` 檢視走平鋪;切換收合會重繪(`expanded`/`homeExpanded` Set 保留狀態)。⚠ 測試 shim 需 `insertBefore/firstChild`(已補於 `test/harness.js`)。
+- **母任務完成相依(修 bug)**:原本只擋里程碑手動完成,非里程碑母任務可被提早完成 → 不合理。改為 `tasks.hasChildren` 判定,**任何有子任務的母任務都不可手動完成**(`complete` 回 null、`taskCard` 不顯示完成鈕),只由子任務全完成後 `settleMilestoneIfDone` **自動結算**;該結算並會**往上層層遞迴**結算多層母任務。
 - **母子同批匯入**:`importer.commit` 改工作佇列拓樸建立(母任務先於子任務,順序不限、每列建一次、循環保護);`preview` 只要母任務名在本批次或既有即通過,並以固定點迭代處理連鎖失效(母列失效→子列一併失效,預覽=實際)。
 - **匯入 `// 描述` 語法**:簡易文字行尾 `// …`(需先於 `>母任務`/`#標籤` 抽取)存進任務 `描述`;CSV 備註扣除 `every:N` 亦視為描述。
 - **防重複(三鍵:名稱+截止日+母任務)**:`tasks.exactDuplicate/sameNameActive`。`preview` 給每列 `r.dupType`:`exact`(三者皆同,**一律不建**,commit 直接排除)/`name`(僅同名,soft,預設建立、可勾「略過同名」)/null。手動新增(`taskForm`)同規則:exact → toast 擋下;僅同名 → confirm 詢問。重匯同一份清單 → exact 全數自動排除。**已知邊界**:同一次貼上內兩列完全相同不互相判重(僅比對既有任務)。

@@ -108,7 +108,7 @@ QF.ui.components = (() => {
     ];
     if (doneToday) {
       kids.push(h('span', { class: 'task-done-mark', html: '✓' }));
-    } else if (opts.showComplete !== false && task.類型 !== '里程碑') {
+    } else if (opts.showComplete !== false && task.類型 !== '里程碑' && !QF.systems.tasks.hasChildren(task)) {
       kids.push(h('button', {
         class: 'task-check', 'aria-label': '完成任務', html: '✓',
         onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },

@@ -75,6 +75,8 @@ QF.systems.tasks = (() => {
   }
   /** 是否有同名(未封存)任務 */
   function sameNameActive(名稱) { return char().tasks.some((t) => t.狀態 !== '封存' && t.名稱 === 名稱); }
+  /** 是否為母任務(有未封存子任務)*/
+  function hasChildren(t) { return char().tasks.some((x) => x.母任務id === t.id && x.狀態 !== '封存'); }
 
   /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
   function update(id, fields) {
@@ -190,12 +192,13 @@ QF.systems.tasks = (() => {
 
   /**
    * 完成任務 — 核心結算(§4)。
-   * 里程碑母任務不可直接完成(由子步驟全完成自動結算)。
+   * 母任務(里程碑或任何有子任務者)不可手動完成 → 由子任務全部完成後自動結算(§4.2)。
    */
   function complete(id) {
     const c = char();
     const t = find(id);
     if (!t || t.狀態 === '封存' || t.類型 === '里程碑') return null;
+    if (hasChildren(t)) return null; // 母任務不可手動完成;需子任務全完成後自動結算
     const today = utils().todayStr();
     if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
 
@@ -241,6 +244,7 @@ QF.systems.tasks = (() => {
     const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
     c.stats.tasksCompleted++;
     events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id); // 多層:往上層層結算
   }
 
   /** 完成每日任務後,若今日應完成者全數達成 → 更新 Streak(§4.4) */
@@ -331,7 +335,7 @@ QF.systems.tasks = (() => {
 
   return {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
-    exactDuplicate, sameNameActive, taskParentName,
+    exactDuplicate, sameNameActive, taskParentName, hasChildren,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };
