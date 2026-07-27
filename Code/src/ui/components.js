@@ -56,7 +56,7 @@ QF.ui.components = (() => {
     const layer = document.getElementById('modal-layer');
     layer.hidden = false; layer.innerHTML = ''; layer.classList.add('drawer-layer');
     const box = h('div', { class: 'side-drawer' }, [node]);
-    const close = () => { box.classList.remove('open'); layer.classList.remove('drawer-layer'); setTimeout(() => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; }, 220); };
+    const close = () => { box.classList.remove('open'); setTimeout(() => { layer.hidden = true; layer.innerHTML = ''; layer.classList.remove('drawer-layer'); layer.onclick = null; }, 220); };
     layer.appendChild(box);
     requestAnimationFrame(() => box.classList.add('open'));
     layer.onclick = (e) => { if (e.target === layer) close(); };
