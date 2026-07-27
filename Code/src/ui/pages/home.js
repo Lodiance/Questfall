@@ -61,7 +61,7 @@ QF.ui.pages.home = {
       if (!list.length) {
         listEl.appendChild(C.h('div', { class: 'empty' }, [
           C.h('p', { text: '今天沒有排定任務。' }),
-          C.h('button', { class: 'btn primary', text: '＋ 新增任務', onClick: () => QF.ui.router.goto('tasks', { add: true }) }),
+          C.h('button', { class: 'btn primary', text: '＋ 新增任務', onClick: () => C.taskForm() }),
         ]));
       } else {
         list.slice().sort((a, b) => {
@@ -73,7 +73,10 @@ QF.ui.pages.home = {
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [
           C.h('span', { text: '今日任務' }),
-          C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+          C.h('div', { class: 'sh-right' }, [
+            C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+            C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
+          ]),
         ]),
         listEl,
       ]);

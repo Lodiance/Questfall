@@ -6,7 +6,10 @@ QF.ui.pages.publish = {
   render(container) {
     const C = QF.ui.components, A = QF.systems.aiPrompt;
     const page = C.h('div', { class: 'page publish' });
-    page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '發布任務(AI 拆解)' })]));
+    page.appendChild(C.h('div', { class: 'toolbar' }, [
+      C.h('div', { class: 'toolbar-title', text: '發布任務(AI 拆解)' }),
+      C.h('div', { class: 'toolbar-actions' }, [C.h('button', { class: 'btn', text: '← 任務管理', onClick: () => QF.ui.router.goto('tasks') })]),
+    ]));
 
     page.appendChild(C.h('div', { class: 'muted small', style: { marginBottom: '12px' }, text: '填寫任務 → 產生提示詞並複製 → 貼到你自己的 Claude 對話 → 把回傳貼回「匯入」頁。不呼叫任何 API。' }));
 

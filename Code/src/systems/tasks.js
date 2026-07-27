@@ -80,10 +80,22 @@ QF.systems.tasks = (() => {
   }
 
   function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
-  function remove(id) {
+  /**
+   * 刪除任務(§4)。母子相依:母任務不可早於子任務刪除。
+   * - 無子任務:直接刪。
+   * - 有子任務:需 opts.cascade=true 才一併刪(母+子同時移除,不違反「母先於子」)。
+   */
+  function remove(id, opts) {
     const c = char();
-    const i = c.tasks.findIndex((t) => t.id === id);
-    if (i >= 0) { c.tasks.splice(i, 1); state().persist(); events().emit('task:changed'); }
+    const t = find(id); if (!t) return { ok: false, msg: '找不到任務' };
+    const kidIds = c.tasks.filter((x) => x.母任務id === id).map((x) => x.id);
+    if (kidIds.length && !(opts && opts.cascade)) {
+      return { ok: false, hasChildren: true, childCount: kidIds.length, msg: '此母任務仍有子任務,需一併刪除' };
+    }
+    const drop = new Set([id, ...(opts && opts.cascade ? kidIds : [])]);
+    c.tasks = c.tasks.filter((x) => !drop.has(x.id));
+    state().persist(); events().emit('task:changed');
+    return { ok: true, removed: drop.size };
   }
 
   /** 建立/改難度時擲定 EXP/金幣(等級縮放 × ±區間;鎖定於任務)§4.7 */

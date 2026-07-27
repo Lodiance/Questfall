@@ -97,44 +97,54 @@ QF.systems.importer = (() => {
     return char().tasks.find((t) => t.狀態 !== '封存' && t.名稱 === name);
   }
 
-  /** 偵測 + 解析 + 母任務關聯標註 → 預覽用 */
+  /** 偵測 + 解析 + 母任務關聯標註 → 預覽用。
+   * 母任務可與子任務「同批一起匯入」:只要母任務名出現在本批次(任意順序)或已存在即可,
+   * 建立時(commit)會自動先建母任務再建子任務(§5)。 */
   function preview(text) {
     const format = detect(text);
     const rows = format === 'csv' ? parseCSV(text) : parseText(text);
-    const seen = new Set();
+    const batchNames = new Set(rows.filter((r) => r.ok).map((r) => r.task.名稱));
     for (const r of rows) {
       if (r.ok && r.task.母任務名) {
         const p = r.task.母任務名;
-        const before = seen.has(p);
-        const existing = !!findExistingByName(p);
-        if (!before && !existing) {
-          const laterInBatch = rows.some((x) => x.ok && x.task.名稱 === p);
+        if (!batchNames.has(p) && !findExistingByName(p)) {
           r.ok = false;
-          r.error = laterInBatch ? `母任務「${p}」需先於子任務出現` : `找不到母任務「${p}」`;
+          r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`;
         }
       }
-      if (r.ok) seen.add(r.task.名稱);
     }
     return { format, rows };
   }
 
-  /** 預覽結果 → 確認寫入(逐筆 tasks.create,處理母子關聯) */
+  /** 預覽結果 → 確認寫入(§5)。以工作佇列拓樸建立:母任務先於子任務;每列各建一次;循環保護。 */
   function commit(rows) {
-    const nameToId = {};
+    const okRows = rows.filter((r) => r.ok);
+    const batchNames = new Set(okRows.map((r) => r.task.名稱));
+    const nameToId = {}; // 名稱 → 首次建立的 id(供子任務關聯)
     const created = [];
-    for (const r of rows) {
-      if (!r.ok) continue;
-      const f = r.task;
-      let 母任務id = null;
-      if (f.母任務名) 母任務id = nameToId[f.母任務名] || (findExistingByName(f.母任務名) || {}).id || null;
+    const createOne = (f) => {
+      const 母任務id = f.母任務名 ? (nameToId[f.母任務名] || (findExistingByName(f.母任務名) || {}).id || null) : null;
       const t = QF.systems.tasks.create({
         名稱: f.名稱, 描述: '', 類型: f.類型, 難度: f.難度,
         截止日: f.截止日 || null, 標籤: f.標籤 || [], 母任務id,
         intervalDays: f.intervalDays || null, weekdays: f.weekdays || [],
       });
-      nameToId[f.名稱] = t.id;
+      if (nameToId[f.名稱] == null) nameToId[f.名稱] = t.id;
       created.push(t);
+    };
+    // 母任務在本批次且尚未建立 → 先跳過,待其建立後再建;反覆掃描直到無進展
+    const pending = okRows.slice();
+    let progress = true;
+    while (pending.length && progress) {
+      progress = false;
+      for (let i = 0; i < pending.length;) {
+        const f = pending[i].task;
+        const waiting = f.母任務名 && batchNames.has(f.母任務名) && nameToId[f.母任務名] == null;
+        if (waiting) { i++; continue; }
+        createOne(f); pending.splice(i, 1); progress = true;
+      }
     }
+    pending.forEach((r) => createOne(r.task)); // 殘留(循環相依)→ 以既有母任務或無母任務建立
     return created;
   }
 

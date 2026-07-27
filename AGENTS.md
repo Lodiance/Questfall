@@ -57,6 +57,11 @@
 - **防具系統**:`data/armor.js` + forge 裝備欄 + `totalATK` 併入;Boss 掉整套。**人物圖紙娃娃**(頭/胸/腳/雙手武器/寵物欄;空欄留白)+ **裝備詳情側邊抽屜**。
 - **背包摺疊式** + **星星收藏**(`inventory.starred` 置頂排序)。
 
+**任務管理修正(v1.2)**
+- **母子同批匯入**:`importer.commit` 改工作佇列拓樸建立(母任務先於子任務,順序不限、每列建一次、循環保護);`preview` 只要母任務名在本批次或既有即通過。
+- **共用任務表單** `components.taskForm`:主頁「＋ 新增」就地開彈窗,取消/建立都停在主頁(不再跳任務管理頁)。AI 發布 / 匯入頁加「← 任務管理」返回鈕。
+- **任務刪除**:`tasks.remove(id, {cascade})` — 母任務有子任務時擋下(回 `hasChildren`),需 cascade 一併刪(母子同時移除,符合「母不早於子刪除」);完成相依本就正確(里程碑母任務不可直接完成,子步驟全完成才自動結算)。
+
 **修掉的實際 Bug**
 - `forge.isMainClassWeapon` 只查 `CLASSES` → 上位職被動不生效 → 改用 `classes.classById`(含上位/隱藏)。
 - `router.routes` 有重複 `codex` 鍵(後者 `ready:false` 覆蓋)→ 移除。

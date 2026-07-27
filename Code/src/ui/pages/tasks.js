@@ -60,14 +60,7 @@ QF.ui.pages.tasks = {
 
     function row(t) {
       const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' });
-      // 操作列:封存 / 刪除
-      const actions = C.h('div', { class: 'task-actions' }, [
-        C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
-        t.狀態 !== '封存'
-          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
-          : C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmModal('確定刪除此任務?', () => T.remove(t.id), { danger: true, okText: '刪除' }); } }),
-      ]);
-      card.appendChild(actions);
+      card.appendChild(taskActions(t));
       return card;
     }
 
@@ -90,12 +83,7 @@ QF.ui.pages.tasks = {
           C.h('div', { class: 'task-meta', text: `里程碑 · ${doneKids}/${kids.length} 子任務完成` }),
         ]),
         C.h('span', { class: 'ms-count' + (kids.length && doneKids === kids.length ? ' full' : ''), text: `${doneKids}/${kids.length}` }),
-        C.h('div', { class: 'task-actions' }, [
-          C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(parent); } }),
-          parent.狀態 !== '封存'
-            ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(parent.id); } })
-            : C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmModal('確定刪除此任務?', () => T.remove(parent.id), { danger: true, okText: '刪除' }); } }),
-        ]),
+        taskActions(parent),
       ]);
       group.appendChild(header);
 
@@ -109,90 +97,27 @@ QF.ui.pages.tasks = {
       return group;
     }
 
-    function openForm(task) {
-      const isEdit = !!task;
+    function openForm(task) { C.taskForm(task); } // 共用表單(§14),就地彈窗、不跳頁
+
+    /** 刪除任務(§4:母任務不可早於子任務刪除 → 有子任務則一併刪) */
+    function deleteTask(t) {
       const c = S.char();
-      const f = {
-        名稱: task ? task.名稱 : '',
-        類型: task ? task.類型 : '一次性',
-        難度: task ? task.難度 : '黃金',
-        截止日: task ? (task.截止日 || '') : '',
-        標籤: task ? (task.標籤 || []).join(' ') : '',
-        母任務id: task ? (task.母任務id || '') : '',
-        intervalDays: task ? (task.intervalDays || 3) : 3,
-        weekdays: task ? (task.weekdays || []).slice() : [],
-      };
-      const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
-
-      const nameIn = C.h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
-      const typeSel = C.h('select', { class: 'in' }, T.TYPES.map((v) => C.h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
-      const diffSel = C.h('select', { class: 'in' }, T.DIFFS.map((v) => C.h('option', { value: v, text: v, selected: f.難度 === v ? 'selected' : null })));
-      const dateIn = C.h('input', { class: 'in', type: 'date', value: f.截止日 });
-      const tagIn = C.h('input', { class: 'in', value: f.標籤, placeholder: '標籤(空白分隔,免 #)' });
-      const parentSel = C.h('select', { class: 'in' }, [C.h('option', { value: '', text: '(無母任務)' }),
-        ...parents.map((p) => C.h('option', { value: p.id, text: p.名稱, selected: f.母任務id === p.id ? 'selected' : null }))]);
-      const intervalIn = C.h('input', { class: 'in', type: 'number', min: '1', value: String(f.intervalDays) });
-      typeSel.value = f.類型; diffSel.value = f.難度; parentSel.value = f.母任務id || '';
-      const WD = ['日', '一', '二', '三', '四', '五', '六'];
-      const wdBtns = WD.map((lbl, i) => C.h('button', {
-        type: 'button', class: 'wd' + (f.weekdays.includes(i) ? ' on' : ''), text: lbl,
-        onClick: (e) => { e.preventDefault(); const el = e.currentTarget; if (f.weekdays.includes(i)) { f.weekdays = f.weekdays.filter((x) => x !== i); el.classList.remove('on'); } else { f.weekdays.push(i); el.classList.add('on'); } },
-      }));
-      const wdRow = C.h('div', { class: 'field cond', dataset: { cond: 'daily' } }, [C.h('label', { text: '每週指定(空=每天)' }), C.h('div', { class: 'wd-row' }, wdBtns)]);
-      const intervalRow = C.h('div', { class: 'field cond', dataset: { cond: 'interval' } }, [C.h('label', { text: '週期間隔(天)' }), intervalIn]);
-
-      const rewardNote = C.h('div', { class: 'reward-note' });
-      function updateReward() {
-        const d = QF.data.CONFIG.diffOf(diffSel.value);
-        if (!d) return;
-        const lv = QF.core.state.char().level; const R = QF.data.CONFIG.reward; const m = R.levelScale(lv);
-        const rng = (b) => `${Math.round(b * m * (1 - R.variance))}–${Math.round(b * m * (1 + R.variance))}`;
-        rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`;
+      const kids = c.tasks.filter((x) => x.母任務id === t.id);
+      if (kids.length) {
+        C.confirmModal(`「${t.名稱}」為里程碑母任務,含 ${kids.length} 個子任務,將一併刪除?`,
+          () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
+      } else {
+        C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
+          () => { const r = T.remove(t.id); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
       }
-      function updateCond() {
-        wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
-        intervalRow.style.display = typeSel.value === '週期' ? '' : 'none';
-      }
-      diffSel.addEventListener('change', updateReward);
-      typeSel.addEventListener('change', updateCond);
-      updateReward(); updateCond();
-
-      const form = C.h('div', { class: 'form' }, [
-        C.h('h3', { text: isEdit ? '編輯任務' : '新增任務' }),
-        C.h('div', { class: 'field' }, [C.h('label', { text: '名稱' }), nameIn]),
-        C.h('div', { class: 'field-row' }, [
-          C.h('div', { class: 'field' }, [C.h('label', { text: '類型' }), typeSel]),
-          C.h('div', { class: 'field' }, [C.h('label', { text: '難度' }), diffSel]),
-        ]),
-        intervalRow, wdRow,
-        C.h('div', { class: 'field-row' }, [
-          C.h('div', { class: 'field' }, [C.h('label', { text: '截止日(選填)' }), dateIn]),
-          C.h('div', { class: 'field' }, [C.h('label', { text: '母任務(里程碑)' }), parentSel]),
-        ]),
-        C.h('div', { class: 'field' }, [C.h('label', { text: '標籤' }), tagIn]),
-        rewardNote,
-        C.h('div', { class: 'form-actions' }, [
-          C.h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
-          C.h('button', {
-            class: 'btn primary', text: isEdit ? '儲存' : '建立',
-            onClick: () => {
-              const fields = {
-                名稱: nameIn.value.trim(), 類型: typeSel.value, 難度: diffSel.value,
-                截止日: dateIn.value || null,
-                標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
-                母任務id: parentSel.value || null,
-                intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
-                weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
-              };
-              if (!fields.名稱) { C.toast('請輸入任務名稱', 'error'); return; }
-              if (isEdit) T.update(task.id, fields); else T.create(fields);
-              close();
-            },
-          }),
-        ]),
+    }
+    /** 任務操作列:編輯 / 封存(未封存時)/ 刪除 */
+    function taskActions(t) {
+      return C.h('div', { class: 'task-actions' }, [
+        C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
+        t.狀態 !== '封存' ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } }) : null,
+        C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
       ]);
-      const close = C.modal(form);
-      nameIn.focus();
     }
 
     const handler = () => draw();

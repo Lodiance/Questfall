@@ -213,5 +213,84 @@ QF.ui.components = (() => {
     ]);
   }
 
-  return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, progressBar, rarityBadge, continentBanner, diffClass };
+  /** 共用新增/編輯任務表單(彈窗)。可從任務管理頁或主頁就地開啟,不跳頁。§14 */
+  function taskForm(task) {
+    const T = QF.systems.tasks, S = QF.core.state, CFG = QF.data.CONFIG;
+    const isEdit = !!task; const c = S.char();
+    const f = {
+      名稱: task ? task.名稱 : '', 類型: task ? task.類型 : '一次性', 難度: task ? task.難度 : '黃金',
+      截止日: task ? (task.截止日 || '') : '', 標籤: task ? (task.標籤 || []).join(' ') : '',
+      母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
+      weekdays: task ? (task.weekdays || []).slice() : [],
+    };
+    const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
+    const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
+    const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
+    const diffSel = h('select', { class: 'in' }, T.DIFFS.map((v) => h('option', { value: v, text: v, selected: f.難度 === v ? 'selected' : null })));
+    const dateIn = h('input', { class: 'in', type: 'date', value: f.截止日 });
+    const tagIn = h('input', { class: 'in', value: f.標籤, placeholder: '標籤(空白分隔,免 #)' });
+    const parentSel = h('select', { class: 'in' }, [h('option', { value: '', text: '(無母任務)' }),
+      ...parents.map((p) => h('option', { value: p.id, text: p.名稱, selected: f.母任務id === p.id ? 'selected' : null }))]);
+    const intervalIn = h('input', { class: 'in', type: 'number', min: '1', value: String(f.intervalDays) });
+    typeSel.value = f.類型; diffSel.value = f.難度; parentSel.value = f.母任務id || '';
+    const WD = ['日', '一', '二', '三', '四', '五', '六'];
+    const wdBtns = WD.map((lbl, i) => h('button', {
+      type: 'button', class: 'wd' + (f.weekdays.includes(i) ? ' on' : ''), text: lbl,
+      onClick: (e) => { e.preventDefault(); const el = e.currentTarget; if (f.weekdays.includes(i)) { f.weekdays = f.weekdays.filter((x) => x !== i); el.classList.remove('on'); } else { f.weekdays.push(i); el.classList.add('on'); } },
+    }));
+    const wdRow = h('div', { class: 'field cond' }, [h('label', { text: '每週指定(空=每天)' }), h('div', { class: 'wd-row' }, wdBtns)]);
+    const intervalRow = h('div', { class: 'field cond' }, [h('label', { text: '週期間隔(天)' }), intervalIn]);
+    const rewardNote = h('div', { class: 'reward-note' });
+    function updateReward() {
+      const d = CFG.diffOf(diffSel.value); if (!d) return;
+      const lv = S.char().level; const R = CFG.reward; const m = R.levelScale(lv);
+      const rng = (b) => `${Math.round(b * m * (1 - R.variance))}–${Math.round(b * m * (1 + R.variance))}`;
+      rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`;
+    }
+    function updateCond() {
+      wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
+      intervalRow.style.display = typeSel.value === '週期' ? '' : 'none';
+    }
+    diffSel.addEventListener('change', updateReward);
+    typeSel.addEventListener('change', updateCond);
+    updateReward(); updateCond();
+    const form = h('div', { class: 'form' }, [
+      h('h3', { text: isEdit ? '編輯任務' : '新增任務' }),
+      h('div', { class: 'field' }, [h('label', { text: '名稱' }), nameIn]),
+      h('div', { class: 'field-row' }, [
+        h('div', { class: 'field' }, [h('label', { text: '類型' }), typeSel]),
+        h('div', { class: 'field' }, [h('label', { text: '難度' }), diffSel]),
+      ]),
+      intervalRow, wdRow,
+      h('div', { class: 'field-row' }, [
+        h('div', { class: 'field' }, [h('label', { text: '截止日(選填)' }), dateIn]),
+        h('div', { class: 'field' }, [h('label', { text: '母任務(里程碑)' }), parentSel]),
+      ]),
+      h('div', { class: 'field' }, [h('label', { text: '標籤' }), tagIn]),
+      rewardNote,
+      h('div', { class: 'form-actions' }, [
+        h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
+        h('button', {
+          class: 'btn primary', text: isEdit ? '儲存' : '建立',
+          onClick: () => {
+            const fields = {
+              名稱: nameIn.value.trim(), 類型: typeSel.value, 難度: diffSel.value,
+              截止日: dateIn.value || null,
+              標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
+              母任務id: parentSel.value || null,
+              intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
+              weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
+            };
+            if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
+            if (isEdit) T.update(task.id, fields); else T.create(fields);
+            close();
+          },
+        }),
+      ]),
+    ]);
+    const close = modal(form);
+    nameIn.focus();
+  }
+
+  return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
 })();

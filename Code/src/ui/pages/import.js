@@ -7,7 +7,10 @@ QF.ui.pages.import = {
     const C = QF.ui.components, I = QF.systems.importer;
 
     const page = C.h('div', { class: 'page import' });
-    page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '匯入任務' })]));
+    page.appendChild(C.h('div', { class: 'toolbar' }, [
+      C.h('div', { class: 'toolbar-title', text: '匯入任務' }),
+      C.h('div', { class: 'toolbar-actions' }, [C.h('button', { class: 'btn', text: '← 任務管理', onClick: () => QF.ui.router.goto('tasks') })]),
+    ]));
 
     const help = C.h('details', { class: 'help' }, [
       C.h('summary', { text: '格式說明(CSV / 簡易文字,自動偵測)' }),
