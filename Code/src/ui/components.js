@@ -225,7 +225,13 @@ QF.ui.components = (() => {
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
-    const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
+    // 母任務可為「任何未封存任務」(不再限里程碑);編輯時排除自己與自己的後代以防循環
+    const isDescendantOf = (candId, ancId) => {
+      const seen = new Set(); let cur = c.tasks.find((x) => x.id === candId);
+      while (cur && cur.母任務id && !seen.has(cur.id)) { seen.add(cur.id); if (cur.母任務id === ancId) return true; cur = c.tasks.find((x) => x.id === cur.母任務id); }
+      return false;
+    };
+    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
     const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
     const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
