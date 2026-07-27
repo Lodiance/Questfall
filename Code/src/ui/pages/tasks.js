@@ -115,7 +115,9 @@ QF.ui.pages.tasks = {
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
-        t.狀態 !== '封存' ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } }) : null,
+        t.狀態 !== '封存'
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
+          : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
         C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
       ]);
     }

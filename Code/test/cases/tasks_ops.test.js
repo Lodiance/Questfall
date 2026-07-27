@@ -42,4 +42,13 @@ assert(mp2.狀態 !== '完成', '僅部分子任務完成 → 母任務未結算
 T.complete(b.id);
 assert(mp2.狀態 === '完成', '子任務全完成 → 母任務自動結算(母不早於子結束)');
 
-console.log('\n任務匯入/刪除/相依冒煙完成。');
+// ---- 封存 / 解除封存 可逆 ----
+S.newSave('封存'); c = S.char();
+const z = T.create({ 名稱: '要封存的任務', 難度: '白銀', 類型: '一次性' });
+T.archive(z.id);
+assert(z.狀態 === '封存', '封存 → 狀態=封存');
+assert(T.complete(z.id) === null, '封存任務不可完成');
+T.unarchive(z.id);
+assert(z.狀態 === '待辦' && z.完成時間 === null, '解除封存 → 還原為待辦(可再做)');
+
+console.log('\n任務匯入/刪除/相依/封存冒煙完成。');
