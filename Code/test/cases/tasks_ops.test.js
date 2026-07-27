@@ -102,4 +102,22 @@ const s = T.create({ 名稱: '孫', 難度: '白銀', 母任務id: m.id });
 T.complete(s.id);
 assert(m.狀態 === '完成' && g.狀態 === '完成', '孫完成 → 父與祖層層自動結算');
 
-console.log('\n任務匯入/刪除/相依/封存/描述/重複/母任務完成冒煙完成。');
+// ---- 多層 cascade 刪除:頂層 → 所有後代一併刪(不留孤兒)----
+S.newSave('多層刪除'); c = S.char();
+const gg = T.create({ 名稱: '頂', 難度: '鑽石', 類型: '一次性' });
+const pp = T.create({ 名稱: '中', 難度: '鑽石', 類型: '一次性', 母任務id: gg.id });
+T.create({ 名稱: '底', 難度: '白銀', 類型: '一次性', 母任務id: pp.id });
+const probe = T.remove(gg.id);
+assert(!probe.ok && probe.descendantCount === 2, '刪頂層前偵測到 2 個後代(中+底)');
+const rMulti = T.remove(gg.id, { cascade: true });
+assert(rMulti.ok && rMulti.removed === 3 && c.tasks.length === 0, '多層 cascade → 中/底一併刪,不留孤兒');
+
+// ---- 封存的母任務不因子任務完成而被結算(不會被「復活」)----
+S.newSave('封存母'); c = S.char();
+const am = T.create({ 名稱: '封存母', 難度: '鑽石', 類型: '一次性' });
+const ac = T.create({ 名稱: '其子', 難度: '白銀', 母任務id: am.id });
+T.archive(am.id);
+T.complete(ac.id);
+assert(am.狀態 === '封存', '封存的母任務不因子任務完成而變完成');
+
+console.log('\n任務匯入/刪除/相依/封存/描述/重複/母任務完成/多層冒煙完成。');

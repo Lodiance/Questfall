@@ -100,14 +100,26 @@ QF.systems.tasks = (() => {
    * - 無子任務:直接刪。
    * - 有子任務:需 opts.cascade=true 才一併刪(母+子同時移除,不違反「母先於子」)。
    */
+  /** 某任務的所有後代 id(遞迴;循環安全)*/
+  function descendantIds(id) {
+    const c = char(); const out = new Set(); let frontier = [id];
+    while (frontier.length) {
+      const next = [];
+      c.tasks.forEach((x) => { if (x.母任務id && frontier.includes(x.母任務id) && !out.has(x.id)) { out.add(x.id); next.push(x.id); } });
+      frontier = next;
+    }
+    return out;
+  }
   function remove(id, opts) {
     const c = char();
     const t = find(id); if (!t) return { ok: false, msg: '找不到任務' };
-    const kidIds = c.tasks.filter((x) => x.母任務id === id).map((x) => x.id);
-    if (kidIds.length && !(opts && opts.cascade)) {
-      return { ok: false, hasChildren: true, childCount: kidIds.length, msg: '此母任務仍有子任務,需一併刪除' };
+    const directKids = c.tasks.filter((x) => x.母任務id === id).length;
+    if (directKids && !(opts && opts.cascade)) {
+      const total = descendantIds(id).size;
+      return { ok: false, hasChildren: true, childCount: directKids, descendantCount: total, msg: '此母任務仍有子任務,需一併刪除' };
     }
-    const drop = new Set([id, ...(opts && opts.cascade ? kidIds : [])]);
+    const drop = new Set([id]);
+    if (opts && opts.cascade) descendantIds(id).forEach((x) => drop.add(x)); // 遞迴含孫層,避免孤兒
     c.tasks = c.tasks.filter((x) => !drop.has(x.id));
     state().persist(); events().emit('task:changed');
     return { ok: true, removed: drop.size };
@@ -234,7 +246,7 @@ QF.systems.tasks = (() => {
   function settleMilestoneIfDone(parentId) {
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
-    if (!parent || parent.狀態 === '完成') return;
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return; // 封存的母任務不自動結算
     const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
     if (children.length === 0) return;
     const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));

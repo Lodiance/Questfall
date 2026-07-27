@@ -99,7 +99,9 @@ QF.ui.pages.tasks = {
       const c = S.char();
       const kids = c.tasks.filter((x) => x.母任務id === t.id);
       if (kids.length) {
-        C.confirmModal(`「${t.名稱}」含 ${kids.length} 個子任務,將一併刪除?`,
+        const blocked = T.remove(t.id); // 探測:回傳含所有後代數(不會真的刪)
+        const total = blocked.descendantCount || kids.length;
+        C.confirmModal(`「${t.名稱}」含 ${total} 個子孫任務,將一併刪除?`,
           () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
       } else {
         C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
