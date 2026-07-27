@@ -500,7 +500,7 @@ QF.data.CONFIG = {
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
   diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
-  milestoneParentRewardRatio: 0.5, // §4.2 母任務結算 = 難度獎勵 ×0.5(向下取整)
+  milestoneParentRewardRatio: 0.8, // §4.2 母任務自動結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
 
   /* §4.7 區間獎勵 + 完成 Bonus(EXP/金幣:等級縮放 + ±區間;建立時鎖定隱藏、完成揭曉) */
   reward: {
@@ -1498,6 +1498,33 @@ QF.systems.tasks = (() => {
   /** 是否為母任務(有未封存子任務)*/
   function hasChildren(t) { return char().tasks.some((x) => x.母任務id === t.id && x.狀態 !== '封存'); }
 
+  /**
+   * 母子關係規則檢查(§4)。回傳違規描述字串,或 null 表通過。
+   * - 每日/週期任務不可作為母任務(否則母任務無法結算)。
+   * - 母任務級別不可低於任一子任務(反之子任務級別不可高於母任務)。
+   * taskId 傳入時同時檢查「此任務作為母任務」的約束(編輯情境)。
+   */
+  function relationViolation(fields, taskId) {
+    const c = char(); const rank = C().diffRank;
+    if (fields.母任務id) {
+      const p = c.tasks.find((x) => x.id === fields.母任務id);
+      if (p) {
+        if (p.類型 === '每日' || p.類型 === '週期') return '每日/週期任務不可作為母任務';
+        if (rank(fields.難度) > rank(p.難度)) return `子任務級別(${fields.難度})不可高於母任務(${p.難度})`;
+      }
+    }
+    if (taskId) {
+      const kids = c.tasks.filter((x) => x.母任務id === taskId && x.狀態 !== '封存');
+      if (kids.length) {
+        if (fields.類型 === '每日' || fields.類型 === '週期') return '有子任務的任務不可設為每日/週期';
+        let maxRank = -1, worst = null;
+        kids.forEach((k) => { const r = rank(k.難度); if (r > maxRank) { maxRank = r; worst = k; } });
+        if (rank(fields.難度) < maxRank) return `母任務級別(${fields.難度})不可低於子任務「${worst.名稱}」(${worst.難度})`;
+      }
+    }
+    return null;
+  }
+
   /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
   function update(id, fields) {
     const t = find(id);
@@ -1512,7 +1539,19 @@ QF.systems.tasks = (() => {
     return t;
   }
 
-  function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
+  /** 封存(§4)。母子相依:有子任務時需 cascade 一併封存(比照刪除)。*/
+  function archive(id, opts) {
+    const c = char(); const t = find(id); if (!t) return { ok: false, msg: '找不到任務' };
+    const directKids = c.tasks.filter((x) => x.母任務id === id && x.狀態 !== '封存').length;
+    if (directKids && !(opts && opts.cascade)) {
+      return { ok: false, hasChildren: true, childCount: directKids, descendantCount: descendantIds(id).size, msg: '此母任務仍有子任務,需一併封存' };
+    }
+    const targets = new Set([id]);
+    if (opts && opts.cascade) descendantIds(id).forEach((x) => targets.add(x));
+    c.tasks.forEach((x) => { if (targets.has(x.id)) x.狀態 = '封存'; });
+    state().persist(); events().emit('task:changed');
+    return { ok: true };
+  }
   /** 解除封存 → 還原為待辦(清完成時間,重新可做)*/
   function unarchive(id) { const t = find(id); if (t && t.狀態 === '封存') { t.狀態 = '待辦'; t.完成時間 = null; state().persist(); events().emit('task:changed'); } }
   /**
@@ -1520,14 +1559,26 @@ QF.systems.tasks = (() => {
    * - 無子任務:直接刪。
    * - 有子任務:需 opts.cascade=true 才一併刪(母+子同時移除,不違反「母先於子」)。
    */
+  /** 某任務的所有後代 id(遞迴;循環安全)*/
+  function descendantIds(id) {
+    const c = char(); const out = new Set(); let frontier = [id];
+    while (frontier.length) {
+      const next = [];
+      c.tasks.forEach((x) => { if (x.母任務id && frontier.includes(x.母任務id) && !out.has(x.id)) { out.add(x.id); next.push(x.id); } });
+      frontier = next;
+    }
+    return out;
+  }
   function remove(id, opts) {
     const c = char();
     const t = find(id); if (!t) return { ok: false, msg: '找不到任務' };
-    const kidIds = c.tasks.filter((x) => x.母任務id === id).map((x) => x.id);
-    if (kidIds.length && !(opts && opts.cascade)) {
-      return { ok: false, hasChildren: true, childCount: kidIds.length, msg: '此母任務仍有子任務,需一併刪除' };
+    const directKids = c.tasks.filter((x) => x.母任務id === id).length;
+    if (directKids && !(opts && opts.cascade)) {
+      const total = descendantIds(id).size;
+      return { ok: false, hasChildren: true, childCount: directKids, descendantCount: total, msg: '此母任務仍有子任務,需一併刪除' };
     }
-    const drop = new Set([id, ...(opts && opts.cascade ? kidIds : [])]);
+    const drop = new Set([id]);
+    if (opts && opts.cascade) descendantIds(id).forEach((x) => drop.add(x)); // 遞迴含孫層,避免孤兒
     c.tasks = c.tasks.filter((x) => !drop.has(x.id));
     state().persist(); events().emit('task:changed');
     return { ok: true, removed: drop.size };
@@ -1654,7 +1705,7 @@ QF.systems.tasks = (() => {
   function settleMilestoneIfDone(parentId) {
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
-    if (!parent || parent.狀態 === '完成') return;
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return; // 封存的母任務不自動結算
     const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
     if (children.length === 0) return;
     const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
@@ -1755,7 +1806,7 @@ QF.systems.tasks = (() => {
 
   return {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
-    exactDuplicate, sameNameActive, taskParentName, hasChildren,
+    exactDuplicate, sameNameActive, taskParentName, hasChildren, relationViolation,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };
@@ -2964,19 +3015,36 @@ QF.systems.importer = (() => {
     const rows = format === 'csv' ? parseCSV(text) : parseText(text);
     // 母任務檢查:以固定點迭代處理連鎖失效(母任務那列失效 → 其子任務也一併失效),
     // 確保預覽與實際建立一致。
+    const rank = QF.data.CONFIG.diffRank;
     let changed = true;
     while (changed) {
       changed = false;
-      const names = new Set(rows.filter((r) => r.ok).map((r) => r.task.名稱));
+      const okRows = rows.filter((r) => r.ok);
+      const names = new Set(okRows.map((r) => r.task.名稱));
+      const byName = {}; okRows.forEach((r) => { if (!(r.task.名稱 in byName)) byName[r.task.名稱] = r.task; });
       for (const r of rows) {
-        if (r.ok && r.task.母任務名) {
-          const p = r.task.母任務名;
-          if (!names.has(p) && !findExistingByName(p)) {
-            r.ok = false;
-            r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`;
-            changed = true;
-          }
+        if (!r.ok || !r.task.母任務名) continue;
+        const p = r.task.母任務名;
+        if (!names.has(p) && !findExistingByName(p)) {
+          r.ok = false; r.error = `找不到母任務「${p}」(不在本批次,也非既有任務)`; changed = true; continue;
         }
+        const parent = names.has(p) ? byName[p] : findExistingByName(p);
+        if (parent.類型 === '每日' || parent.類型 === '週期') {
+          r.ok = false; r.error = `母任務「${p}」為每日/週期,不可作為母任務`; changed = true; continue;
+        }
+        if (rank(r.task.難度) > rank(parent.難度)) {
+          r.ok = false; r.error = `子任務級別(${r.task.難度})不可高於母任務「${p}」(${parent.難度})`; changed = true; continue;
+        }
+      }
+    }
+    // 循環偵測(§5):本批次內母任務關係成環 → 標錯
+    const parentNameOf = {}; rows.forEach((r) => { if (r.ok && r.task.母任務名) parentNameOf[r.task.名稱] = r.task.母任務名; });
+    for (const r of rows) {
+      if (!r.ok || !r.task.母任務名) continue;
+      const seen = new Set([r.task.名稱]); let cur = r.task.母任務名;
+      while (cur && parentNameOf[cur]) {
+        if (seen.has(cur)) { r.ok = false; r.error = '母任務關係形成循環'; break; }
+        seen.add(cur); cur = parentNameOf[cur];
       }
     }
     // 重複判定(§5):比對現有未封存任務的「名稱 + 截止日 + 母任務名」
@@ -3381,7 +3449,14 @@ QF.ui.components = (() => {
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
-    const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
+    // 母任務可為「任何未封存任務」(不再限里程碑);編輯時排除自己與自己的後代以防循環
+    const isDescendantOf = (candId, ancId) => {
+      const seen = new Set(); let cur = c.tasks.find((x) => x.id === candId);
+      while (cur && cur.母任務id && !seen.has(cur.id)) { seen.add(cur.id); if (cur.母任務id === ancId) return true; cur = c.tasks.find((x) => x.id === cur.母任務id); }
+      return false;
+    };
+    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.類型 !== '每日' && x.類型 !== '週期'
+      && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
     const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
     const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
@@ -3443,6 +3518,8 @@ QF.ui.components = (() => {
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
+            const rv = T.relationViolation(fields, isEdit ? task.id : null); // §4 母子級別/類型規則
+            if (rv) { toast(rv, 'error'); return; }
             if (isEdit) { T.update(task.id, fields); close(); return; }
             // §5 防重複:名稱+截止日+母任務三者皆同 → 不允許;僅同名 → 詢問
             if (T.exactDuplicate(fields.名稱, fields.截止日, fields.母任務id)) {
@@ -3460,6 +3537,15 @@ QF.ui.components = (() => {
     const close = modal(form);
     nameIn.focus();
   }
+
+  // 母任務自動結算 → 以 toast 告知(與子任務獎勵彈窗共存,不搶 modal;§4.2)
+  QF.core.events.on('task:completed', (e) => {
+    if (!e || !e.milestone || !e.task) return;
+    const r = e.rewards || {}; const parts = [];
+    if (r.exp) parts.push('＋' + r.exp + ' EXP');
+    if (r.gold) parts.push('🪙＋' + r.gold);
+    toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
+  });
 
   return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
 })();
@@ -3759,19 +3845,28 @@ QF.ui.pages.tasks = {
       const c = S.char();
       const kids = c.tasks.filter((x) => x.母任務id === t.id);
       if (kids.length) {
-        C.confirmModal(`「${t.名稱}」含 ${kids.length} 個子任務,將一併刪除?`,
+        const blocked = T.remove(t.id); // 探測:回傳含所有後代數(不會真的刪)
+        const total = blocked.descendantCount || kids.length;
+        C.confirmModal(`「${t.名稱}」含 ${total} 個子孫任務,將一併刪除?`,
           () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
       } else {
         C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
           () => { const r = T.remove(t.id); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
       }
     }
+    /** 封存(母子相依:有子任務則一併封存)*/
+    function archiveTask(t) {
+      const r = T.archive(t.id); // 探測(有子任務時不會真封存,回傳後代數)
+      if (r.ok) return;
+      C.confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
+        () => { T.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
+    }
     /** 任務操作列:編輯 / 封存(未封存時)/ 刪除 */
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
         t.狀態 !== '封存'
-          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); archiveTask(t); } })
           : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
         C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
       ]);
