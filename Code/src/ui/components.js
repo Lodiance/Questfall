@@ -103,6 +103,7 @@ QF.ui.components = (() => {
       h('div', { class: 'task-body' }, [
         h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
         h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
+        task.描述 ? h('div', { class: 'task-desc' }, task.描述) : null,
       ]),
     ];
     if (doneToday) {
@@ -220,11 +221,13 @@ QF.ui.components = (() => {
     const f = {
       名稱: task ? task.名稱 : '', 類型: task ? task.類型 : '一次性', 難度: task ? task.難度 : '黃金',
       截止日: task ? (task.截止日 || '') : '', 標籤: task ? (task.標籤 || []).join(' ') : '',
+      描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
     const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
+    const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
     const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
     const diffSel = h('select', { class: 'in' }, T.DIFFS.map((v) => h('option', { value: v, text: v, selected: f.難度 === v ? 'selected' : null })));
     const dateIn = h('input', { class: 'in', type: 'date', value: f.截止日 });
@@ -267,6 +270,7 @@ QF.ui.components = (() => {
         h('div', { class: 'field' }, [h('label', { text: '母任務(里程碑)' }), parentSel]),
       ]),
       h('div', { class: 'field' }, [h('label', { text: '標籤' }), tagIn]),
+      h('div', { class: 'field' }, [h('label', { text: '描述' }), descIn]),
       rewardNote,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
@@ -277,13 +281,22 @@ QF.ui.components = (() => {
               名稱: nameIn.value.trim(), 類型: typeSel.value, 難度: diffSel.value,
               截止日: dateIn.value || null,
               標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
+              描述: descIn.value.trim(),
               母任務id: parentSel.value || null,
               intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
-            if (isEdit) T.update(task.id, fields); else T.create(fields);
-            close();
+            if (isEdit) { T.update(task.id, fields); close(); return; }
+            // §5 防重複:名稱+截止日+母任務三者皆同 → 不允許;僅同名 → 詢問
+            if (T.exactDuplicate(fields.名稱, fields.截止日, fields.母任務id)) {
+              toast('已有完全相同的任務(名稱/截止日/母任務皆相同),未建立', 'error'); return;
+            }
+            if (T.sameNameActive(fields.名稱)) {
+              confirmModal('已有同名任務(截止日或母任務不同),仍要建立?', () => { T.create(fields); close(); }, { okText: '仍要建立' });
+              return;
+            }
+            T.create(fields); close();
           },
         }),
       ]),

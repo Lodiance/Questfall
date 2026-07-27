@@ -125,16 +125,27 @@ QF.systems.importer = (() => {
         }
       }
     }
-    // 重複標示(warning,不擋匯入):名稱已存在於現有(未封存)任務
-    for (const r of rows) if (r.ok) r.dup = !!findExistingByName(r.task.名稱);
+    // 重複判定(§5):比對現有未封存任務的「名稱 + 截止日 + 母任務名」
+    //  - 'exact' 三者皆同 → 完全重複,不建立(commit 一律略過)
+    //  - 'name'  僅同名   → 可能重複,預覽警示,由使用者決定是否略過
+    for (const r of rows) if (r.ok) r.dupType = classifyDup(r.task);
     return { format, rows };
+  }
+
+  /** 依「名稱 + 截止日 + 母任務名」對照既有任務 → 'exact' / 'name' / null */
+  function classifyDup(f) {
+    const T = QF.systems.tasks;
+    const same = char().tasks.filter((t) => t.狀態 !== '封存' && t.名稱 === f.名稱);
+    if (!same.length) return null;
+    const exact = same.some((t) => (t.截止日 || null) === (f.截止日 || null) && T.taskParentName(t) === (f.母任務名 || null));
+    return exact ? 'exact' : 'name';
   }
 
   /** 預覽結果 → 確認寫入(§5)。以工作佇列拓樸建立:母任務先於子任務;每列各建一次;循環保護。
    * opts.skipExisting=true → 略過名稱已存在(未封存)的列(子任務仍會關聯到既有同名母任務)。 */
   function commit(rows, opts) {
-    let okRows = rows.filter((r) => r.ok);
-    if (opts && opts.skipExisting) okRows = okRows.filter((r) => !findExistingByName(r.task.名稱));
+    let okRows = rows.filter((r) => r.ok && r.dupType !== 'exact'); // 完全重複一律不建
+    if (opts && opts.skipExisting) okRows = okRows.filter((r) => r.dupType !== 'name'); // 選擇性略過同名
     const batchNames = new Set(okRows.map((r) => r.task.名稱));
     const nameToId = {}; // 名稱 → 首次建立的 id(供子任務關聯)
     const created = [];

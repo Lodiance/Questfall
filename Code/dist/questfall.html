@@ -130,6 +130,7 @@ p { margin: 0 0 8px; }
 .task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-name.done { text-decoration: line-through; color: var(--text-dim); }
 .task-meta { font-size: 11px; color: var(--text-mute); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-desc { font-size: 11px; color: var(--text-dim); margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
 .task-meta.overdue { color: var(--ap); }
 .task-check { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); border: 0; color: var(--accent); font-size: 16px; cursor: pointer; }
 .task-check:hover { background: #30406a; }
@@ -234,6 +235,7 @@ p { margin: 0 0 8px; }
 .prow.ok { background: var(--surface); border-left: 3px solid var(--success); }
 .prow.err { background: rgba(226, 75, 74, 0.08); border-left: 3px solid var(--danger); }
 .prow.ok.dup { border-left-color: var(--gold); }
+.prow.ok.dup-exact { border-left-color: var(--danger); opacity: 0.7; }
 .prow-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prow-meta { color: var(--text-dim); flex-shrink: 0; }
 .prow.err .prow-meta { color: #f0a0a0; }
@@ -1483,6 +1485,17 @@ QF.systems.tasks = (() => {
     return t;
   }
 
+  /** 某任務的母任務名稱(無則 null)*/
+  function taskParentName(t) { const p = char().tasks.find((x) => x.id === t.母任務id); return p ? p.名稱 : null; }
+  /** 完全相同任務(未封存 + 名稱/截止日/母任務三者皆同)→ 既有任務或 null(§5 防重複)*/
+  function exactDuplicate(名稱, 截止日, 母任務id) {
+    return char().tasks.find((t) => t.狀態 !== '封存' && t.名稱 === 名稱
+      && (t.截止日 || null) === (截止日 || null)
+      && (t.母任務id || null) === (母任務id || null)) || null;
+  }
+  /** 是否有同名(未封存)任務 */
+  function sameNameActive(名稱) { return char().tasks.some((t) => t.狀態 !== '封存' && t.名稱 === 名稱); }
+
   /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
   function update(id, fields) {
     const t = find(id);
@@ -1738,6 +1751,7 @@ QF.systems.tasks = (() => {
 
   return {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
+    exactDuplicate, sameNameActive, taskParentName,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };
@@ -2961,16 +2975,27 @@ QF.systems.importer = (() => {
         }
       }
     }
-    // 重複標示(warning,不擋匯入):名稱已存在於現有(未封存)任務
-    for (const r of rows) if (r.ok) r.dup = !!findExistingByName(r.task.名稱);
+    // 重複判定(§5):比對現有未封存任務的「名稱 + 截止日 + 母任務名」
+    //  - 'exact' 三者皆同 → 完全重複,不建立(commit 一律略過)
+    //  - 'name'  僅同名   → 可能重複,預覽警示,由使用者決定是否略過
+    for (const r of rows) if (r.ok) r.dupType = classifyDup(r.task);
     return { format, rows };
+  }
+
+  /** 依「名稱 + 截止日 + 母任務名」對照既有任務 → 'exact' / 'name' / null */
+  function classifyDup(f) {
+    const T = QF.systems.tasks;
+    const same = char().tasks.filter((t) => t.狀態 !== '封存' && t.名稱 === f.名稱);
+    if (!same.length) return null;
+    const exact = same.some((t) => (t.截止日 || null) === (f.截止日 || null) && T.taskParentName(t) === (f.母任務名 || null));
+    return exact ? 'exact' : 'name';
   }
 
   /** 預覽結果 → 確認寫入(§5)。以工作佇列拓樸建立:母任務先於子任務;每列各建一次;循環保護。
    * opts.skipExisting=true → 略過名稱已存在(未封存)的列(子任務仍會關聯到既有同名母任務)。 */
   function commit(rows, opts) {
-    let okRows = rows.filter((r) => r.ok);
-    if (opts && opts.skipExisting) okRows = okRows.filter((r) => !findExistingByName(r.task.名稱));
+    let okRows = rows.filter((r) => r.ok && r.dupType !== 'exact'); // 完全重複一律不建
+    if (opts && opts.skipExisting) okRows = okRows.filter((r) => r.dupType !== 'name'); // 選擇性略過同名
     const batchNames = new Set(okRows.map((r) => r.task.名稱));
     const nameToId = {}; // 名稱 → 首次建立的 id(供子任務關聯)
     const created = [];
@@ -3230,6 +3255,7 @@ QF.ui.components = (() => {
       h('div', { class: 'task-body' }, [
         h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
         h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
+        task.描述 ? h('div', { class: 'task-desc' }, task.描述) : null,
       ]),
     ];
     if (doneToday) {
@@ -3347,11 +3373,13 @@ QF.ui.components = (() => {
     const f = {
       名稱: task ? task.名稱 : '', 類型: task ? task.類型 : '一次性', 難度: task ? task.難度 : '黃金',
       截止日: task ? (task.截止日 || '') : '', 標籤: task ? (task.標籤 || []).join(' ') : '',
+      描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
     const parents = c.tasks.filter((x) => x.類型 === '里程碑' && (!task || x.id !== task.id));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
+    const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
     const typeSel = h('select', { class: 'in' }, T.TYPES.map((v) => h('option', { value: v, text: v, selected: f.類型 === v ? 'selected' : null })));
     const diffSel = h('select', { class: 'in' }, T.DIFFS.map((v) => h('option', { value: v, text: v, selected: f.難度 === v ? 'selected' : null })));
     const dateIn = h('input', { class: 'in', type: 'date', value: f.截止日 });
@@ -3394,6 +3422,7 @@ QF.ui.components = (() => {
         h('div', { class: 'field' }, [h('label', { text: '母任務(里程碑)' }), parentSel]),
       ]),
       h('div', { class: 'field' }, [h('label', { text: '標籤' }), tagIn]),
+      h('div', { class: 'field' }, [h('label', { text: '描述' }), descIn]),
       rewardNote,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
@@ -3404,13 +3433,22 @@ QF.ui.components = (() => {
               名稱: nameIn.value.trim(), 類型: typeSel.value, 難度: diffSel.value,
               截止日: dateIn.value || null,
               標籤: tagIn.value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean),
+              描述: descIn.value.trim(),
               母任務id: parentSel.value || null,
               intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
-            if (isEdit) T.update(task.id, fields); else T.create(fields);
-            close();
+            if (isEdit) { T.update(task.id, fields); close(); return; }
+            // §5 防重複:名稱+截止日+母任務三者皆同 → 不允許;僅同名 → 詢問
+            if (T.exactDuplicate(fields.名稱, fields.截止日, fields.母任務id)) {
+              toast('已有完全相同的任務(名稱/截止日/母任務皆相同),未建立', 'error'); return;
+            }
+            if (T.sameNameActive(fields.名稱)) {
+              confirmModal('已有同名任務(截止日或母任務不同),仍要建立?', () => { T.create(fields); close(); }, { okText: '仍要建立' });
+              return;
+            }
+            T.create(fields); close();
           },
         }),
       ]),
@@ -3839,10 +3877,15 @@ CSV(首行表頭):
       if (!text) { C.toast('請先貼上內容'); return; }
       const { format, rows } = I.preview(text);
       const okRows = rows.filter((r) => r.ok);
-      const dupCount = okRows.filter((r) => r.dup).length;
+      const exactCount = okRows.filter((r) => r.dupType === 'exact').length;
+      const nameCount = okRows.filter((r) => r.dupType === 'name').length;
+      const buildable = okRows.length - exactCount; // 完全重複不建
+      const headNote = [`可匯入 ${buildable} 筆 / 共 ${rows.length} 筆`];
+      if (exactCount) headNote.push(`${exactCount} 筆完全重複已排除`);
+      if (nameCount) headNote.push(`${nameCount} 筆同名`);
       previewBox.appendChild(C.h('div', { class: 'preview-head' }, [
         C.h('span', { text: `偵測格式:${format === 'csv' ? 'CSV' : '簡易文字'}` }),
-        C.h('span', { class: 'muted', text: `可匯入 ${okRows.length} 筆 / 共 ${rows.length} 筆` + (dupCount ? ` · ${dupCount} 筆同名已存在` : '') }),
+        C.h('span', { class: 'muted', text: headNote.join(' · ') }),
       ]));
 
       rows.forEach((r) => {
@@ -3853,8 +3896,9 @@ CSV(首行表頭):
           if (t.母任務名) meta.push('▸ ' + t.母任務名);
           if ((t.標籤 || []).length) meta.push(t.標籤.map((x) => '#' + x).join(' '));
           if (t.描述) meta.push('📝 ' + t.描述);
-          if (r.dup) meta.push('⚠ 已存在,將重複建立');
-          previewBox.appendChild(C.h('div', { class: 'prow ok' + (r.dup ? ' dup' : '') }, [
+          if (r.dupType === 'exact') meta.push('⛔ 完全重複,不會建立');
+          else if (r.dupType === 'name') meta.push('⚠ 同名任務已存在');
+          previewBox.appendChild(C.h('div', { class: 'prow ok' + (r.dupType === 'exact' ? ' dup-exact' : (r.dupType === 'name' ? ' dup' : '')) }, [
             C.h('span', { class: 'prow-name', text: t.名稱 }),
             C.h('span', { class: 'prow-meta', text: meta.join(' · ') }),
           ]));
@@ -3866,23 +3910,23 @@ CSV(首行表頭):
         }
       });
 
-      if (okRows.length) {
+      if (buildable > 0) {
         const skipChk = C.h('input', { type: 'checkbox' });
         const actions = [];
-        if (dupCount) {
-          actions.push(C.h('label', { class: 'check-row' }, [skipChk, C.h('span', { text: ` 略過已存在的 ${dupCount} 筆同名任務` })]));
+        if (nameCount) {
+          actions.push(C.h('label', { class: 'check-row' }, [skipChk, C.h('span', { text: ` 略過同名的 ${nameCount} 筆(完全重複的 ${exactCount} 筆一律不建)` })]));
         }
         const confirmBtn = C.h('button', {
-          class: 'btn primary', text: `確認匯入 ${okRows.length} 筆`,
+          class: 'btn primary', text: `確認匯入 ${buildable} 筆`,
           onClick: () => {
             const skip = skipChk.checked;
             const created = I.commit(rows, { skipExisting: skip });
-            C.toast(`已匯入 ${created.length} 筆任務` + (skip && dupCount ? `(略過 ${dupCount} 筆同名)` : ''), 'success');
+            C.toast(`已匯入 ${created.length} 筆任務`, 'success');
             ta.value = ''; previewBox.innerHTML = '';
             QF.ui.router.goto('tasks');
           },
         });
-        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${okRows.length - (skipChk.checked ? dupCount : 0)} 筆`; });
+        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${buildable - (skipChk.checked ? nameCount : 0)} 筆`; });
         actions.push(C.h('div', { class: 'form-actions' }, [confirmBtn]));
         previewBox.appendChild(C.h('div', {}, actions));
       }

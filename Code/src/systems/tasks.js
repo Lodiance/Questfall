@@ -65,6 +65,17 @@ QF.systems.tasks = (() => {
     return t;
   }
 
+  /** 某任務的母任務名稱(無則 null)*/
+  function taskParentName(t) { const p = char().tasks.find((x) => x.id === t.母任務id); return p ? p.名稱 : null; }
+  /** 完全相同任務(未封存 + 名稱/截止日/母任務三者皆同)→ 既有任務或 null(§5 防重複)*/
+  function exactDuplicate(名稱, 截止日, 母任務id) {
+    return char().tasks.find((t) => t.狀態 !== '封存' && t.名稱 === 名稱
+      && (t.截止日 || null) === (截止日 || null)
+      && (t.母任務id || null) === (母任務id || null)) || null;
+  }
+  /** 是否有同名(未封存)任務 */
+  function sameNameActive(名稱) { return char().tasks.some((t) => t.狀態 !== '封存' && t.名稱 === 名稱); }
+
   /** 編輯;改難度時獎勵強制連動難度表(§4.6、§12.3:無單獨獎勵欄位可調) */
   function update(id, fields) {
     const t = find(id);
@@ -320,6 +331,7 @@ QF.systems.tasks = (() => {
 
   return {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
+    exactDuplicate, sameNameActive, taskParentName,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };

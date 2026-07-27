@@ -56,10 +56,15 @@ CSV(首行表頭):
       if (!text) { C.toast('請先貼上內容'); return; }
       const { format, rows } = I.preview(text);
       const okRows = rows.filter((r) => r.ok);
-      const dupCount = okRows.filter((r) => r.dup).length;
+      const exactCount = okRows.filter((r) => r.dupType === 'exact').length;
+      const nameCount = okRows.filter((r) => r.dupType === 'name').length;
+      const buildable = okRows.length - exactCount; // 完全重複不建
+      const headNote = [`可匯入 ${buildable} 筆 / 共 ${rows.length} 筆`];
+      if (exactCount) headNote.push(`${exactCount} 筆完全重複已排除`);
+      if (nameCount) headNote.push(`${nameCount} 筆同名`);
       previewBox.appendChild(C.h('div', { class: 'preview-head' }, [
         C.h('span', { text: `偵測格式:${format === 'csv' ? 'CSV' : '簡易文字'}` }),
-        C.h('span', { class: 'muted', text: `可匯入 ${okRows.length} 筆 / 共 ${rows.length} 筆` + (dupCount ? ` · ${dupCount} 筆同名已存在` : '') }),
+        C.h('span', { class: 'muted', text: headNote.join(' · ') }),
       ]));
 
       rows.forEach((r) => {
@@ -70,8 +75,9 @@ CSV(首行表頭):
           if (t.母任務名) meta.push('▸ ' + t.母任務名);
           if ((t.標籤 || []).length) meta.push(t.標籤.map((x) => '#' + x).join(' '));
           if (t.描述) meta.push('📝 ' + t.描述);
-          if (r.dup) meta.push('⚠ 已存在,將重複建立');
-          previewBox.appendChild(C.h('div', { class: 'prow ok' + (r.dup ? ' dup' : '') }, [
+          if (r.dupType === 'exact') meta.push('⛔ 完全重複,不會建立');
+          else if (r.dupType === 'name') meta.push('⚠ 同名任務已存在');
+          previewBox.appendChild(C.h('div', { class: 'prow ok' + (r.dupType === 'exact' ? ' dup-exact' : (r.dupType === 'name' ? ' dup' : '')) }, [
             C.h('span', { class: 'prow-name', text: t.名稱 }),
             C.h('span', { class: 'prow-meta', text: meta.join(' · ') }),
           ]));
@@ -83,23 +89,23 @@ CSV(首行表頭):
         }
       });
 
-      if (okRows.length) {
+      if (buildable > 0) {
         const skipChk = C.h('input', { type: 'checkbox' });
         const actions = [];
-        if (dupCount) {
-          actions.push(C.h('label', { class: 'check-row' }, [skipChk, C.h('span', { text: ` 略過已存在的 ${dupCount} 筆同名任務` })]));
+        if (nameCount) {
+          actions.push(C.h('label', { class: 'check-row' }, [skipChk, C.h('span', { text: ` 略過同名的 ${nameCount} 筆(完全重複的 ${exactCount} 筆一律不建)` })]));
         }
         const confirmBtn = C.h('button', {
-          class: 'btn primary', text: `確認匯入 ${okRows.length} 筆`,
+          class: 'btn primary', text: `確認匯入 ${buildable} 筆`,
           onClick: () => {
             const skip = skipChk.checked;
             const created = I.commit(rows, { skipExisting: skip });
-            C.toast(`已匯入 ${created.length} 筆任務` + (skip && dupCount ? `(略過 ${dupCount} 筆同名)` : ''), 'success');
+            C.toast(`已匯入 ${created.length} 筆任務`, 'success');
             ta.value = ''; previewBox.innerHTML = '';
             QF.ui.router.goto('tasks');
           },
         });
-        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${okRows.length - (skipChk.checked ? dupCount : 0)} 筆`; });
+        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${buildable - (skipChk.checked ? nameCount : 0)} 筆`; });
         actions.push(C.h('div', { class: 'form-actions' }, [confirmBtn]));
         previewBox.appendChild(C.h('div', {}, actions));
       }

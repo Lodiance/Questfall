@@ -62,15 +62,24 @@ c = S.char();
 const tA = c.tasks.find((t) => t.名稱 === '分析');
 assert(tA.描述 === '這是描述' && c.tasks.find((t) => t.id === tA.母任務id).名稱 === '母任務X', '建立後描述與母子關聯皆正確');
 
-// ---- 重複標示 + 略過 ----
+// ---- 防重複:名稱+截止日+母任務 三鍵 ----
 S.newSave('重複匯入'); c = S.char();
-T.create({ 名稱: '重複任務', 難度: '白銀', 類型: '一次性' });
-const pvR = I.preview('[黃金] 重複任務 #研究\n[白銀] 新任務 #研究');
-assert(pvR.rows.find((r) => r.task.名稱 === '重複任務').dup === true, '同名既有任務 → 標記 dup');
-assert(pvR.rows.find((r) => r.task.名稱 === '新任務').dup === false, '不同名 → 非 dup');
-const cSkip = I.commit(pvR.rows, { skipExisting: true });
-assert(cSkip.length === 1 && cSkip[0].名稱 === '新任務', '略過已存在 → 只建新任務');
-const cAll = I.commit(pvR.rows);
-assert(cAll.length === 2, '不略過 → 兩筆都建(允許刻意重複)');
+T.create({ 名稱: '固定任務', 難度: '白銀', 類型: '一次性', 截止日: '2026-08-01' });
+// helper 直測
+assert(T.exactDuplicate('固定任務', '2026-08-01', null), 'exactDuplicate:三鍵皆同 → 命中');
+assert(!T.exactDuplicate('固定任務', '2099-01-01', null), 'exactDuplicate:截止日不同 → 不命中');
+assert(T.sameNameActive('固定任務'), 'sameNameActive:同名命中');
+// 完全相同 → exact,一律不建
+const pvE = I.preview('[黃金] 固定任務 @2026-08-01 #研究');
+assert(pvE.rows[0].dupType === 'exact', '名稱+截止日+母任務皆同 → exact');
+assert(I.commit(pvE.rows).length === 0, 'exact 完全重複 → 一律不建立');
+// 同名但截止日不同 → soft(name),預設仍建
+const pvN = I.preview('[黃金] 固定任務 @2026-09-09 #研究');
+assert(pvN.rows[0].dupType === 'name', '同名但截止日不同 → name(soft)');
+assert(I.commit(pvN.rows).length === 1, 'soft 預設仍建立(交由使用者)');
+// soft 可略過
+const pvN2 = I.preview('[黃金] 固定任務 @2026-10-10 #研究\n[白銀] 全新任務 #研究');
+const cSkip = I.commit(pvN2.rows, { skipExisting: true });
+assert(cSkip.length === 1 && cSkip[0].名稱 === '全新任務', 'skipExisting → 略過 soft 同名,只建全新');
 
 console.log('\n任務匯入/刪除/相依/封存/描述/重複冒煙完成。');

@@ -123,6 +123,7 @@ p { margin: 0 0 8px; }
 .task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-name.done { text-decoration: line-through; color: var(--text-dim); }
 .task-meta { font-size: 11px; color: var(--text-mute); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-desc { font-size: 11px; color: var(--text-dim); margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
 .task-meta.overdue { color: var(--ap); }
 .task-check { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); border: 0; color: var(--accent); font-size: 16px; cursor: pointer; }
 .task-check:hover { background: #30406a; }
@@ -227,6 +228,7 @@ p { margin: 0 0 8px; }
 .prow.ok { background: var(--surface); border-left: 3px solid var(--success); }
 .prow.err { background: rgba(226, 75, 74, 0.08); border-left: 3px solid var(--danger); }
 .prow.ok.dup { border-left-color: var(--gold); }
+.prow.ok.dup-exact { border-left-color: var(--danger); opacity: 0.7; }
 .prow-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prow-meta { color: var(--text-dim); flex-shrink: 0; }
 .prow.err .prow-meta { color: #f0a0a0; }
