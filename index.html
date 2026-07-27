@@ -1497,6 +1497,8 @@ QF.systems.tasks = (() => {
   }
 
   function archive(id) { const t = find(id); if (t) { t.狀態 = '封存'; state().persist(); events().emit('task:changed'); } }
+  /** 解除封存 → 還原為待辦(清完成時間,重新可做)*/
+  function unarchive(id) { const t = find(id); if (t && t.狀態 === '封存') { t.狀態 = '待辦'; t.完成時間 = null; state().persist(); events().emit('task:changed'); } }
   /**
    * 刪除任務(§4)。母子相依:母任務不可早於子任務刪除。
    * - 無子任務:直接刪。
@@ -1734,7 +1736,7 @@ QF.systems.tasks = (() => {
   }
 
   return {
-    create, update, archive, remove, complete, dailyCheck, query, todayDailies,
+    create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
     TYPES, DIFFS,
   };
@@ -3690,7 +3692,9 @@ QF.ui.pages.tasks = {
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
-        t.狀態 !== '封存' ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } }) : null,
+        t.狀態 !== '封存'
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); T.archive(t.id); } })
+          : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
         C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
       ]);
     }
