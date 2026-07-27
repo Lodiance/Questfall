@@ -260,7 +260,7 @@ p { margin: 0 0 8px; }
 .milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
 .ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
 .ms-count.full { color: var(--success); }
-.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; margin-left: 14px; padding-left: 8px; border-left: 2px solid var(--accent-soft); }
 .milestone-group.collapsed .ms-children { display: none; }
 .ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
 
@@ -3665,26 +3665,26 @@ QF.ui.pages.tasks = {
         ['全部', ...tags].map((v) => C.h('option', { value: v, text: v === '全部' ? '全部標籤' : '#' + v, selected: filter.標籤 === v ? 'selected' : null })));
       page.appendChild(C.h('div', { class: 'filters' }, [statusChips, typeSel, tagSel]));
 
-      // 清單:里程碑母任務 + 縮排子任務
+      // 清單:遞迴巢狀樹 —— 任何「有子任務」的母任務(不限里程碑)皆可摺疊,預設收合。
       const rows = T.query(filter);
       const list = C.h('div', { class: 'task-list' });
       if (!rows.length) {
         list.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '沒有符合的任務。' })]));
+      } else if (filter.狀態 === '封存') {
+        rows.forEach((t) => list.appendChild(row(t))); // 封存檢視:平鋪(可解除封存/刪除)
       } else {
         const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
-        const shown = new Set();
-        // 里程碑母任務 → 可摺疊群組
-        rows.filter((t) => t.類型 === '里程碑').forEach((parent) => {
-          const kids = c.tasks.filter((x) => x.母任務id === parent.id && x.狀態 !== '封存');
-          list.appendChild(milestoneGroup(parent, kids));
-          shown.add(parent.id);
-          kids.forEach((k) => shown.add(k.id));
-        });
-        rows.filter((t) => !shown.has(t.id)).forEach((t) => {
-          const el = row(t);
-          if (t.母任務id && byId[t.母任務id]) el.classList.add('subtask');
-          list.appendChild(el);
-        });
+        const rowIds = new Set(rows.map((t) => t.id));
+        const active = c.tasks.filter((t) => t.狀態 !== '封存');
+        const kidsOf = (id) => active.filter((x) => x.母任務id === id);
+        // 自身或任一後代符合篩選 → 需顯示(讓被篩到的子任務,其祖先鏈一併出現)
+        const passesDeep = (t, seen) => {
+          seen = seen || new Set(); if (seen.has(t.id)) return false; seen.add(t.id);
+          return rowIds.has(t.id) || kidsOf(t.id).some((k) => passesDeep(k, seen));
+        };
+        // 根:無母任務,或母任務不存在/已封存
+        const roots = active.filter((t) => (!t.母任務id || !byId[t.母任務id] || byId[t.母任務id].狀態 === '封存') && passesDeep(t));
+        roots.forEach((t) => list.appendChild(renderNode(t, kidsOf, passesDeep, new Set())));
       }
       page.appendChild(list);
       container.appendChild(page);
@@ -3696,37 +3696,32 @@ QF.ui.pages.tasks = {
       return card;
     }
 
-    /** 里程碑母任務可摺疊群組:母任務為標頭(點擊展開/收合),子任務縮排於下 */
-    function milestoneGroup(parent, kids) {
-      const doneKids = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
-      const collapsed = !expanded.has(parent.id);
+    /** 遞迴渲染:有子任務 → 可摺疊群組(標頭仍為完整任務卡),否則普通卡。含循環保護。 */
+    function renderNode(t, kidsOf, passesDeep, seen) {
+      if (seen.has(t.id)) return C.h('span');
+      seen.add(t.id);
+      const kids = kidsOf(t.id).filter((k) => passesDeep(k));
+      if (!kids.length) return row(t);
+      const collapsed = !expanded.has(t.id);
       const group = C.h('div', { class: 'milestone-group' + (collapsed ? ' collapsed' : '') });
-
-      function toggle() {
-        if (expanded.has(parent.id)) { expanded.delete(parent.id); group.classList.add('collapsed'); }
-        else { expanded.add(parent.id); group.classList.remove('collapsed'); }
-      }
-
-      const header = C.h('div', { class: 'task-card milestone-head', onClick: toggle }, [
-        C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸', onClick: (e) => { e.stopPropagation(); toggle(); } }),
-        C.h('span', { class: C.diffClass ? C.diffClass(parent.難度) : 'diff', text: parent.難度 }),
-        C.h('div', { class: 'task-body' }, [
-          C.h('div', { class: 'task-name' + (parent.狀態 === '完成' ? ' done' : ''), text: parent.名稱 }),
-          C.h('div', { class: 'task-meta', text: `里程碑 · ${doneKids}/${kids.length} 子任務完成` }),
-        ]),
-        C.h('span', { class: 'ms-count' + (kids.length && doneKids === kids.length ? ' full' : ''), text: `${doneKids}/${kids.length}` }),
-        taskActions(parent),
-      ]);
-      group.appendChild(header);
-
-      const childWrap = C.h('div', { class: 'ms-children' });
-      if (!kids.length) {
-        childWrap.appendChild(C.h('div', { class: 'ms-empty', text: '尚無子任務。編輯子任務時可指定此母任務。' }));
-      } else {
-        kids.forEach((k) => { const el = row(k); el.classList.add('subtask'); childWrap.appendChild(el); });
-      }
-      group.appendChild(childWrap);
+      group.appendChild(parentHeader(t, kids));
+      const wrap = C.h('div', { class: 'ms-children' });
+      kids.forEach((k) => wrap.appendChild(renderNode(k, kidsOf, passesDeep, seen)));
+      group.appendChild(wrap);
       return group;
+    }
+
+    /** 母任務標頭:完整任務卡(可完成/編輯/封存/刪除)+ 摺疊鈕 + 子任務完成數 */
+    function parentHeader(t, kids) {
+      const doneKids = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
+      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' && t.類型 !== '里程碑' });
+      card.classList.add('milestone-head');
+      const toggle = C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸',
+        onClick: (e) => { e.stopPropagation(); if (expanded.has(t.id)) expanded.delete(t.id); else expanded.add(t.id); draw(); } });
+      card.insertBefore(toggle, card.firstChild);
+      card.appendChild(C.h('span', { class: 'ms-count' + (doneKids === kids.length ? ' full' : ''), text: `${doneKids}/${kids.length}` }));
+      card.appendChild(taskActions(t));
+      return card;
     }
 
     function openForm(task) { C.taskForm(task); } // 共用表單(§14),就地彈窗、不跳頁
@@ -3736,7 +3731,7 @@ QF.ui.pages.tasks = {
       const c = S.char();
       const kids = c.tasks.filter((x) => x.母任務id === t.id);
       if (kids.length) {
-        C.confirmModal(`「${t.名稱}」為里程碑母任務,含 ${kids.length} 個子任務,將一併刪除?`,
+        C.confirmModal(`「${t.名稱}」含 ${kids.length} 個子任務,將一併刪除?`,
           () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
       } else {
         C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,

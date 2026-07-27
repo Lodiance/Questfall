@@ -27,6 +27,8 @@ class El {
   set innerHTML(v) { this._text = v === '' ? '' : this._text; this.children = []; } get innerHTML() { return ''; }
   appendChild(c) { c.parent = this; this.children.push(c); return c; }
   removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); }
+  get firstChild() { return this.children[0] || null; }
+  insertBefore(c, ref) { c.parent = this; const i = ref ? this.children.indexOf(ref) : -1; if (i >= 0) this.children.splice(i, 0, c); else this.children.push(c); return c; }
   remove() { this.parent && this.parent.removeChild(this); }
   setAttribute(k, v) { this.attributes[k] = v; if (k === 'id') { this._id = v; byId[v] = this; } }
   getAttribute(k) { return this.attributes[k]; }

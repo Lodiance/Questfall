@@ -253,7 +253,7 @@ p { margin: 0 0 8px; }
 .milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
 .ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
 .ms-count.full { color: var(--success); }
-.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; margin-left: 14px; padding-left: 8px; border-left: 2px solid var(--accent-soft); }
 .milestone-group.collapsed .ms-children { display: none; }
 .ms-empty { font-size: 12px; color: var(--text-mute); padding: 8px 12px; }
 
