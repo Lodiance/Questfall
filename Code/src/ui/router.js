@@ -12,6 +12,7 @@ QF.ui.router = (() => {
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: '公會', icon: '⚔️', ready: true },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: '圖鑑', icon: '📖', ready: true },
+    friends:   { page: () => QF.ui.pages.friends,   title: '好友',       nav: '好友', icon: '🫂', ready: true, onlineOnly: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
@@ -23,10 +24,13 @@ QF.ui.router = (() => {
   let current = null;
   let currentPageObj = null;
 
+  const isOnline = () => QF.systems.cloud && QF.systems.cloud.isOnline();
+
   /** 導頁:goto('tasks', {edit:id}) */
   function goto(route, params) {
     const r = routes[route];
     if (!r || !r.ready) { QF.ui.components.toast('此功能將於後續階段開放'); return; }
+    if (r.onlineOnly && !isOnline()) { QF.ui.components.toast('此功能僅在線上版可用'); return; }
     const container = document.getElementById('page-container');
     if (currentPageObj && typeof currentPageObj._off === 'function') {
       try { currentPageObj._off(); } catch (e) { /* ignore */ }
@@ -61,7 +65,7 @@ QF.ui.router = (() => {
       QF.ui.components.h('span', { class: 'nav-brand-icon', text: '🗡️' }),
       QF.ui.components.h('span', { class: 'nav-brand-name', text: 'Questfall' }),
     ]));
-    Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
+    Object.entries(routes).filter(([, r]) => r.nav && r.ready && (!r.onlineOnly || isOnline())).forEach(([key, r]) => {
       nav.appendChild(QF.ui.components.h('button', {
         class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),
       }, [
@@ -72,18 +76,66 @@ QF.ui.router = (() => {
     updateNavActive();
   }
 
-  /** app 啟動:載存檔(無則建角)→ dailyCheck → renderNav → home */
-  function boot() {
+  /** 實際進入遊戲(存檔已就緒):載存檔(無則建角)→ dailyCheck → renderNav → home */
+  function startGame() {
     const S = QF.core.state;
-    let save = S.load();
-    if (!save) save = S.newSave('冒險者');
+    if (!S.save) {
+      if (!S.load()) {
+        // 離線版下載時注入的存檔(__QF_SEED__):本地尚無存檔時種入
+        if (window.__QF_SEED__) S.replaceSave(window.__QF_SEED__);
+        else S.newSave('冒險者');
+      }
+    }
     QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
+    const nav = document.getElementById('main-nav');
+    if (nav) nav.style.display = '';
     renderNav();
     goto('home');
   }
 
-  return { routes, goto, renderNav, boot };
+  /** 顯示登入牆(online 模式未登入時);登入成功後 onSuccess(session) */
+  function showAuthGate(onSuccess) {
+    const nav = document.getElementById('main-nav');
+    if (nav) nav.style.display = 'none';
+    current = null; currentPageObj = null;
+    const container = document.getElementById('page-container');
+    container.innerHTML = '';
+    QF.ui.pages.auth.render(container, { onSuccess });
+  }
+
+  /** 登入後:協調本地/雲端 → 進遊戲 → 確保上傳 → 啟動持續同步 */
+  async function enterOnline(session) {
+    const S = QF.core.state, sync = QF.systems.cloudsync;
+    S.load(); // 本地(可能 null)
+    sync.setUser(session.user.id);
+    await sync.reconcile();
+    startGame();
+    await sync.ensureUploaded();
+    sync.startAutoSync();
+  }
+
+  /** online 啟動:init SDK → 有 session 直接進;否則登入牆 */
+  async function bootOnline() {
+    const cloud = QF.systems.cloud;
+    try {
+      await cloud.init();
+    } catch (e) {
+      QF.ui.components.toast('雲端連線失敗,改用本地存檔:' + e.message, 'error');
+      return startGame();
+    }
+    const session = await cloud.getSession();
+    if (session) enterOnline(session);
+    else showAuthGate((sess) => enterOnline(sess));
+  }
+
+  /** app 啟動:online 模式走登入 + 雲端同步;offline 模式直接進遊戲 */
+  function boot() {
+    if (QF.systems.cloud && QF.systems.cloud.isOnline()) bootOnline();
+    else startGame();
+  }
+
+  return { routes, goto, renderNav, boot, startGame };
 })();
 
 document.addEventListener('DOMContentLoaded', () => QF.ui.router.boot());

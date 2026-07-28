@@ -83,12 +83,22 @@ QF.ui.pages.inventory = {
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
           canEnh
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
-                onClick: () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); } })
+                onClick: () => C.confirmAction({
+                  tier: 2, key: 'enhance',
+                  title: `強化「${item.名稱}」 +${w.level || 0} → +${(w.level || 0) + 1}`,
+                  lines: [{ k: '消耗', v: `🪨 強化石 ×${cost.stones} · 🪙 金幣 ×${cost.gold}${cost.rareStones ? ' · 💠 稀有石 ×' + cost.rareStones : ''}` }],
+                  okText: '強化',
+                }, () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); }) })
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
           bt.maxed
             ? C.h('span', { class: 'muted small', text: '已達突破上限' })
             : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
-                onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
+                onClick: () => C.confirmAction({
+                  tier: 2, key: 'breakthrough',
+                  title: `突破「${item.名稱}」 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax} → ${(w.breakthrough || 0) + 1}/${QF.data.CONFIG.forge.breakthroughMax}`,
+                  lines: [{ k: '消耗', v: bt.need.map((x) => `${x.圖示}${x.名稱 || ''} ×${x.need}`).join(' · ') }],
+                  okText: '突破',
+                }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
@@ -238,7 +248,12 @@ QF.ui.pages.inventory = {
           C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),
         ]),
         C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '合成',
-          onClick: () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); } }),
+          onClick: () => C.confirmAction({
+            tier: 2, key: 'convert',
+            title: `合成「${outMeta.名稱 || ''}」`,
+            lines: [{ k: '消耗', v: cost.map((x) => `${x.圖示}${x.名稱} ×${x.need}`).join(' · ') }],
+            okText: '合成',
+          }, () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); }) }),
       ]));
       page.appendChild(card);
     }

@@ -75,6 +75,47 @@ QF.ui.components = (() => {
     return close;
   }
 
+  /** 本次登入(session)略過確認的動作類型集合 */
+  const sessionSkip = {};
+
+  /**
+   * 重要操作二次確認。opts:
+   *   tier: 1 = 破壞性/不可逆(一律確認,不受全域開關/略過影響)
+   *         2 = 消耗資源(受 save.settings.confirmActions 全域開關 + 本次略過控制)
+   *   key:  tier 2 的略過分組鍵(如 'enhance');title / message(html)/ lines[{k,v,res?}] / danger / okText
+   * onOk:通過後執行。
+   */
+  function confirmAction(opts, onOk) {
+    const save = QF.core.state.save;
+    const globalOn = !save || save.settings.confirmActions !== false;
+    const tier = opts.tier || 1;
+    const key = opts.key;
+    if (tier === 2 && (!globalOn || (key && sessionSkip[key]))) { onOk(); return; }
+
+    let skipChecked = false;
+    const kids = [h('h3', { text: opts.title })];
+    if (opts.message) kids.push(h('p', { class: 'modal-msg', html: opts.message }));
+    if (opts.lines && opts.lines.length) {
+      kids.push(h('div', { class: 'cost-box' }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
+        h('span', { class: 'cost-k', text: l.k }),
+        h('span', { class: 'cost-v' + (l.res ? ' cost-res' : ''), html: l.v }),
+      ]))));
+    }
+    if (tier === 2) {
+      const box = h('span', { class: 'chk-box' });
+      kids.push(h('div', { class: 'chk-row', onClick: () => { skipChecked = !skipChecked; box.classList.toggle('on', skipChecked); } },
+        [box, h('span', { text: '本次登入起,此類操作不再詢問' })]));
+    }
+    kids.push(h('div', { class: 'modal-actions' }, [
+      h('button', { class: 'btn ghost', text: opts.cancelText || '取消', onClick: () => close() }),
+      h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), text: opts.okText || '確認', onClick: () => {
+        if (tier === 2 && skipChecked && key) sessionSkip[key] = true;
+        close(); onOk();
+      } }),
+    ]));
+    const close = modal(h('div', { class: 'form confirm-action', dataset: { danger: opts.danger ? '1' : '' } }, kids));
+  }
+
   /** 慶祝動效:完成任務/升級/出貨 — 浮出文字(CSS §14) */
   function celebrate(kind, text) {
     const layer = document.getElementById('toast-layer');
@@ -323,5 +364,5 @@ QF.ui.components = (() => {
     toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
   });
 
-  return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
+  return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
 })();

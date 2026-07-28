@@ -12,6 +12,24 @@ QF.ui.pages.settings = {
       const page = C.h('div', { class: 'page settings' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '設定' })]));
 
+      // 帳號(僅 online 模式)
+      if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
+        const emailKv = C.h('span', { text: '載入中…' });
+        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || '未登入'; });
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '帳號' }),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: '登入信箱' }), emailKv]),
+          C.h('p', { class: 'muted small', text: '進度已雲端同步;換裝置登入同一帳號即可接續。' }),
+          C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn', text: '登出', onClick: () => C.confirmModal('確定登出?雲端進度已保存,再次登入即可繼續。', async () => {
+              try { await QF.systems.cloud.signOut(); } catch (e) { /* ignore */ }
+              try { QF.systems.cloudsync.clearLocalSave(); } catch (e) { /* ignore */ }
+              location.reload();
+            }, { okText: '登出' }) }),
+          ]),
+        ]));
+      }
+
       // 角色
       const nameIn = C.h('input', { class: 'in', value: c.名稱 });
       page.appendChild(C.h('div', { class: 'card sect' }, [
@@ -24,24 +42,70 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 遊戲 — 重要操作二次確認全域開關(預設開;關閉時需再確認)
+      const confirmOn = save.settings.confirmActions !== false;
+      const sw = C.h('div', { class: 'toggle-sw' + (confirmOn ? ' on' : ''), role: 'switch', 'aria-checked': confirmOn ? 'true' : 'false',
+        onClick: () => {
+          const cur = S.save.settings.confirmActions !== false;
+          if (cur) {
+            C.confirmModal('關閉「重要操作二次確認」?關閉後強化 / 突破 / 合成等消耗操作將直接執行(轉職、拆解等破壞性操作仍會確認)。',
+              () => { S.save.settings.confirmActions = false; S.persist(); draw(); }, { danger: true, okText: '關閉確認' });
+          } else { S.save.settings.confirmActions = true; S.persist(); draw(); }
+        } }, [C.h('i')]);
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '遊戲' }),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '重要操作二次確認' }),
+            C.h('div', { class: 'muted small', text: '關閉後,強化 / 突破 / 合成等消耗操作不再跳確認;轉職、拆解等破壞性操作仍會確認。' }),
+          ]),
+          sw,
+        ]),
+      ]));
+
       // 存檔
       const fileIn = C.h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' },
         onChange: (e) => {
           const file = e.target.files[0]; if (!file) return;
           const reader = new FileReader();
           reader.onload = () => {
-            try { S.importSave(String(reader.result)); C.toast('存檔已匯入', 'success'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); draw(); }
-            catch (err) { C.toast('匯入失敗:' + err.message, 'error'); }
+            const apply = () => {
+              try { S.importSave(String(reader.result)); C.toast('存檔已匯入', 'success'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); draw(); }
+              catch (err) { C.toast('匯入失敗:' + err.message, 'error'); }
+            };
+            // online 模式:匯入會經 save:written 自動推上雲端 → 先確認以免蓋掉雲端進度
+            if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
+              C.confirmModal('匯入會以此檔覆蓋目前(含雲端)進度,確定?建議先「匯出存檔」備份。', apply, { okText: '匯入並覆蓋' });
+            } else { apply(); }
           };
           reader.readAsText(file);
           e.target.value = '';
         } });
+      const online = QF.systems.cloud && QF.systems.cloud.isOnline();
+      // 下載「含目前進度」的離線單檔 HTML:抓同源 offline 版 → 注入存檔 → 下載
+      async function downloadOffline() {
+        try {
+          const res = await fetch('questfall-offline.html', { cache: 'no-store' });
+          if (!res.ok) throw new Error('找不到離線版檔案');
+          let html = await res.text();
+          if (html.indexOf('<!--QF_SEED_SLOT-->') === -1) throw new Error('離線版缺少注入點');
+          const seed = JSON.stringify(S.save).replace(/</g, '\\u003c'); // 轉義 < 以免 seed 內容提前結束 script 標籤
+          html = html.replace('<!--QF_SEED_SLOT-->', '<script>window.__QF_SEED__=' + seed + ';<\/script>');
+          const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          const a = C.h('a', { href: url, download: 'questfall_' + (S.char().名稱 || 'save') + '_' + QF.core.utils.todayStr() + '.html' });
+          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          C.toast('已下載離線版(含目前進度)', 'success');
+        } catch (e) { C.toast('下載失敗:' + e.message, 'error'); }
+      }
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '存檔' }),
-        C.h('p', { class: 'muted small', text: '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。' }),
+        C.h('p', { class: 'muted small', text: online
+          ? '進度已雲端同步。可匯出 JSON 備份,或下載「含目前進度」的離線 HTML 單檔,離線也能玩;之後再用「匯入存檔」把離線進度帶回雲端。'
+          : '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。' }),
         C.h('div', { class: 'form-actions left' }, [
           C.h('button', { class: 'btn', text: '⬇ 匯出存檔', onClick: () => S.exportSave() }),
           C.h('button', { class: 'btn', text: '⬆ 匯入存檔', onClick: () => fileIn.click() }),
+          online ? C.h('button', { class: 'btn', text: '💾 下載離線版', onClick: downloadOffline }) : null,
           fileIn,
         ]),
       ]));

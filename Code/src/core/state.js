@@ -111,7 +111,7 @@ QF.core.state = (() => {
         ? raw.activeCharacter : 0,
       characters: chars,
       codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex),
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };
   }
@@ -140,6 +140,14 @@ QF.core.state = (() => {
       console.error('存檔失敗', e);
       if (QF.ui.components) QF.ui.components.toast('存檔失敗:' + e.message, 'error');
     }
+  }
+
+  /** 用外部 raw 覆蓋記憶體存檔並寫入 localStorage(雲端同步採用雲端版時用;
+   *  刻意不 emit save:written,避免又被推回雲端造成迴圈) */
+  function replaceSave(raw) {
+    save = migrate(raw);
+    try { localStorage.setItem(C().saveKey, JSON.stringify(save)); } catch (e) { /* ignore */ }
+    return save;
   }
 
   /** 目前操作中角色物件(所有 systems 透過此取狀態) */
@@ -172,7 +180,7 @@ QF.core.state = (() => {
   }
 
   return {
-    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
+    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave, replaceSave,
     get save() { return save; },
   };
 })();

@@ -47,7 +47,12 @@ QF.ui.pages.guild = {
           C.h('div', { class: 'kv' }, [C.h('span', { text: '擊破霧隱古森 Boss' }), C.h('span', { text: r.c4 ? '✓' : '未達' })]),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '本職大型以上任務' }), C.h('span', { text: r.big + ' / ' + r.bigNeed })]),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '精魂' }), C.h('span', { text: r.ess + ' / ' + r.essNeed })]),
-          C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn' + (r.ok ? ' primary' : ''), text: '晉升為 ' + upg.名稱, onClick: () => { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); else C.toast('晉升為 ' + upg.名稱 + '!', 'success'); } })]),
+          C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn' + (r.ok ? ' primary' : ''), text: '晉升為 ' + upg.名稱, onClick: () => {
+            if (!r.ok) { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); return; }
+            C.confirmAction({ tier: 1, danger: true, title: '晉升為「' + upg.名稱 + '」?',
+              message: '消耗 <b>精魂 ×' + r.essNeed + '</b>。晉升後<span style="color:#f0a0a0">無法退回基礎職</span>。', okText: '晉升' },
+              () => { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); else C.toast('晉升為 ' + upg.名稱 + '!', 'success'); });
+          } })]),
         ]));
       }
 
@@ -127,8 +132,11 @@ QF.ui.pages.guild = {
 
       function pick(cl) {
         const doIt = () => { const r = X.changeClass(cl.id); if (!r.ok) C.toast(r.msg, 'error'); else { close(); C.toast('已轉職為 ' + cl.名稱, 'success'); } };
-        if (c.class) C.confirmModal(`轉職為「${cl.名稱}」?此動作不可逆,職業技能將重新收集。`, doIt, { okText: '轉職' });
-        else doIt();
+        if (c.class) {
+          const price = X.scrollPrice();
+          C.confirmAction({ tier: 1, danger: true, title: `轉職為「${cl.名稱}」?`,
+            message: '將重置職業技能配置,消耗 <b>金幣 ×' + QF.core.utils.fmt(price) + '</b>。<span style="color:#f0a0a0">此動作不可逆</span>。', okText: '轉職' }, doIt);
+        } else doIt();
       }
     }
 

@@ -6,6 +6,23 @@ QF.data.CONFIG = {
   version: '1.0.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
+  saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
+
+  /* 雲端同步 / 帳號（Supabase）。
+   * anonKey 為「公開可見」設計:前端必然外露,安全由 Row Level Security 保護,
+   * 可直接放進前端,不需環境變數或 secret。
+   * 到 Supabase → Settings → API 取得 Project URL 與 anon public key 後填入。 */
+  cloud: {
+    url: 'https://sqfsqdlixblbdkwqpail.supabase.co',
+    anonKey: 'sb_publishable_NwapSUTWih0mBQSrsXmzKA_rgosifIq', // publishable key(公開設計,安全靠 RLS)
+    /* 'online' = 強制登入 + 雲端同步(Vercel 入口 index.html);
+     * 'offline' = 純本地、免登入(下載版 questfall-offline.html)。
+     * build.js 會依產出目標覆寫此值;此處為預設。 */
+    mode: 'online',
+    saveTable: 'saves',        // 私人完整存檔
+    profileTable: 'profiles',  // 公開身分卡 + 好友排行榜來源(RLS 只回自己+好友)
+    syncDebounceMs: 1500,      // persist 後延遲多久才推雲端(合併連續存檔)
+  },
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
   difficulties: [

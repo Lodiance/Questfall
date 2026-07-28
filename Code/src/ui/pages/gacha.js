@@ -60,7 +60,12 @@ QF.ui.pages.gacha = {
 
       page.appendChild(C.h('div', { class: 'form-actions' }, [
         C.h('button', { class: 'btn', text: '單抽 ×1', onClick: () => doDraw(1) }),
-        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => doDraw(10) }),
+        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => {
+          const have = S.char().tickets[cid] || 0;
+          if (have < 10) { C.toast('抽卡券不足(需 10 張)', 'error'); return; }
+          const poolName = isTower ? ('攻略塔 · 第 ' + (S.char().tower.floor || 1) + ' 層') : cont.名稱;
+          C.confirmAction({ tier: 1, title: '十連抽 · ' + poolName, message: '消耗 <b>抽卡券 ×10</b>(目前持有 ' + have + ' 張)。', okText: '十連抽' }, () => doDraw(10));
+        } }),
       ]));
 
       if (results.length) {
@@ -84,6 +89,32 @@ QF.ui.pages.gacha = {
       }
       if (best >= 2) C.celebrate('level', best >= 3 ? '傳說出貨!' : '史詩出貨!');
       draw();
+      showResultPopup(results);
+    }
+
+    // 抽卡結果浮窗:縮圖 + 名稱 + 稀有度框色(下方 bar list 仍保留)
+    function showResultPopup(list) {
+      if (!list.length) return;
+      const counts = {};
+      list.forEach((r) => { counts[r.rarity] = (counts[r.rarity] || 0) + 1; });
+      const sumTxt = ['禁忌', '傳說', '史詩'].filter((k) => counts[k]).map((k) => counts[k] + ' ' + k).join(' · ');
+      const grid = C.h('div', { class: 'gr-grid' }, list.map((r) => {
+        const it = r.item; const top = r.rarity === '傳說' || r.rarity === '禁忌';
+        return C.h('div', { class: 'gr-cell r-' + rarClass(r.rarity) }, [
+          C.h('div', { class: 'gr-ic', text: it.圖示 }),
+          C.h('div', { class: 'gr-nm', text: it.名稱 }),
+          C.h('div', { class: 'gr-rr', text: (top ? '✦ ' : '') + r.rarity }),
+        ]);
+      }));
+      const box = C.h('div', { class: 'form gacha-pop' }, [
+        C.h('div', { class: 'gr-head' }, [
+          C.h('h3', { text: list.length > 1 ? '十連結果' : '抽卡結果' }),
+          C.h('span', { class: 'gr-cnt', text: sumTxt ? '✦ ' + sumTxt : '' }),
+        ]),
+        grid,
+        C.h('div', { class: 'modal-actions' }, [C.h('button', { class: 'btn primary', text: '確認', onClick: () => close() })]),
+      ]);
+      const close = C.modal(box);
     }
 
     function resultChip(r) {

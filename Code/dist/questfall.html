@@ -460,6 +460,68 @@ p { margin: 0 0 8px; }
   .continent-banner { height: 172px; }
 }
 
+/* ===== 登入牆 auth-gate ===== */
+.auth-gate { min-height: 82vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.auth-card { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+.auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.auth-brand-icon { font-size: 30px; }
+.auth-brand-name { font-size: 24px; font-weight: 700; letter-spacing: 0.5px; }
+.auth-sub { text-align: center; color: var(--text-dim); font-size: 13px; margin: 0 0 20px; }
+.btn.block { width: 100%; padding: 11px; font-size: 14px; margin-top: 4px; }
+.auth-links { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.link-btn { background: none; border: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 2px; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn.muted { color: var(--text-mute); }
+
+/* ===== 好友頁 ===== */
+.btn.sm { padding: 5px 10px; font-size: 12px; }
+.req-list { display: flex; flex-direction: column; gap: 8px; }
+.req-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; }
+.req-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.req-name { font-weight: 600; }
+.req-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.lb-list { display: flex; flex-direction: column; }
+.lb-row { display: grid; grid-template-columns: 44px minmax(0,1fr) auto auto; align-items: center; gap: 10px; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+.lb-row:last-child { border-bottom: none; }
+.lb-row.me { background: var(--accent-soft); border-radius: 8px; }
+.lb-rank { color: var(--text-mute); font-variant-numeric: tabular-nums; font-size: 13px; }
+.lb-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-lv { color: var(--gold); font-weight: 600; font-size: 13px; }
+.lb-floor { white-space: nowrap; }
+
+/* ===== 防呆確認 / 抽卡浮窗 ===== */
+.confirm-action h3 { margin: 0 0 4px; }
+.confirm-action .modal-msg b { color: var(--text); font-weight: 600; }
+.cost-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cost-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cost-k { color: var(--text-dim); flex: 0 0 auto; }
+.cost-v { font-variant-numeric: tabular-nums; text-align: right; }
+.cost-v.cost-res { color: var(--success); font-weight: 600; }
+.chk-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-dim); margin: 0 0 14px; cursor: pointer; user-select: none; }
+.chk-box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; background: rgba(127, 119, 221, 0.14); font-size: 11px; line-height: 1; color: var(--accent); }
+.chk-box.on::after { content: '✓'; }
+
+.toggle-sw { width: 44px; height: 25px; border-radius: 20px; background: var(--surface-2); border: 1px solid var(--border-strong); position: relative; flex: 0 0 auto; cursor: pointer; transition: background .15s; }
+.toggle-sw i { position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--text-mute); transition: left .15s, background .15s; }
+.toggle-sw.on { background: var(--accent); border-color: transparent; }
+.toggle-sw.on i { left: 22px; background: #fff; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.set-txt .muted { margin-top: 3px; max-width: 340px; }
+
+.gacha-pop .gr-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; gap: 10px; }
+.gacha-pop .gr-head h3 { margin: 0; }
+.gr-cnt { font-size: 12px; color: var(--gold); }
+.gr-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.gr-cell { background: var(--surface-2); border: 2px solid var(--r-common); border-radius: 10px; padding: 10px 6px; box-sizing: border-box; min-height: 96px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.gr-ic { font-size: 26px; line-height: 1; height: 28px; display: flex; align-items: center; }
+.gr-nm { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-rr { font-size: 9.5px; letter-spacing: .5px; color: var(--text-mute); }
+.gr-cell.r-rare { border-color: var(--r-rare); } .gr-cell.r-rare .gr-rr { color: var(--r-rare); }
+.gr-cell.r-epic { border-color: var(--r-epic); } .gr-cell.r-epic .gr-rr { color: var(--r-epic); }
+.gr-cell.r-legend { border-color: var(--r-legend); } .gr-cell.r-legend .gr-rr { color: var(--r-legend); }
+.gr-cell.r-forbidden { border-color: #c0335a; } .gr-cell.r-forbidden .gr-rr { color: #f08aa4; }
+@media (max-width: 520px) { .gr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 </style>
 </head>
 <body>
@@ -474,7 +536,7 @@ p { margin: 0 0 8px; }
   <div id="modal-layer" hidden></div>
   <div id="toast-layer"></div>
 </div>
-<script>
+<!--QF_SEED_SLOT--><script>
 'use strict';
 /** 全域命名空間 */
 window.QF = { data: {}, core: {}, systems: {}, ui: { pages: {} } };
@@ -487,6 +549,23 @@ QF.data.CONFIG = {
   version: '1.0.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
+  saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
+
+  /* 雲端同步 / 帳號（Supabase）。
+   * anonKey 為「公開可見」設計:前端必然外露,安全由 Row Level Security 保護,
+   * 可直接放進前端,不需環境變數或 secret。
+   * 到 Supabase → Settings → API 取得 Project URL 與 anon public key 後填入。 */
+  cloud: {
+    url: 'https://sqfsqdlixblbdkwqpail.supabase.co',
+    anonKey: 'sb_publishable_NwapSUTWih0mBQSrsXmzKA_rgosifIq', // publishable key(公開設計,安全靠 RLS)
+    /* 'online' = 強制登入 + 雲端同步(Vercel 入口 index.html);
+     * 'offline' = 純本地、免登入(下載版 questfall-offline.html)。
+     * build.js 會依產出目標覆寫此值;此處為預設。 */
+    mode: 'online',
+    saveTable: 'saves',        // 私人完整存檔
+    profileTable: 'profiles',  // 公開身分卡 + 好友排行榜來源(RLS 只回自己+好友)
+    syncDebounceMs: 1500,      // persist 後延遲多久才推雲端(合併連續存檔)
+  },
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
   difficulties: [
@@ -1351,7 +1430,7 @@ QF.core.state = (() => {
         ? raw.activeCharacter : 0,
       characters: chars,
       codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex),
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark' }, raw.settings),
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };
   }
@@ -1380,6 +1459,14 @@ QF.core.state = (() => {
       console.error('存檔失敗', e);
       if (QF.ui.components) QF.ui.components.toast('存檔失敗:' + e.message, 'error');
     }
+  }
+
+  /** 用外部 raw 覆蓋記憶體存檔並寫入 localStorage(雲端同步採用雲端版時用;
+   *  刻意不 emit save:written,避免又被推回雲端造成迴圈) */
+  function replaceSave(raw) {
+    save = migrate(raw);
+    try { localStorage.setItem(C().saveKey, JSON.stringify(save)); } catch (e) { /* ignore */ }
+    return save;
   }
 
   /** 目前操作中角色物件(所有 systems 透過此取狀態) */
@@ -1412,7 +1499,7 @@ QF.core.state = (() => {
   }
 
   return {
-    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave,
+    newSave, newCharacter, load, persist, migrate, char, exportSave, importSave, replaceSave,
     get save() { return save; },
   };
 })();
@@ -3221,6 +3308,347 @@ QF.systems.battlecode = (() => {
   return { exportCode, parseCode };
 })();
 
+/* ===== systems/cloud.js ===== */
+/**
+ * systems/cloud — Supabase 用戶端 + 帳號(Auth)。
+ * 僅在 CONFIG.cloud.mode === 'online' 使用;offline(下載版)永不載入 SDK。
+ * SDK 於執行時動態載入,保住離線版純淨。
+ */
+QF.systems.cloud = (() => {
+  const CFG = () => QF.data.CONFIG.cloud;
+  const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+
+  let client = null;
+  let ready = null; // init Promise 單例
+
+  function isOnline() { return CFG() && CFG().mode === 'online'; }
+
+  function loadSdk() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = SDK_URL; s.async = true;
+      s.onload = () => (window.supabase && window.supabase.createClient)
+        ? resolve() : reject(new Error('雲端模組載入異常'));
+      s.onerror = () => reject(new Error('無法載入雲端模組(Supabase),請檢查網路連線'));
+      document.head.appendChild(s);
+    });
+  }
+
+  /** 初始化:載 SDK + 建 client(單例)。回傳 Promise。 */
+  function init() {
+    if (ready) return ready;
+    ready = loadSdk().then(() => {
+      const c = CFG();
+      client = window.supabase.createClient(c.url, c.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, storageKey: 'questfall_auth' },
+      });
+    });
+    return ready;
+  }
+
+  function getClient() { return client; }
+
+  async function getSession() {
+    if (!client) return null;
+    const { data } = await client.auth.getSession();
+    return data ? data.session : null;
+  }
+
+  async function signIn(email, password) {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
+  }
+
+  async function signUp(email, password) {
+    const { data, error } = await client.auth.signUp({ email, password });
+    if (error) throw error;
+    return data; // 若關閉 email 驗證,data.session 直接可用;否則 session 為 null
+  }
+
+  async function signOut() {
+    if (client) await client.auth.signOut();
+  }
+
+  async function resetPassword(email) {
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    if (error) throw error;
+  }
+
+  function onAuthChange(cb) {
+    if (client) client.auth.onAuthStateChange((event, session) => cb(event, session));
+  }
+
+  return { isOnline, init, getClient, getSession, signIn, signUp, signOut, resetPassword, onAuthChange };
+})();
+
+/* ===== systems/cloudsync.js ===== */
+/**
+ * systems/cloudsync — 存檔雲端拉/推 + profiles 攤平 + 帳號感知協調。
+ * 依賴:systems/cloud(client)、core/state、systems/progression、ui/components。
+ *
+ * 帳號綁定:本機快取存檔會標記所屬帳號 uid(saveOwnerKey)。
+ *  - 標記 = 目前帳號 → 視為本帳號快取,靜默 LWW。
+ *  - 標記 = 別的帳號 → 直接捨棄(避免共用瀏覽器跨帳號污染)。
+ *  - 無標記但有存檔 → 未綁定的舊/訪客進度,登入時彈窗詢問是否併入。
+ */
+QF.systems.cloudsync = (() => {
+  const S = () => QF.core.state;
+  const CFG = () => QF.data.CONFIG.cloud;
+  const KEYS = () => QF.data.CONFIG;
+  const cloud = () => QF.systems.cloud;
+  const C = () => QF.ui.components;
+  const toast = (m, t) => C() && C().toast(m, t);
+
+  let userId = null;
+  let pushTimer = null;
+  let suppressPush = false;
+
+  function setUser(id) { userId = id; }
+
+  // ---- 本機標記 / 清理 ----
+  function stampOwner() { try { localStorage.setItem(KEYS().saveOwnerKey, userId); } catch (e) { /* ignore */ } }
+  function cachedOwner() { try { return localStorage.getItem(KEYS().saveOwnerKey); } catch (e) { return null; } }
+  function clearLocalSave() {
+    try {
+      localStorage.removeItem(KEYS().saveKey);
+      localStorage.removeItem(KEYS().saveBackupKey);
+      localStorage.removeItem(KEYS().saveOwnerKey);
+    } catch (e) { /* ignore */ }
+  }
+
+  const ts = (save) => new Date((save && save.updatedAt) || 0).getTime();
+  function summarize(save) {
+    const ch = save && (save.characters || [])[save.activeCharacter || 0];
+    if (!ch) return '空存檔';
+    return (ch.名稱 || '冒險者') + ' · Lv.' + (ch.level || 1);
+  }
+
+  // ---- 雲端讀寫 ----
+  async function pull() {
+    const c = cloud().getClient();
+    const { data, error } = await c.from(CFG().saveTable)
+      .select('data, updated_at').eq('owner', userId).maybeSingle();
+    if (error) throw error;
+    return data ? data.data : null;
+  }
+
+  async function push() {
+    const save = S().save;
+    if (!save || !userId) return;
+    const c = cloud().getClient();
+    const ch = (save.characters || [])[save.activeCharacter] || {};
+
+    const { error: e1 } = await c.from(CFG().saveTable).upsert({
+      owner: userId, data: save, updated_at: save.updatedAt || new Date().toISOString(),
+    }, { onConflict: 'owner' });
+    if (e1) throw e1;
+
+    const title = (QF.systems.progression && QF.systems.progression.currentTitle)
+      ? QF.systems.progression.currentTitle() : null;
+    const { error: e2 } = await c.from(CFG().profileTable).upsert({
+      owner: userId,
+      display_name: ch.名稱 || '冒險者',
+      level: ch.level || 1,
+      title: title,
+      tower_floor: (ch.tower && ch.tower.floor) || 0,
+      tasks_completed: (ch.stats && ch.stats.tasksCompleted) || 0,
+      bosses_killed: (ch.stats && ch.stats.bossesKilled) || 0,
+    }, { onConflict: 'owner' });
+    if (e2) throw e2;
+
+    stampOwner(); // 本機快取已對應此帳號
+  }
+
+  function schedulePush() {
+    if (!userId || suppressPush) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      push().catch((e) => { console.warn('雲端同步失敗(稍後重試)', e); });
+    }, (CFG().syncDebounceMs) || 1500);
+  }
+
+  function adoptRemote(remote) {
+    suppressPush = true;
+    try { S().replaceSave(remote); stampOwner(); } finally { suppressPush = false; }
+  }
+
+  // 捨棄本機快取 → 建立本帳號全新存檔
+  function dropAndNew() {
+    clearLocalSave();
+    suppressPush = true;
+    try { S().newSave('冒險者'); stampOwner(); } finally { suppressPush = false; }
+  }
+
+  // 本機 → 雲端(遷移/覆蓋),再清舊快取並以雲端版重新綁定寫回
+  async function migrateLocalUp() {
+    await push();                 // 本機當前存檔上雲
+    const fresh = await pull();
+    clearLocalSave();             // 清掉「未綁定」的舊快取(滿足匯入成功後清 localStorage)
+    if (fresh) adoptRemote(fresh); // 重新寫回並 stamp 綁定帳號
+    toast('已將本機進度併入此帳號', 'success');
+  }
+
+  // 強制取得選擇的彈窗(不可用背景關閉);resolve 'local' | 'remote'
+  function promptChoice(opt) {
+    return new Promise((resolve) => {
+      const box = C().h('div', { class: 'form migrate-modal' }, [
+        C().h('h3', { text: opt.title }),
+        C().h('p', { class: 'muted small', html: opt.detail }),
+        C().h('div', { class: 'form-actions' }, [
+          C().h('button', { class: 'btn', text: opt.rightLabel, onClick: () => { close(); resolve('remote'); } }),
+          C().h('button', { class: 'btn primary', text: opt.leftLabel, onClick: () => { close(); resolve('local'); } }),
+        ]),
+      ]);
+      const close = C().modal(box);
+      const layer = document.getElementById('modal-layer');
+      if (layer) layer.onclick = null; // 需明確選擇,停用點背景關閉
+    });
+  }
+
+  /** 登入後協調本地與雲端(帳號感知 + 遷移詢問)。進 UI 前 await。 */
+  async function reconcile() {
+    const local = S().save;         // boot 已 load(可能 null)
+    const owner = cachedOwner();
+    let remote = null;
+    try {
+      remote = await pull();
+    } catch (e) {
+      console.warn('拉取雲端失敗', e);
+      toast('雲端讀取失敗,暫用本地存檔', 'error');
+      return;
+    }
+
+    // A. 本機快取屬於別的帳號 → 直接捨棄,避免污染
+    if (local && owner && owner !== userId) {
+      if (remote) { clearLocalSave(); adoptRemote(remote); }
+      else dropAndNew();
+      return;
+    }
+
+    // B. 本機快取屬於本帳號 → 靜默 LWW(同帳號:快取 vs 雲端)
+    if (local && owner === userId) {
+      if (remote) {
+        if (ts(remote) > ts(local)) { adoptRemote(remote); toast('已載入較新的雲端進度', 'success'); }
+        else if (ts(local) > ts(remote)) { await push(); }
+      } else { await push(); }
+      return;
+    }
+
+    // C. 本機是「未綁定」的舊/訪客進度 → 詢問遷移
+    if (local && !owner) {
+      if (!remote) {
+        const pick = await promptChoice({
+          title: '發現本機進度',
+          detail: '偵測到這台裝置有一份<b>未綁定帳號</b>的進度:<b>' + summarize(local) + '</b>。<br>要把它併入目前登入的帳號嗎?',
+          leftLabel: '併入此帳號', rightLabel: '捨棄、用新帳號',
+        });
+        if (pick === 'local') await migrateLocalUp();
+        else dropAndNew();
+      } else {
+        const pick = await promptChoice({
+          title: '進度衝突',
+          detail: '本機與雲端各有一份進度,只能保留一個:<br>· 本機:<b>' + summarize(local) + '</b><br>· 雲端帳號:<b>' + summarize(remote) + '</b>',
+          leftLabel: '用本機覆蓋雲端', rightLabel: '用雲端(捨棄本機)',
+        });
+        if (pick === 'local') await migrateLocalUp();
+        else { clearLocalSave(); adoptRemote(remote); toast('已改用雲端帳號進度', 'success'); }
+      }
+      return;
+    }
+
+    // D. 本機無存檔 → 有雲端就採用(否則 startGame 建新檔,ensureUploaded 上傳)
+    if (!local && remote) adoptRemote(remote);
+  }
+
+  /** 新玩家首次登入:確保雲端有一份(建 saves + profiles → 產生好友碼) */
+  async function ensureUploaded() {
+    if (!userId) return;
+    try { await push(); } catch (e) { console.warn('初次上傳失敗', e); }
+  }
+
+  /** 啟動持續同步:存檔後 debounce 推;分頁重新聚焦時拉一次接手另一裝置的新進度 */
+  function startAutoSync() {
+    QF.core.events.on('save:written', schedulePush);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      pull().then((remote) => {
+        const local = S().save;
+        if (!remote || !local) return;
+        if (ts(remote) > ts(local)) {
+          adoptRemote(remote);
+          QF.ui.router.renderNav();
+          QF.ui.router.goto('home');
+          toast('已同步較新的雲端進度', 'success');
+        }
+      }).catch(() => { /* 離線就算了 */ });
+    });
+  }
+
+  return { setUser, pull, push, schedulePush, reconcile, ensureUploaded, startAutoSync, clearLocalSave };
+})();
+
+/* ===== systems/social.js ===== */
+/**
+ * systems/social — 好友 + 好友排行榜(Supabase profiles + friendships RPC)。
+ * 僅 online 模式使用;所有讀取受 RLS 保護(profiles 只回自己+好友)。
+ */
+QF.systems.social = (() => {
+  const c = () => QF.systems.cloud.getClient();
+  const P = () => QF.data.CONFIG.cloud.profileTable;
+
+  /** 我的身分卡(含好友碼) */
+  async function myProfile() {
+    const { data, error } = await c().from(P())
+      .select('owner, display_name, friend_code, level').maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  /** 好友排行榜:RLS 只回「自己 + 已成為好友」;依等級→塔層→完成任務排序 */
+  async function leaderboard() {
+    const { data, error } = await c().from(P())
+      .select('owner, display_name, level, title, tower_floor, tasks_completed, bosses_killed')
+      .order('level', { ascending: false })
+      .order('tower_floor', { ascending: false })
+      .order('tasks_completed', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    return data || [];
+  }
+
+  /** 送出好友邀請(憑好友碼)。回傳狀態字串。 */
+  async function addFriend(code) {
+    const { data, error } = await c().rpc('send_friend_request', { target_code: code });
+    if (error) throw error;
+    return data;
+  }
+
+  /** 收到的待處理邀請(含對方暱稱/好友碼) */
+  async function requests() {
+    const { data, error } = await c().rpc('list_friend_requests');
+    if (error) throw error;
+    return data || [];
+  }
+
+  /** 回應邀請:accept=true 接受、false 拒絕 */
+  async function respond(other, accept) {
+    const { data, error } = await c().rpc('respond_friend_request', { other: other, accept: accept });
+    if (error) throw error;
+    return data;
+  }
+
+  /** 移除好友 / 取消邀請 */
+  async function removeFriend(other) {
+    const { error } = await c().rpc('remove_friend', { other: other });
+    if (error) throw error;
+  }
+
+  return { myProfile, leaderboard, addFriend, requests, respond, removeFriend };
+})();
+
 /* ===== ui/components.js ===== */
 /**
  * ui/components — 共用 UI 元件與動效
@@ -3297,6 +3725,47 @@ QF.ui.components = (() => {
     layer.appendChild(box);
     layer.onclick = (e) => { if (e.target === layer) close(); };
     return close;
+  }
+
+  /** 本次登入(session)略過確認的動作類型集合 */
+  const sessionSkip = {};
+
+  /**
+   * 重要操作二次確認。opts:
+   *   tier: 1 = 破壞性/不可逆(一律確認,不受全域開關/略過影響)
+   *         2 = 消耗資源(受 save.settings.confirmActions 全域開關 + 本次略過控制)
+   *   key:  tier 2 的略過分組鍵(如 'enhance');title / message(html)/ lines[{k,v,res?}] / danger / okText
+   * onOk:通過後執行。
+   */
+  function confirmAction(opts, onOk) {
+    const save = QF.core.state.save;
+    const globalOn = !save || save.settings.confirmActions !== false;
+    const tier = opts.tier || 1;
+    const key = opts.key;
+    if (tier === 2 && (!globalOn || (key && sessionSkip[key]))) { onOk(); return; }
+
+    let skipChecked = false;
+    const kids = [h('h3', { text: opts.title })];
+    if (opts.message) kids.push(h('p', { class: 'modal-msg', html: opts.message }));
+    if (opts.lines && opts.lines.length) {
+      kids.push(h('div', { class: 'cost-box' }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
+        h('span', { class: 'cost-k', text: l.k }),
+        h('span', { class: 'cost-v' + (l.res ? ' cost-res' : ''), html: l.v }),
+      ]))));
+    }
+    if (tier === 2) {
+      const box = h('span', { class: 'chk-box' });
+      kids.push(h('div', { class: 'chk-row', onClick: () => { skipChecked = !skipChecked; box.classList.toggle('on', skipChecked); } },
+        [box, h('span', { text: '本次登入起,此類操作不再詢問' })]));
+    }
+    kids.push(h('div', { class: 'modal-actions' }, [
+      h('button', { class: 'btn ghost', text: opts.cancelText || '取消', onClick: () => close() }),
+      h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), text: opts.okText || '確認', onClick: () => {
+        if (tier === 2 && skipChecked && key) sessionSkip[key] = true;
+        close(); onOk();
+      } }),
+    ]));
+    const close = modal(h('div', { class: 'form confirm-action', dataset: { danger: opts.danger ? '1' : '' } }, kids));
   }
 
   /** 慶祝動效:完成任務/升級/出貨 — 浮出文字(CSS §14) */
@@ -3547,8 +4016,99 @@ QF.ui.components = (() => {
     toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
   });
 
-  return { h, toast, confirmModal, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
+  return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
 })();
+
+/* ===== ui/pages/auth.js ===== */
+/**
+ * ui/pages/auth — 登入 / 註冊登入牆(online 模式)。
+ * render(container, { onSuccess }):登入或註冊成功(取得 session)後呼叫 onSuccess(session)。
+ */
+QF.ui.pages.auth = {
+  render(container, params) {
+    const C = QF.ui.components, cloud = QF.systems.cloud;
+    const onSuccess = (params && params.onSuccess) || function () {};
+    let mode = 'login'; // 'login' | 'signup'
+    let busy = false;
+
+    function friendlyError(err) {
+      const m = (err && err.message) || String(err);
+      if (/Invalid login credentials/i.test(m)) return '帳號或密碼錯誤';
+      if (/Email not confirmed/i.test(m)) return '此信箱尚未驗證,請至信箱點擊驗證信';
+      if (/User already registered/i.test(m)) return '此信箱已註冊,請直接登入';
+      if (/Password should be at least/i.test(m)) return '密碼至少需 6 碼';
+      if (/rate limit|too many/i.test(m)) return '嘗試過於頻繁,請稍候再試';
+      return m;
+    }
+
+    function draw() {
+      container.innerHTML = '';
+      const emailIn = C.h('input', { class: 'in', type: 'email', placeholder: '電子郵件', autocomplete: 'email' });
+      const pwIn = C.h('input', { class: 'in', type: 'password', placeholder: '密碼(至少 6 碼)', autocomplete: mode === 'login' ? 'current-password' : 'new-password' });
+
+      const submitBtn = C.h('button', { class: 'btn primary block', text: mode === 'login' ? '登入' : '註冊並開始' });
+
+      async function submit() {
+        if (busy) return;
+        const email = emailIn.value.trim(), pw = pwIn.value;
+        if (!email || !pw) { C.toast('請輸入信箱與密碼', 'error'); return; }
+        busy = true; submitBtn.disabled = true; submitBtn.textContent = '處理中…';
+        try {
+          if (mode === 'login') {
+            const data = await cloud.signIn(email, pw);
+            onSuccess(data.session);
+          } else {
+            const data = await cloud.signUp(email, pw);
+            if (data.session) {
+              onSuccess(data.session); // email 驗證已關 → 直接進遊戲
+            } else {
+              C.toast('註冊成功!請至信箱點驗證信後再登入', 'success');
+              mode = 'login'; draw();
+            }
+          }
+        } catch (err) {
+          C.toast(friendlyError(err), 'error');
+          busy = false; submitBtn.disabled = false;
+          submitBtn.textContent = mode === 'login' ? '登入' : '註冊並開始';
+        }
+      }
+
+      submitBtn.addEventListener('click', submit);
+      pwIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+
+      const toggle = C.h('button', {
+        class: 'link-btn', text: mode === 'login' ? '還沒有帳號?註冊' : '已有帳號?登入',
+        onClick: () => { mode = mode === 'login' ? 'signup' : 'login'; busy = false; draw(); },
+      });
+
+      const forgot = C.h('button', {
+        class: 'link-btn muted', text: '忘記密碼',
+        onClick: async () => {
+          const email = emailIn.value.trim();
+          if (!email) { C.toast('請先在上方輸入信箱', 'error'); return; }
+          try { await cloud.resetPassword(email); C.toast('已寄出重設密碼信,請收信', 'success'); }
+          catch (err) { C.toast(friendlyError(err), 'error'); }
+        },
+      });
+
+      container.appendChild(C.h('div', { class: 'page auth-gate' }, [
+        C.h('div', { class: 'auth-card' }, [
+          C.h('div', { class: 'auth-brand' }, [
+            C.h('span', { class: 'auth-brand-icon', text: '🗡️' }),
+            C.h('span', { class: 'auth-brand-name', text: 'Questfall' }),
+          ]),
+          C.h('p', { class: 'auth-sub', text: mode === 'login' ? '登入以同步你的冒險進度' : '建立帳號,跨裝置同步進度與排行榜' }),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '電子郵件' }), emailIn]),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '密碼' }), pwIn]),
+          submitBtn,
+          C.h('div', { class: 'auth-links' }, [toggle, mode === 'login' ? forgot : null]),
+        ]),
+      ]));
+    }
+
+    draw();
+  },
+};
 
 /* ===== ui/pages/home.js ===== */
 /**
@@ -4490,7 +5050,12 @@ QF.ui.pages.gacha = {
 
       page.appendChild(C.h('div', { class: 'form-actions' }, [
         C.h('button', { class: 'btn', text: '單抽 ×1', onClick: () => doDraw(1) }),
-        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => doDraw(10) }),
+        C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => {
+          const have = S.char().tickets[cid] || 0;
+          if (have < 10) { C.toast('抽卡券不足(需 10 張)', 'error'); return; }
+          const poolName = isTower ? ('攻略塔 · 第 ' + (S.char().tower.floor || 1) + ' 層') : cont.名稱;
+          C.confirmAction({ tier: 1, title: '十連抽 · ' + poolName, message: '消耗 <b>抽卡券 ×10</b>(目前持有 ' + have + ' 張)。', okText: '十連抽' }, () => doDraw(10));
+        } }),
       ]));
 
       if (results.length) {
@@ -4514,6 +5079,32 @@ QF.ui.pages.gacha = {
       }
       if (best >= 2) C.celebrate('level', best >= 3 ? '傳說出貨!' : '史詩出貨!');
       draw();
+      showResultPopup(results);
+    }
+
+    // 抽卡結果浮窗:縮圖 + 名稱 + 稀有度框色(下方 bar list 仍保留)
+    function showResultPopup(list) {
+      if (!list.length) return;
+      const counts = {};
+      list.forEach((r) => { counts[r.rarity] = (counts[r.rarity] || 0) + 1; });
+      const sumTxt = ['禁忌', '傳說', '史詩'].filter((k) => counts[k]).map((k) => counts[k] + ' ' + k).join(' · ');
+      const grid = C.h('div', { class: 'gr-grid' }, list.map((r) => {
+        const it = r.item; const top = r.rarity === '傳說' || r.rarity === '禁忌';
+        return C.h('div', { class: 'gr-cell r-' + rarClass(r.rarity) }, [
+          C.h('div', { class: 'gr-ic', text: it.圖示 }),
+          C.h('div', { class: 'gr-nm', text: it.名稱 }),
+          C.h('div', { class: 'gr-rr', text: (top ? '✦ ' : '') + r.rarity }),
+        ]);
+      }));
+      const box = C.h('div', { class: 'form gacha-pop' }, [
+        C.h('div', { class: 'gr-head' }, [
+          C.h('h3', { text: list.length > 1 ? '十連結果' : '抽卡結果' }),
+          C.h('span', { class: 'gr-cnt', text: sumTxt ? '✦ ' + sumTxt : '' }),
+        ]),
+        grid,
+        C.h('div', { class: 'modal-actions' }, [C.h('button', { class: 'btn primary', text: '確認', onClick: () => close() })]),
+      ]);
+      const close = C.modal(box);
     }
 
     function resultChip(r) {
@@ -4621,12 +5212,22 @@ QF.ui.pages.inventory = {
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
           canEnh
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
-                onClick: () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); } })
+                onClick: () => C.confirmAction({
+                  tier: 2, key: 'enhance',
+                  title: `強化「${item.名稱}」 +${w.level || 0} → +${(w.level || 0) + 1}`,
+                  lines: [{ k: '消耗', v: `🪨 強化石 ×${cost.stones} · 🪙 金幣 ×${cost.gold}${cost.rareStones ? ' · 💠 稀有石 ×' + cost.rareStones : ''}` }],
+                  okText: '強化',
+                }, () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); }) })
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
           bt.maxed
             ? C.h('span', { class: 'muted small', text: '已達突破上限' })
             : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
-                onClick: () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); } }),
+                onClick: () => C.confirmAction({
+                  tier: 2, key: 'breakthrough',
+                  title: `突破「${item.名稱}」 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax} → ${(w.breakthrough || 0) + 1}/${QF.data.CONFIG.forge.breakthroughMax}`,
+                  lines: [{ k: '消耗', v: bt.need.map((x) => `${x.圖示}${x.名稱 || ''} ×${x.need}`).join(' · ') }],
+                  okText: '突破',
+                }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
         ]),
@@ -4776,7 +5377,12 @@ QF.ui.pages.inventory = {
           C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),
         ]),
         C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '合成',
-          onClick: () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); } }),
+          onClick: () => C.confirmAction({
+            tier: 2, key: 'convert',
+            title: `合成「${outMeta.名稱 || ''}」`,
+            lines: [{ k: '消耗', v: cost.map((x) => `${x.圖示}${x.名稱} ×${x.need}`).join(' · ') }],
+            okText: '合成',
+          }, () => { const r = F.convertStone(stoneCat, stoneTier); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('合成成功!', 'success'); }) }),
       ]));
       page.appendChild(card);
     }
@@ -4865,7 +5471,12 @@ QF.ui.pages.guild = {
           C.h('div', { class: 'kv' }, [C.h('span', { text: '擊破霧隱古森 Boss' }), C.h('span', { text: r.c4 ? '✓' : '未達' })]),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '本職大型以上任務' }), C.h('span', { text: r.big + ' / ' + r.bigNeed })]),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '精魂' }), C.h('span', { text: r.ess + ' / ' + r.essNeed })]),
-          C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn' + (r.ok ? ' primary' : ''), text: '晉升為 ' + upg.名稱, onClick: () => { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); else C.toast('晉升為 ' + upg.名稱 + '!', 'success'); } })]),
+          C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn' + (r.ok ? ' primary' : ''), text: '晉升為 ' + upg.名稱, onClick: () => {
+            if (!r.ok) { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); return; }
+            C.confirmAction({ tier: 1, danger: true, title: '晉升為「' + upg.名稱 + '」?',
+              message: '消耗 <b>精魂 ×' + r.essNeed + '</b>。晉升後<span style="color:#f0a0a0">無法退回基礎職</span>。', okText: '晉升' },
+              () => { const rr = X.promote(upg.id); if (!rr.ok) C.toast(rr.msg, 'error'); else C.toast('晉升為 ' + upg.名稱 + '!', 'success'); });
+          } })]),
         ]));
       }
 
@@ -4945,8 +5556,11 @@ QF.ui.pages.guild = {
 
       function pick(cl) {
         const doIt = () => { const r = X.changeClass(cl.id); if (!r.ok) C.toast(r.msg, 'error'); else { close(); C.toast('已轉職為 ' + cl.名稱, 'success'); } };
-        if (c.class) C.confirmModal(`轉職為「${cl.名稱}」?此動作不可逆,職業技能將重新收集。`, doIt, { okText: '轉職' });
-        else doIt();
+        if (c.class) {
+          const price = X.scrollPrice();
+          C.confirmAction({ tier: 1, danger: true, title: `轉職為「${cl.名稱}」?`,
+            message: '將重置職業技能配置,消耗 <b>金幣 ×' + QF.core.utils.fmt(price) + '</b>。<span style="color:#f0a0a0">此動作不可逆</span>。', okText: '轉職' }, doIt);
+        } else doIt();
       }
     }
 
@@ -5162,6 +5776,113 @@ QF.ui.pages.codex = {
   },
 };
 
+/* ===== ui/pages/friends.js ===== */
+/**
+ * ui/pages/friends — 好友碼 / 加好友 / 邀請 / 好友排行榜(online 模式)。
+ */
+QF.ui.pages.friends = {
+  render(container) {
+    const C = QF.ui.components, social = QF.systems.social;
+
+    const ADD_MSG = {
+      requested: ['已送出好友邀請', 'success'],
+      accepted: ['對方也邀請了你,已成為好友!', 'success'],
+      already_friends: ['你們已經是好友', ''],
+      already_pending: ['已送出過邀請,等待對方回應', ''],
+      self: ['不能加自己為好友', 'error'],
+      not_found: ['找不到此好友碼', 'error'],
+      blocked: ['無法邀請此玩家', 'error'],
+    };
+
+    async function draw() {
+      container.innerHTML = '';
+      const page = C.h('div', { class: 'page friends' });
+      page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '好友' })]));
+      const loading = C.h('div', { class: 'card sect', text: '載入中…' });
+      page.appendChild(loading);
+      container.appendChild(page);
+
+      let me, reqs, board;
+      try {
+        [me, reqs, board] = await Promise.all([social.myProfile(), social.requests(), social.leaderboard()]);
+      } catch (e) {
+        loading.textContent = '載入失敗:' + (e.message || e);
+        return;
+      }
+      page.removeChild(loading);
+
+      // 我的好友碼
+      const codeIn = C.h('input', { class: 'in', value: (me && me.friend_code) || '—', readonly: 'readonly' });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '我的好友碼' }),
+        C.h('p', { class: 'muted small', text: '把這組碼給朋友,對方輸入送出邀請,你同意後即成為好友。' }),
+        C.h('div', { class: 'field' }, [codeIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '複製', onClick: () => Promise.resolve(QF.systems.aiPrompt.copyToClipboard(me.friend_code))
+            .then((ok) => C.toast(ok ? '已複製' : '請手動複製', ok ? 'success' : '')) }),
+        ]),
+      ]));
+
+      // 加好友
+      const addIn = C.h('input', { class: 'in', placeholder: '輸入對方好友碼(例:QF-XXXXXX)' });
+      const sendReq = async () => {
+        const code = addIn.value.trim();
+        if (!code) { C.toast('請輸入好友碼', 'error'); return; }
+        try {
+          const r = await social.addFriend(code);
+          const m = ADD_MSG[r] || ['已處理', ''];
+          C.toast(m[0], m[1]);
+          addIn.value = '';
+          if (r === 'accepted') draw();
+        } catch (e) { C.toast('送出失敗:' + (e.message || e), 'error'); }
+      };
+      addIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendReq(); });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '加好友' }),
+        C.h('div', { class: 'field' }, [addIn]),
+        C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn primary', text: '送出邀請', onClick: sendReq })]),
+      ]));
+
+      // 好友邀請(收到的)
+      if (reqs.length) {
+        const rows = reqs.map((rq) => C.h('div', { class: 'req-row' }, [
+          C.h('div', { class: 'req-info' }, [
+            C.h('span', { class: 'req-name', text: rq.display_name }),
+            C.h('span', { class: 'req-code muted small', text: rq.friend_code }),
+          ]),
+          C.h('div', { class: 'req-actions' }, [
+            C.h('button', { class: 'btn primary sm', text: '接受', onClick: async () => {
+              try { await social.respond(rq.other, true); C.toast('已成為好友', 'success'); draw(); }
+              catch (e) { C.toast('失敗:' + e.message, 'error'); } } }),
+            C.h('button', { class: 'btn ghost sm', text: '拒絕', onClick: async () => {
+              try { await social.respond(rq.other, false); C.toast('已拒絕'); draw(); }
+              catch (e) { C.toast('失敗:' + e.message, 'error'); } } }),
+          ]),
+        ]));
+        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '好友邀請 (' + reqs.length + ')' }), C.h('div', { class: 'req-list' }, rows)]));
+      }
+
+      // 好友排行榜
+      const myId = me && me.owner;
+      const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : '') }, [
+        C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
+        C.h('span', { class: 'lb-name', text: p.display_name }),
+        C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
+        C.h('span', { class: 'lb-floor muted small', text: '塔 ' + (p.tower_floor || 0) }),
+      ]));
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '好友排行榜' }),
+        C.h('p', { class: 'muted small', text: board.length <= 1
+          ? '目前只有你自己。加好友後,你和好友的排名會一起顯示。'
+          : '依等級排序,只顯示你與好友。' }),
+        C.h('div', { class: 'lb-list' }, lbRows),
+      ]));
+    }
+
+    draw();
+  },
+};
+
 /* ===== ui/pages/settings.js ===== */
 /**
  * 設定(§13、§14):角色名稱、存檔匯出/匯入、重置。
@@ -5177,6 +5898,24 @@ QF.ui.pages.settings = {
       const page = C.h('div', { class: 'page settings' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '設定' })]));
 
+      // 帳號(僅 online 模式)
+      if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
+        const emailKv = C.h('span', { text: '載入中…' });
+        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || '未登入'; });
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '帳號' }),
+          C.h('div', { class: 'kv' }, [C.h('span', { text: '登入信箱' }), emailKv]),
+          C.h('p', { class: 'muted small', text: '進度已雲端同步;換裝置登入同一帳號即可接續。' }),
+          C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn', text: '登出', onClick: () => C.confirmModal('確定登出?雲端進度已保存,再次登入即可繼續。', async () => {
+              try { await QF.systems.cloud.signOut(); } catch (e) { /* ignore */ }
+              try { QF.systems.cloudsync.clearLocalSave(); } catch (e) { /* ignore */ }
+              location.reload();
+            }, { okText: '登出' }) }),
+          ]),
+        ]));
+      }
+
       // 角色
       const nameIn = C.h('input', { class: 'in', value: c.名稱 });
       page.appendChild(C.h('div', { class: 'card sect' }, [
@@ -5189,24 +5928,70 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 遊戲 — 重要操作二次確認全域開關(預設開;關閉時需再確認)
+      const confirmOn = save.settings.confirmActions !== false;
+      const sw = C.h('div', { class: 'toggle-sw' + (confirmOn ? ' on' : ''), role: 'switch', 'aria-checked': confirmOn ? 'true' : 'false',
+        onClick: () => {
+          const cur = S.save.settings.confirmActions !== false;
+          if (cur) {
+            C.confirmModal('關閉「重要操作二次確認」?關閉後強化 / 突破 / 合成等消耗操作將直接執行(轉職、拆解等破壞性操作仍會確認)。',
+              () => { S.save.settings.confirmActions = false; S.persist(); draw(); }, { danger: true, okText: '關閉確認' });
+          } else { S.save.settings.confirmActions = true; S.persist(); draw(); }
+        } }, [C.h('i')]);
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '遊戲' }),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '重要操作二次確認' }),
+            C.h('div', { class: 'muted small', text: '關閉後,強化 / 突破 / 合成等消耗操作不再跳確認;轉職、拆解等破壞性操作仍會確認。' }),
+          ]),
+          sw,
+        ]),
+      ]));
+
       // 存檔
       const fileIn = C.h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' },
         onChange: (e) => {
           const file = e.target.files[0]; if (!file) return;
           const reader = new FileReader();
           reader.onload = () => {
-            try { S.importSave(String(reader.result)); C.toast('存檔已匯入', 'success'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); draw(); }
-            catch (err) { C.toast('匯入失敗:' + err.message, 'error'); }
+            const apply = () => {
+              try { S.importSave(String(reader.result)); C.toast('存檔已匯入', 'success'); QF.systems.tasks.dailyCheck(); QF.ui.router.renderNav(); draw(); }
+              catch (err) { C.toast('匯入失敗:' + err.message, 'error'); }
+            };
+            // online 模式:匯入會經 save:written 自動推上雲端 → 先確認以免蓋掉雲端進度
+            if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
+              C.confirmModal('匯入會以此檔覆蓋目前(含雲端)進度,確定?建議先「匯出存檔」備份。', apply, { okText: '匯入並覆蓋' });
+            } else { apply(); }
           };
           reader.readAsText(file);
           e.target.value = '';
         } });
+      const online = QF.systems.cloud && QF.systems.cloud.isOnline();
+      // 下載「含目前進度」的離線單檔 HTML:抓同源 offline 版 → 注入存檔 → 下載
+      async function downloadOffline() {
+        try {
+          const res = await fetch('questfall-offline.html', { cache: 'no-store' });
+          if (!res.ok) throw new Error('找不到離線版檔案');
+          let html = await res.text();
+          if (html.indexOf('<!--QF_SEED_SLOT-->') === -1) throw new Error('離線版缺少注入點');
+          const seed = JSON.stringify(S.save).replace(/</g, '\\u003c'); // 轉義 < 以免 seed 內容提前結束 script 標籤
+          html = html.replace('<!--QF_SEED_SLOT-->', '<script>window.__QF_SEED__=' + seed + ';<\/script>');
+          const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          const a = C.h('a', { href: url, download: 'questfall_' + (S.char().名稱 || 'save') + '_' + QF.core.utils.todayStr() + '.html' });
+          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          C.toast('已下載離線版(含目前進度)', 'success');
+        } catch (e) { C.toast('下載失敗:' + e.message, 'error'); }
+      }
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '存檔' }),
-        C.h('p', { class: 'muted small', text: '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。' }),
+        C.h('p', { class: 'muted small', text: online
+          ? '進度已雲端同步。可匯出 JSON 備份,或下載「含目前進度」的離線 HTML 單檔,離線也能玩;之後再用「匯入存檔」把離線進度帶回雲端。'
+          : '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。' }),
         C.h('div', { class: 'form-actions left' }, [
           C.h('button', { class: 'btn', text: '⬇ 匯出存檔', onClick: () => S.exportSave() }),
           C.h('button', { class: 'btn', text: '⬆ 匯入存檔', onClick: () => fileIn.click() }),
+          online ? C.h('button', { class: 'btn', text: '💾 下載離線版', onClick: downloadOffline }) : null,
           fileIn,
         ]),
       ]));
@@ -5306,6 +6091,7 @@ QF.ui.router = (() => {
     inventory: { page: () => QF.ui.pages.inventory, title: '背包/鍛造',  nav: '背包', icon: '🎒', ready: true },
     guild:     { page: () => QF.ui.pages.guild,     title: '技能/職業',  nav: '公會', icon: '⚔️', ready: true },
     codex:     { page: () => QF.ui.pages.codex,     title: '圖鑑',       nav: '圖鑑', icon: '📖', ready: true },
+    friends:   { page: () => QF.ui.pages.friends,   title: '好友',       nav: '好友', icon: '🫂', ready: true, onlineOnly: true },
     settings:  { page: () => QF.ui.pages.settings,  title: '設定',       nav: '設定', icon: '⚙️', ready: true },
     import:    { page: () => QF.ui.pages.import,    title: '匯入',       ready: true },
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
@@ -5317,10 +6103,13 @@ QF.ui.router = (() => {
   let current = null;
   let currentPageObj = null;
 
+  const isOnline = () => QF.systems.cloud && QF.systems.cloud.isOnline();
+
   /** 導頁:goto('tasks', {edit:id}) */
   function goto(route, params) {
     const r = routes[route];
     if (!r || !r.ready) { QF.ui.components.toast('此功能將於後續階段開放'); return; }
+    if (r.onlineOnly && !isOnline()) { QF.ui.components.toast('此功能僅在線上版可用'); return; }
     const container = document.getElementById('page-container');
     if (currentPageObj && typeof currentPageObj._off === 'function') {
       try { currentPageObj._off(); } catch (e) { /* ignore */ }
@@ -5355,7 +6144,7 @@ QF.ui.router = (() => {
       QF.ui.components.h('span', { class: 'nav-brand-icon', text: '🗡️' }),
       QF.ui.components.h('span', { class: 'nav-brand-name', text: 'Questfall' }),
     ]));
-    Object.entries(routes).filter(([, r]) => r.nav && r.ready).forEach(([key, r]) => {
+    Object.entries(routes).filter(([, r]) => r.nav && r.ready && (!r.onlineOnly || isOnline())).forEach(([key, r]) => {
       nav.appendChild(QF.ui.components.h('button', {
         class: 'nav-item', dataset: { route: key }, onClick: () => goto(key),
       }, [
@@ -5366,18 +6155,66 @@ QF.ui.router = (() => {
     updateNavActive();
   }
 
-  /** app 啟動:載存檔(無則建角)→ dailyCheck → renderNav → home */
-  function boot() {
+  /** 實際進入遊戲(存檔已就緒):載存檔(無則建角)→ dailyCheck → renderNav → home */
+  function startGame() {
     const S = QF.core.state;
-    let save = S.load();
-    if (!save) save = S.newSave('冒險者');
+    if (!S.save) {
+      if (!S.load()) {
+        // 離線版下載時注入的存檔(__QF_SEED__):本地尚無存檔時種入
+        if (window.__QF_SEED__) S.replaceSave(window.__QF_SEED__);
+        else S.newSave('冒險者');
+      }
+    }
     QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
+    const nav = document.getElementById('main-nav');
+    if (nav) nav.style.display = '';
     renderNav();
     goto('home');
   }
 
-  return { routes, goto, renderNav, boot };
+  /** 顯示登入牆(online 模式未登入時);登入成功後 onSuccess(session) */
+  function showAuthGate(onSuccess) {
+    const nav = document.getElementById('main-nav');
+    if (nav) nav.style.display = 'none';
+    current = null; currentPageObj = null;
+    const container = document.getElementById('page-container');
+    container.innerHTML = '';
+    QF.ui.pages.auth.render(container, { onSuccess });
+  }
+
+  /** 登入後:協調本地/雲端 → 進遊戲 → 確保上傳 → 啟動持續同步 */
+  async function enterOnline(session) {
+    const S = QF.core.state, sync = QF.systems.cloudsync;
+    S.load(); // 本地(可能 null)
+    sync.setUser(session.user.id);
+    await sync.reconcile();
+    startGame();
+    await sync.ensureUploaded();
+    sync.startAutoSync();
+  }
+
+  /** online 啟動:init SDK → 有 session 直接進;否則登入牆 */
+  async function bootOnline() {
+    const cloud = QF.systems.cloud;
+    try {
+      await cloud.init();
+    } catch (e) {
+      QF.ui.components.toast('雲端連線失敗,改用本地存檔:' + e.message, 'error');
+      return startGame();
+    }
+    const session = await cloud.getSession();
+    if (session) enterOnline(session);
+    else showAuthGate((sess) => enterOnline(sess));
+  }
+
+  /** app 啟動:online 模式走登入 + 雲端同步;offline 模式直接進遊戲 */
+  function boot() {
+    if (QF.systems.cloud && QF.systems.cloud.isOnline()) bootOnline();
+    else startGame();
+  }
+
+  return { routes, goto, renderNav, boot, startGame };
 })();
 
 document.addEventListener('DOMContentLoaded', () => QF.ui.router.boot());
