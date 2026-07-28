@@ -95,13 +95,13 @@ QF.ui.router = (() => {
   }
 
   /** 顯示登入牆(online 模式未登入時);登入成功後 onSuccess(session) */
-  function showAuthGate(onSuccess) {
+  function showAuthGate(onSuccess, mode) {
     const nav = document.getElementById('main-nav');
     if (nav) nav.style.display = 'none';
     current = null; currentPageObj = null;
     const container = document.getElementById('page-container');
     container.innerHTML = '';
-    QF.ui.pages.auth.render(container, { onSuccess });
+    QF.ui.pages.auth.render(container, { onSuccess, mode });
   }
 
   /** 登入後:協調本地/雲端 → 進遊戲 → 確保上傳 → 啟動持續同步 */
@@ -124,6 +124,11 @@ QF.ui.router = (() => {
       QF.ui.components.toast('雲端連線失敗,改用本地存檔:' + e.message, 'error');
       return startGame();
     }
+    // 重設密碼信的連結:先進「設定新密碼」,不可直接放行進遊戲
+    if (cloud.isRecoveryLink()) { showAuthGate((sess) => enterOnline(sess), 'recover'); return; }
+    const err = cloud.linkError();
+    if (err) { QF.ui.components.toast('連結無效或已過期:' + err, 'error'); cloud.clearUrlHash(); }
+
     const session = await cloud.getSession();
     if (session) enterOnline(session);
     else showAuthGate((sess) => enterOnline(sess));

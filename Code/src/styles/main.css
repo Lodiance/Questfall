@@ -550,8 +550,10 @@ body {
   /* --- 表單:16px 以下 iOS 聚焦會強制放大且不縮回 --- */
   .sel, .in, .import-ta, input, select, textarea { font-size: 16px; }
   .in, .sel { padding: 10px 12px; }
-  .field-row { flex-wrap: wrap; }
-  .field-row .field { flex: 1 1 140px; }
+  /* 兩欄併排在窄螢幕會出事(iOS 的 date 輸入框內在寬度較大,會畫到隔壁欄位上),
+   * 改為上下排列;注意 column 下 flex-basis 會作用在高度,故一併還原 flex。 */
+  .field-row { flex-direction: column; gap: 0; }
+  .field-row .field { flex: none; }
 
   /* --- 觸控目標:建議 ≥44px --- */
   .btn { padding: 11px 16px; font-size: 14px; min-height: 44px; }

@@ -6,7 +6,7 @@ QF.ui.pages.auth = {
   render(container, params) {
     const C = QF.ui.components, cloud = QF.systems.cloud;
     const onSuccess = (params && params.onSuccess) || function () {};
-    let mode = 'login'; // 'login' | 'signup'
+    let mode = (params && params.mode) || 'login'; // 'login' | 'signup' | 'recover'
     let busy = false;
 
     function friendlyError(err) {
@@ -19,7 +19,54 @@ QF.ui.pages.auth = {
       return m;
     }
 
+    /** 重設密碼:信件連結已建立 session,這裡只需設定新密碼 */
+    function drawRecover() {
+      container.innerHTML = '';
+      const pw1 = C.h('input', { class: 'in', type: 'password', placeholder: '新密碼(至少 6 碼)', autocomplete: 'new-password' });
+      const pw2 = C.h('input', { class: 'in', type: 'password', placeholder: '再次輸入新密碼', autocomplete: 'new-password' });
+      const btn = C.h('button', { class: 'btn primary block', text: '設定新密碼' });
+
+      async function submit() {
+        if (busy) return;
+        if (pw1.value.length < 6) { C.toast('密碼至少需 6 碼', 'error'); return; }
+        if (pw1.value !== pw2.value) { C.toast('兩次輸入的密碼不一致', 'error'); return; }
+        busy = true; btn.disabled = true; btn.textContent = '設定中…';
+        try {
+          await cloud.updatePassword(pw1.value);
+          cloud.clearUrlHash();
+          C.toast('密碼已更新', 'success');
+          const s = await cloud.getSession();
+          if (s) onSuccess(s);
+          else { mode = 'login'; busy = false; draw(); }
+        } catch (err) {
+          C.toast(friendlyError(err), 'error');
+          busy = false; btn.disabled = false; btn.textContent = '設定新密碼';
+        }
+      }
+      btn.addEventListener('click', submit);
+      pw2.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+
+      container.appendChild(C.h('div', { class: 'page auth-gate' }, [
+        C.h('div', { class: 'auth-card' }, [
+          C.h('div', { class: 'auth-brand' }, [
+            C.h('span', { class: 'auth-brand-icon', text: '🗡️' }),
+            C.h('span', { class: 'auth-brand-name', text: 'Questfall' }),
+          ]),
+          C.h('p', { class: 'auth-sub', text: '設定新密碼以繼續你的冒險' }),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '新密碼' }), pw1]),
+          C.h('div', { class: 'field' }, [C.h('label', { text: '確認新密碼' }), pw2]),
+          btn,
+          C.h('div', { class: 'auth-links' }, [
+            C.h('button', { class: 'link-btn muted', text: '取消,改用密碼登入',
+              onClick: () => { cloud.clearUrlHash(); mode = 'login'; busy = false; draw(); } }),
+          ]),
+        ]),
+      ]));
+      pw1.focus();
+    }
+
     function draw() {
+      if (mode === 'recover') return drawRecover();
       container.innerHTML = '';
       const emailIn = C.h('input', { class: 'in', type: 'email', placeholder: '電子郵件', autocomplete: 'email' });
       const pwIn = C.h('input', { class: 'in', type: 'password', placeholder: '密碼(至少 6 碼)', autocomplete: mode === 'login' ? 'current-password' : 'new-password' });
