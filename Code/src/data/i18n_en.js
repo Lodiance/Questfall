@@ -123,6 +123,13 @@
 
     'Questfall — 任務冒險錄': 'Questfall — A Quest Adventure Log',
 
+    /* ---- 六大陸與主題(手冊與遊戲共用同一組譯名)---- */
+    晨曦草海: 'Dawnlight Meadows', 燼日沙境: 'Emberwaste', 霜語冰原: 'Frostwhisper Tundra',
+    霧隱古森: 'Mistveil Forest', 焚天熔嶺: 'Skyburn Ridge', 星懸浮嶼: 'Starhaven Isles',
+    新手草原: 'Starter plains', 烈日沙漠: 'Blazing desert', 霜雪之地: 'Frozen wastes',
+    迷霧森林: 'Misty forest', 火山: 'Volcano', 浮空島: 'Floating isles',
+    探險值: 'Expedition', 抽卡券: 'Summon ticket', 駐紮地: 'Camp',
+
     /* ---- 新手指南 ---- */
     新手指南: "Beginner's Guide", '📖 開啟指南': '📖 Open guide', 開始冒險: 'Start adventuring',
     '三分鐘上手、難度怎麼選、各系統簡介。隨時可以再看一次。': 'Getting started, picking a difficulty, and a tour of the systems. Open it any time.',

@@ -39,7 +39,7 @@ QF.ui.pages.worldmap = {
           C.h('div', { class: 'wm-icon', text: themeIcon(ct.id) }),
           C.h('div', { class: 'wm-body' }, [
             C.h('div', { class: 'wm-name', text: ct.名稱 }),
-            C.h('div', { class: 'muted small', text: ct.主題 + ' · Lv.' + ct.解鎖等級 }),
+            C.h('div', { class: 'muted small', text: QF.i18n.t(ct.主題) + ' · Lv.' + ct.解鎖等級 }),
             locked ? null : bar(cs.explore),
           ]),
           C.h('span', { class: 'wm-status ' + st.cls, text: st.label }),
