@@ -42,6 +42,28 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 安裝到主畫面(僅線上版;已安裝則不顯示)
+      if (QF.systems.cloud && QF.systems.cloud.isOnline() && !C.isStandalone()) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const card = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '安裝到主畫面' })]);
+        if (C.canInstall()) {
+          card.appendChild(C.h('p', { class: 'muted small', text: '安裝後以獨立視窗開啟,沒有網址列,並可離線遊玩。' }));
+          card.appendChild(C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn primary', text: '⬇ 安裝', onClick: async () => {
+              const r = await C.promptInstall();
+              if (r === 'accepted') C.toast('已安裝到主畫面', 'success');
+              else if (r === 'unavailable') C.toast('此瀏覽器目前無法安裝', 'error');
+            } }),
+          ]));
+        } else if (isIOS) {
+          card.appendChild(C.h('p', { class: 'muted small', text: '在 Safari 點下方的「分享」→「加入主畫面」,即可全螢幕遊玩(沒有網址列)。' }));
+        } else {
+          card.appendChild(C.h('p', { class: 'muted small', text: '用 Chrome 開啟本站即可安裝;若沒看到安裝按鈕,請從瀏覽器選單選「安裝應用程式」。' }));
+        }
+        page.appendChild(card);
+      }
+
       // 遊戲 — 重要操作二次確認全域開關(預設開;關閉時需再確認)
       const confirmOn = save.settings.confirmActions !== false;
       const sw = C.h('div', { class: 'toggle-sw' + (confirmOn ? ' on' : ''), role: 'switch', 'aria-checked': confirmOn ? 'true' : 'false',

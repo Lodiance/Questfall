@@ -45,6 +45,37 @@ QF.ui.components = (() => {
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
   })();
 
+  /** 新版本提示條(Service Worker 更新用);點下去才套用,不打斷遊戲中的操作 */
+  function updateBanner(onUpdate) {
+    if (document.querySelector('.update-bar')) return;
+    const bar = h('div', { class: 'update-bar' }, [
+      h('span', { text: '有新版本可用' }),
+      h('button', { class: 'btn primary sm', text: '重新載入', onClick: () => { bar.remove(); onUpdate(); } }),
+      h('button', { class: 'btn ghost sm', text: '稍後', onClick: () => bar.remove() }),
+    ]);
+    document.body.appendChild(bar);
+  }
+
+  /* ---------- 安裝到主畫面(Android/Chrome)----------
+   * Chrome 會在符合安裝條件時觸發 beforeinstallprompt;先攔下來,
+   * 由設定頁的「安裝」按鈕在使用者手勢中呼叫,體驗較好。
+   * iOS 不支援此事件,設定頁會改為顯示手動加入的說明。 */
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; });
+  function canInstall() { return !!deferredInstall; }
+  async function promptInstall() {
+    if (!deferredInstall) return 'unavailable';
+    deferredInstall.prompt();
+    const res = await deferredInstall.userChoice;
+    deferredInstall = null;
+    return res && res.outcome === 'accepted' ? 'accepted' : 'dismissed';
+  }
+  /** 是否已在獨立視窗中執行(已安裝的 PWA / iOS 主畫面 App) */
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
   /* ---------- 疊層基礎:背景鎖捲 ----------
    * 手機上若不鎖住 body,浮窗開啟時背景仍會跟著滑動(§手機修正)。
    * iOS 對 body{overflow:hidden} 不可靠,故用 position:fixed + 還原捲動位置。 */
@@ -451,5 +482,6 @@ QF.ui.components = (() => {
   });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, progressBar, rarityBadge, continentBanner, diffClass };
+    confirmDeleteTask, confirmArchiveTask, updateBanner, canInstall, promptInstall, isStandalone,
+    progressBar, rarityBadge, continentBanner, diffClass };
 })();

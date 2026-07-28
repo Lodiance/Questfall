@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Questfall">
 <meta name="theme-color" content="#14141b">
+
 <title>Questfall — 任務冒險錄</title>
 <style>
 /* Questfall 主樣式 — 深色主題預設、響應式單欄優先(§14) */
@@ -179,6 +180,13 @@ p { margin: 0 0 8px; }
 .pg-title { font-size: 17px; font-weight: 600; }
 .form-danger { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .form-danger .btn { flex: 1; }
+
+/* 新版本提示條(Service Worker 更新) */
+.update-bar { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
+  display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: 12px; padding: 10px 12px; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
+.update-bar span { flex: 1; }
+@media (min-width: 900px) { .update-bar { left: auto; right: 24px; max-width: 360px; } }
 .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
 .modal.modal-wide { max-width: 460px; max-height: 88dvh; overflow-y: auto; }
 .modal-msg { font-size: 14px; }
@@ -3905,6 +3913,37 @@ QF.ui.components = (() => {
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
   })();
 
+  /** 新版本提示條(Service Worker 更新用);點下去才套用,不打斷遊戲中的操作 */
+  function updateBanner(onUpdate) {
+    if (document.querySelector('.update-bar')) return;
+    const bar = h('div', { class: 'update-bar' }, [
+      h('span', { text: '有新版本可用' }),
+      h('button', { class: 'btn primary sm', text: '重新載入', onClick: () => { bar.remove(); onUpdate(); } }),
+      h('button', { class: 'btn ghost sm', text: '稍後', onClick: () => bar.remove() }),
+    ]);
+    document.body.appendChild(bar);
+  }
+
+  /* ---------- 安裝到主畫面(Android/Chrome)----------
+   * Chrome 會在符合安裝條件時觸發 beforeinstallprompt;先攔下來,
+   * 由設定頁的「安裝」按鈕在使用者手勢中呼叫,體驗較好。
+   * iOS 不支援此事件,設定頁會改為顯示手動加入的說明。 */
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; });
+  function canInstall() { return !!deferredInstall; }
+  async function promptInstall() {
+    if (!deferredInstall) return 'unavailable';
+    deferredInstall.prompt();
+    const res = await deferredInstall.userChoice;
+    deferredInstall = null;
+    return res && res.outcome === 'accepted' ? 'accepted' : 'dismissed';
+  }
+  /** 是否已在獨立視窗中執行(已安裝的 PWA / iOS 主畫面 App) */
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
   /* ---------- 疊層基礎:背景鎖捲 ----------
    * 手機上若不鎖住 body,浮窗開啟時背景仍會跟著滑動(§手機修正)。
    * iOS 對 body{overflow:hidden} 不可靠,故用 position:fixed + 還原捲動位置。 */
@@ -4311,7 +4350,8 @@ QF.ui.components = (() => {
   });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, progressBar, rarityBadge, continentBanner, diffClass };
+    confirmDeleteTask, confirmArchiveTask, updateBanner, canInstall, promptInstall, isStandalone,
+    progressBar, rarityBadge, continentBanner, diffClass };
 })();
 
 /* ===== ui/pages/auth.js ===== */
@@ -6247,6 +6287,28 @@ QF.ui.pages.settings = {
           C.h('button', { class: 'btn primary', text: '儲存名稱', onClick: () => { const v = nameIn.value.trim(); if (v) { c.名稱 = v; S.persist(); C.toast('已儲存', 'success'); draw(); } } }),
         ]),
       ]));
+
+      // 安裝到主畫面(僅線上版;已安裝則不顯示)
+      if (QF.systems.cloud && QF.systems.cloud.isOnline() && !C.isStandalone()) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const card = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '安裝到主畫面' })]);
+        if (C.canInstall()) {
+          card.appendChild(C.h('p', { class: 'muted small', text: '安裝後以獨立視窗開啟,沒有網址列,並可離線遊玩。' }));
+          card.appendChild(C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn primary', text: '⬇ 安裝', onClick: async () => {
+              const r = await C.promptInstall();
+              if (r === 'accepted') C.toast('已安裝到主畫面', 'success');
+              else if (r === 'unavailable') C.toast('此瀏覽器目前無法安裝', 'error');
+            } }),
+          ]));
+        } else if (isIOS) {
+          card.appendChild(C.h('p', { class: 'muted small', text: '在 Safari 點下方的「分享」→「加入主畫面」,即可全螢幕遊玩(沒有網址列)。' }));
+        } else {
+          card.appendChild(C.h('p', { class: 'muted small', text: '用 Chrome 開啟本站即可安裝;若沒看到安裝按鈕,請從瀏覽器選單選「安裝應用程式」。' }));
+        }
+        page.appendChild(card);
+      }
 
       // 遊戲 — 重要操作二次確認全域開關(預設開;關閉時需再確認)
       const confirmOn = save.settings.confirmActions !== false;

@@ -6,9 +6,11 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const SRC = path.join(__dirname, 'src');
 const DIST = path.join(__dirname, 'dist');
+const ROOT = path.join(__dirname, '..'); // 站台根目錄(Vercel 部署處)
 
 /** JS 合併順序(依賴由上而下:data → core → systems → ui) */
 const BUILD_ORDER = [
@@ -67,11 +69,58 @@ function read(rel) {
   return fs.readFileSync(path.join(SRC, rel), 'utf8');
 }
 
-function assemble(js, css) {
+/* PWA 標籤與 Service Worker 註冊:僅線上版注入。
+ * 離線下載版必須維持單檔、可 file:// 直開,不能參照外部 manifest/sw。 */
+const PWA_HEAD = `<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      function notify(worker) {
+        worker.addEventListener('statechange', function () {
+          // 已有 controller 才代表是「更新」而非首次安裝
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
+              QF.ui.components.updateBanner(function () { worker.postMessage({ type: 'SKIP_WAITING' }); });
+            }
+          }
+        });
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
+          QF.ui.components.updateBanner(function () { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); });
+        }
+      }
+      reg.addEventListener('updatefound', function () { if (reg.installing) notify(reg.installing); });
+    }).catch(function () { /* 註冊失敗不影響遊戲 */ });
+  });
+  var reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloading) return; reloading = true; location.reload();
+  });
+})();
+</` + `script>`;
+
+function assemble(js, css, opts) {
   let html = read('template.html');
   html = html.replace('/*INJECT:CSS*/', () => css);
   html = html.replace('/*INJECT:JS*/', () => js);
+  html = html.replace('<!--INJECT:PWA-->', () => ((opts && opts.pwa) ? PWA_HEAD : ''));
   return html;
+}
+
+/** 產出 sw.js:把內容雜湊寫進 VERSION,確保每次部署 sw.js 都不同 → 觸發更新 */
+function buildServiceWorker(onlineHtml, rootDir) {
+  const tpl = fs.readFileSync(path.join(__dirname, 'sw-template.js'), 'utf8');
+  const hash = crypto.createHash('sha256').update(onlineHtml).digest('hex').slice(0, 12);
+  const token = "const VERSION = '__BUILD__';";
+  if (tpl.indexOf(token) === -1) throw new Error('sw-template.js 找不到 VERSION 佔位,無法產出 sw.js');
+  const sw = tpl.replace(token, "const VERSION = '" + hash + "';");
+  fs.writeFileSync(path.join(rootDir, 'sw.js'), sw);
+  return hash;
 }
 
 function build() {
@@ -82,19 +131,23 @@ function build() {
 
   fs.mkdirSync(DIST, { recursive: true });
 
-  // 1) 線上版(mode 依 config = online):Vercel 入口 index.html 的來源
-  const online = assemble(js, css);
+  // 1) 線上版(mode 依 config = online):Vercel 入口 index.html 的來源。含 PWA 標籤。
+  const online = assemble(js, css, { pwa: true });
   const outOnline = path.join(DIST, 'questfall.html');
   fs.writeFileSync(outOnline, online);
   console.log(`✔ 已產出 ${outOnline}(${(online.length / 1024).toFixed(1)} KB)`);
 
   // 2) 離線版:同一份程式,結尾覆寫 mode='offline'(免登入、純本地)。
-  //    供線上「下載離線版」抓取後注入存檔;需與 index.html 一併部署到站台根目錄。
+  //    不注入 PWA 標籤,維持單檔可 file:// 直開。
   const jsOffline = js + "\n/* ===== offline 覆寫 ===== */\nQF.data.CONFIG.cloud.mode = 'offline';\n";
-  const offline = assemble(jsOffline, css);
+  const offline = assemble(jsOffline, css, { pwa: false });
   const outOffline = path.join(DIST, 'questfall-offline.html');
   fs.writeFileSync(outOffline, offline);
   console.log(`✔ 已產出 ${outOffline}(${(offline.length / 1024).toFixed(1)} KB)`);
+
+  // 3) Service Worker 產到站台根目錄(需與 index.html 同層才能控管整個 scope)
+  const hash = buildServiceWorker(online, ROOT);
+  console.log(`✔ 已產出 ${path.join(ROOT, 'sw.js')}(build ${hash})`);
 }
 
 build();

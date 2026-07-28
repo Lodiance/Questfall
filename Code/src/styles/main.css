@@ -168,6 +168,13 @@ p { margin: 0 0 8px; }
 .pg-title { font-size: 17px; font-weight: 600; }
 .form-danger { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .form-danger .btn { flex: 1; }
+
+/* 新版本提示條(Service Worker 更新) */
+.update-bar { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
+  display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: 12px; padding: 10px 12px; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
+.update-bar span { flex: 1; }
+@media (min-width: 900px) { .update-bar { left: auto; right: 24px; max-width: 360px; } }
 .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
 .modal.modal-wide { max-width: 460px; max-height: 88dvh; overflow-y: auto; }
 .modal-msg { font-size: 14px; }
