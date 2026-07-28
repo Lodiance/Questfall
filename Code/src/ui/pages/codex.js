@@ -143,10 +143,8 @@ QF.ui.pages.codex = {
       ];
     }
     function openItemPopup(it) {
-      const layer = document.getElementById('modal-layer');
-      if (!layer) return;
-      layer.hidden = false; layer.innerHTML = '';
-      const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+      if (!document.getElementById('modal-layer')) return;
+      let close = () => {};
       const rc = 'r-' + rarClass(it.稀有度);
       const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
         : it.類型 === '防具' ? ((PART_NAME[it.部位] || '防具') + ' · ' + CONT_NAME(it.所屬大陸))
@@ -154,17 +152,16 @@ QF.ui.pages.codex = {
       const table = C.h('table', { class: 'cx-table' });
       statRows(it).forEach(([k, v, cls]) => table.appendChild(
         C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
-      const box = C.h('div', { class: 'modal codex-pop ' + rc }, [
-        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
         C.h('div', { class: 'cx-icon', text: it.圖示 }),
         C.h('div', { class: 'cx-name', text: it.名稱 }),
         C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
         C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
         table,
-        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: close })]),
-      ]);
-      layer.appendChild(box);
-      layer.onclick = (e) => { if (e.target === layer) close(); };
+        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
+      ];
+      close = C.modal(box, { fullPage: true, title: '圖鑑', className: 'codex-pop ' + rc });
     }
 
     function drawTitles(page, codex) {

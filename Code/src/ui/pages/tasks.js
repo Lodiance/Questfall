@@ -92,37 +92,17 @@ QF.ui.pages.tasks = {
       return card;
     }
 
-    function openForm(task) { C.taskForm(task); } // 共用表單(§14),就地彈窗、不跳頁
+    function openForm(task) { C.taskForm(task); } // 共用表單(§14);手機為全頁、桌面為彈窗
 
-    /** 刪除任務(§4:母任務不可早於子任務刪除 → 有子任務則一併刪) */
-    function deleteTask(t) {
-      const c = S.char();
-      const kids = c.tasks.filter((x) => x.母任務id === t.id);
-      if (kids.length) {
-        const blocked = T.remove(t.id); // 探測:回傳含所有後代數(不會真的刪)
-        const total = blocked.descendantCount || kids.length;
-        C.confirmModal(`「${t.名稱}」含 ${total} 個子孫任務,將一併刪除?`,
-          () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
-      } else {
-        C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
-          () => { const r = T.remove(t.id); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
-      }
-    }
-    /** 封存(母子相依:有子任務則一併封存)*/
-    function archiveTask(t) {
-      const r = T.archive(t.id); // 探測(有子任務時不會真封存,回傳後代數)
-      if (r.ok) return;
-      C.confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
-        () => { T.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
-    }
-    /** 任務操作列:編輯 / 封存(未封存時)/ 刪除 */
+    /** 任務操作列:編輯 / 封存(未封存時)/ 刪除。
+     *  手機由 CSS 隱藏(避免擠掉任務名稱),對應操作改在任務表單頁內。 */
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
         t.狀態 !== '封存'
-          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); archiveTask(t); } })
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); C.confirmArchiveTask(t); } })
           : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
-        C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
+        C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmDeleteTask(t); } }),
       ]);
     }
 

@@ -46,6 +46,7 @@ QF.ui.pages.inventory = {
     function drawWeapons(page, c) {
       const weapons = (c.inventory.weapons || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
+      if (!weapons.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無武器。於抽卡武器池取得,或擊破 Boss 獲得圖紙後製作。' })])); return; }
       const list = C.h('div', { class: 'inv-list' });
       weapons.forEach((w) => list.appendChild(weaponGroup(w, c)));
       page.appendChild(list);

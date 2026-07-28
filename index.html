@@ -170,8 +170,15 @@ p { margin: 0 0 8px; }
 .form-actions.left { justify-content: flex-start; flex-wrap: wrap; }
 
 /* ---------- 彈窗 ---------- */
-#modal-layer { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#modal-layer { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; overscroll-behavior: contain; }
 #modal-layer[hidden] { display: none; }
+#modal-layer .modal, .side-drawer { overscroll-behavior: contain; }
+/* 全頁返回列(僅手機顯示,見手機斷點) */
+.pg-head { display: none; position: sticky; top: 0; z-index: 2; background: var(--bg); align-items: center; gap: 8px; padding: 8px 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.pg-back { background: none; border: 0; color: var(--text); font-size: 22px; line-height: 1; padding: 8px 10px 8px 0; cursor: pointer; }
+.pg-title { font-size: 17px; font-weight: 600; }
+.form-danger { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.form-danger .btn { flex: 1; }
 .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
 .modal.modal-wide { max-width: 460px; max-height: 88dvh; overflow-y: auto; }
 .modal-msg { font-size: 14px; }
@@ -597,6 +604,28 @@ body {
   /* --- 好友排行榜:窄螢幕時塔層換行,避免擠壓名稱 --- */
   .lb-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 6px 8px; }
   .lb-floor { grid-column: 2; grid-row: 2; }
+
+  /* --- 全頁型疊層:表單/內容類不再是浮窗,改成滿版一頁 --- */
+  #modal-layer.fullpage-layer { align-items: stretch; padding: 0; background: var(--bg); }
+  #modal-layer.fullpage-layer .modal,
+  #modal-layer.fullpage-layer .side-drawer {
+    max-width: none; width: 100%; height: 100dvh; max-height: none;
+    border: 0; border-radius: 0; transform: none;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; animation: none;
+  }
+  #modal-layer.fullpage-layer .form > h3,
+  #modal-layer.fullpage-layer .drawer-head { display: none; }  /* 標題已在返回列 */
+  .pg-head { display: flex; }
+
+  /* --- 任務管理:工具列改直向,標題與按鈕都不再換行 --- */
+  .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .toolbar-title { white-space: nowrap; }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .toolbar-actions .btn { flex: 1; padding: 11px 8px; white-space: nowrap; }
+
+  /* --- 任務卡:隱藏迷你操作鈕,把空間還給名稱(操作改在任務表單頁內)--- */
+  .task-actions { display: none; }
 }
 
 </style>
@@ -3830,12 +3859,43 @@ QF.ui.components = (() => {
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2600);
   }
 
-  /** 確認彈窗 */
-  function confirmModal(msg, onOk, opts = {}) {
+  /* ---------- 疊層基礎:背景鎖捲 ----------
+   * 手機上若不鎖住 body,浮窗開啟時背景仍會跟著滑動(§手機修正)。
+   * iOS 對 body{overflow:hidden} 不可靠,故用 position:fixed + 還原捲動位置。 */
+  let lockedY = 0;
+  let scrollLocked = false;
+  function lockScroll() {
+    if (scrollLocked) return;
+    lockedY = window.scrollY || document.documentElement.scrollTop || 0;
+    const b = document.body.style;
+    b.position = 'fixed'; b.top = -lockedY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
+    scrollLocked = true;
+  }
+  function unlockScroll() {
+    if (!scrollLocked) return;
+    const b = document.body.style;
+    b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = '';
+    scrollLocked = false;
+    window.scrollTo(0, lockedY);
+  }
+  /** 開啟疊層(清空內容 + 鎖背景);回傳 layer */
+  function openLayer(extraClass) {
     const layer = document.getElementById('modal-layer');
     layer.hidden = false;
     layer.innerHTML = '';
-    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+    layer.className = extraClass || '';
+    lockScroll();
+    return layer;
+  }
+  function closeLayer(layer) {
+    layer.hidden = true; layer.innerHTML = ''; layer.className = ''; layer.onclick = null;
+    unlockScroll();
+  }
+
+  /** 確認彈窗(警示類:手機維持底部動作表) */
+  function confirmModal(msg, onOk, opts = {}) {
+    const layer = openLayer();
+    const close = () => closeLayer(layer);
     const box = h('div', { class: 'modal' }, [
       h('p', { class: 'modal-msg', text: msg }),
       h('div', { class: 'modal-actions' }, [
@@ -3848,27 +3908,38 @@ QF.ui.components = (() => {
     layer.onclick = (e) => { if (e.target === layer) close(); };
   }
 
-  /** 右側滑出抽屜(查看細節用);回傳 close 函式 */
-  function drawer(node) {
-    const layer = document.getElementById('modal-layer');
-    layer.hidden = false; layer.innerHTML = ''; layer.classList.add('drawer-layer');
+  /** 右側滑出抽屜(桌面);手機由 CSS 轉為全頁。回傳 close 函式 */
+  function drawer(node, opts = {}) {
+    const layer = openLayer('drawer-layer' + (opts.title ? ' fullpage-layer' : ''));
     const box = h('div', { class: 'side-drawer' }, [node]);
-    const close = () => { box.classList.remove('open'); setTimeout(() => { layer.hidden = true; layer.innerHTML = ''; layer.classList.remove('drawer-layer'); layer.onclick = null; }, 220); };
+    const close = () => { box.classList.remove('open'); setTimeout(() => closeLayer(layer), 220); };
+    if (opts.title) box.insertBefore(backHeader(opts.title, close), box.firstChild);
     layer.appendChild(box);
     requestAnimationFrame(() => box.classList.add('open'));
     layer.onclick = (e) => { if (e.target === layer) close(); };
     return close;
   }
 
-  /** 顯示自訂內容彈窗(表單用);回傳 close 函式 */
-  function modal(node) {
-    const layer = document.getElementById('modal-layer');
-    layer.hidden = false;
-    layer.innerHTML = '';
-    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
-    const box = h('div', { class: 'modal modal-wide' }, [node]);
+  /** 手機全頁模式的頂部返回列(桌面由 CSS 隱藏) */
+  function backHeader(title, close) {
+    return h('div', { class: 'pg-head' }, [
+      h('button', { class: 'pg-back', 'aria-label': '返回', text: '←', onClick: () => close() }),
+      h('span', { class: 'pg-title', text: title || '' }),
+    ]);
+  }
+
+  /**
+   * 顯示自訂內容彈窗;回傳 close 函式。
+   * opts.fullPage:手機改為「滿版一頁 + 返回列」(表單/內容類用);桌面不受影響。
+   */
+  function modal(node, opts = {}) {
+    const layer = openLayer(opts.fullPage ? 'fullpage-layer' : '');
+    const close = () => closeLayer(layer);
+    const kids = opts.fullPage ? [backHeader(opts.title, close)] : [];
+    (Array.isArray(node) ? node : [node]).forEach((n) => kids.push(n));
+    const box = h('div', { class: 'modal modal-wide' + (opts.className ? ' ' + opts.className : '') }, kids);
     layer.appendChild(box);
-    layer.onclick = (e) => { if (e.target === layer) close(); };
+    if (!opts.fullPage) layer.onclick = (e) => { if (e.target === layer) close(); };
     return close;
   }
 
@@ -3976,16 +4047,15 @@ QF.ui.components = (() => {
 
   /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉) */
   function rewardPopup(rew) {
-    const layer = document.getElementById('modal-layer');
-    if (!layer) return;
-    layer.hidden = false; layer.innerHTML = '';
+    if (!document.getElementById('modal-layer')) return;
+    const layer = openLayer();
     const parts = [];
     if (rew.exp) parts.push(`＋${rew.exp} EXP`);
     if (rew.gold) parts.push(`🪙 ＋${rew.gold}`);
     if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
     if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
     if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
-    const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+    const close = () => closeLayer(layer);
     const kids = [
       h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
       h('div', { class: 'rp-title', text: '任務完成' }),
@@ -4148,8 +4218,41 @@ QF.ui.components = (() => {
         }),
       ]),
     ]);
-    const close = modal(form);
-    nameIn.focus();
+    // 編輯時把「封存 / 刪除」放進表單頁(手機任務卡因此可省去迷你按鈕,名稱不再被擠掉)
+    if (isEdit) {
+      form.appendChild(h('div', { class: 'form-danger' }, [
+        task.狀態 === '封存'
+          ? h('button', { class: 'btn', text: '↩ 解除封存', onClick: () => { QF.systems.tasks.unarchive(task.id); toast('已解除封存,還原為待辦', 'success'); close(); } })
+          : h('button', { class: 'btn', text: '📦 封存', onClick: () => { close(); confirmArchiveTask(task); } }),
+        h('button', { class: 'btn danger', text: '🗑 刪除', onClick: () => { close(); confirmDeleteTask(task); } }),
+      ]));
+    }
+    const close = modal(form, { fullPage: true, title: isEdit ? '編輯任務' : '新增任務' });
+    // 手機自動聚焦會立刻彈出鍵盤、蓋住表單,故僅桌面聚焦
+    if (window.matchMedia('(min-width: 900px)').matches) nameIn.focus();
+  }
+
+  /** 刪除任務(§4:有子任務則一併刪);tasks 頁與任務表單共用 */
+  function confirmDeleteTask(t) {
+    const T = QF.systems.tasks;
+    const kids = QF.core.state.char().tasks.filter((x) => x.母任務id === t.id);
+    if (kids.length) {
+      const probe = T.remove(t.id); // 探測:回傳後代數(不會真的刪)
+      const total = probe.descendantCount || kids.length;
+      confirmModal(`「${t.名稱}」含 ${total} 個子孫任務,將一併刪除?`,
+        () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
+    } else {
+      confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
+        () => { const r = T.remove(t.id); if (!r.ok) toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
+    }
+  }
+
+  /** 封存任務(母子相依:有子任務則一併封存) */
+  function confirmArchiveTask(t) {
+    const r = QF.systems.tasks.archive(t.id); // 探測
+    if (r.ok) return;
+    confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
+      () => { QF.systems.tasks.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
   }
 
   // 母任務自動結算 → 以 toast 告知(與子任務獎勵彈窗共存,不搶 modal;§4.2)
@@ -4161,7 +4264,8 @@ QF.ui.components = (() => {
     toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
   });
 
-  return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm, progressBar, rarityBadge, continentBanner, diffClass };
+  return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
+    confirmDeleteTask, confirmArchiveTask, progressBar, rarityBadge, continentBanner, diffClass };
 })();
 
 /* ===== ui/pages/auth.js ===== */
@@ -4434,7 +4538,7 @@ QF.ui.pages.home = {
         row(petItem, petItem ? `寵物 · Lv.${pet.level}` : '寵物', null),
         C.h('div', { class: 'form-actions', style: { marginTop: '14px' } }, [C.h('button', { class: 'btn primary', text: '前往背包', onClick: () => { close(); QF.ui.router.goto('inventory'); } })]),
       ]);
-      close = C.drawer(node);
+      close = C.drawer(node, { title: '裝備詳情' }); // 手機為全頁、桌面維持右側抽屜
     }
 
     const handler = () => draw();
@@ -4543,37 +4647,17 @@ QF.ui.pages.tasks = {
       return card;
     }
 
-    function openForm(task) { C.taskForm(task); } // 共用表單(§14),就地彈窗、不跳頁
+    function openForm(task) { C.taskForm(task); } // 共用表單(§14);手機為全頁、桌面為彈窗
 
-    /** 刪除任務(§4:母任務不可早於子任務刪除 → 有子任務則一併刪) */
-    function deleteTask(t) {
-      const c = S.char();
-      const kids = c.tasks.filter((x) => x.母任務id === t.id);
-      if (kids.length) {
-        const blocked = T.remove(t.id); // 探測:回傳含所有後代數(不會真的刪)
-        const total = blocked.descendantCount || kids.length;
-        C.confirmModal(`「${t.名稱}」含 ${total} 個子孫任務,將一併刪除?`,
-          () => { const r = T.remove(t.id, { cascade: true }); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '一併刪除' });
-      } else {
-        C.confirmModal(`確定刪除「${t.名稱}」?此動作無法復原。`,
-          () => { const r = T.remove(t.id); if (!r.ok) C.toast(r.msg, 'error'); }, { danger: true, okText: '刪除' });
-      }
-    }
-    /** 封存(母子相依:有子任務則一併封存)*/
-    function archiveTask(t) {
-      const r = T.archive(t.id); // 探測(有子任務時不會真封存,回傳後代數)
-      if (r.ok) return;
-      C.confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
-        () => { T.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
-    }
-    /** 任務操作列:編輯 / 封存(未封存時)/ 刪除 */
+    /** 任務操作列:編輯 / 封存(未封存時)/ 刪除。
+     *  手機由 CSS 隱藏(避免擠掉任務名稱),對應操作改在任務表單頁內。 */
     function taskActions(t) {
       return C.h('div', { class: 'task-actions' }, [
         C.h('button', { class: 'mini', title: '編輯', text: '✎', onClick: (e) => { e.stopPropagation(); openForm(t); } }),
         t.狀態 !== '封存'
-          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); archiveTask(t); } })
+          ? C.h('button', { class: 'mini', title: '封存', text: '📦', onClick: (e) => { e.stopPropagation(); C.confirmArchiveTask(t); } })
           : C.h('button', { class: 'mini', title: '解除封存', text: '↩', onClick: (e) => { e.stopPropagation(); T.unarchive(t.id); C.toast('已解除封存,還原為待辦', 'success'); } }),
-        C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); deleteTask(t); } }),
+        C.h('button', { class: 'mini', title: '刪除', text: '🗑', onClick: (e) => { e.stopPropagation(); C.confirmDeleteTask(t); } }),
       ]);
     }
 
@@ -5320,6 +5404,7 @@ QF.ui.pages.inventory = {
     function drawWeapons(page, c) {
       const weapons = (c.inventory.weapons || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
+      if (!weapons.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無武器。於抽卡武器池取得,或擊破 Boss 獲得圖紙後製作。' })])); return; }
       const list = C.h('div', { class: 'inv-list' });
       weapons.forEach((w) => list.appendChild(weaponGroup(w, c)));
       page.appendChild(list);
@@ -5697,7 +5782,7 @@ QF.ui.pages.guild = {
         ]));
       });
       list.appendChild(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
-      const close = C.modal(list);
+      const close = C.modal(list, { fullPage: true, title: '選擇職業' });
 
       function pick(cl) {
         const doIt = () => { const r = X.changeClass(cl.id); if (!r.ok) C.toast(r.msg, 'error'); else { close(); C.toast('已轉職為 ' + cl.名稱, 'success'); } };
@@ -5863,10 +5948,8 @@ QF.ui.pages.codex = {
       ];
     }
     function openItemPopup(it) {
-      const layer = document.getElementById('modal-layer');
-      if (!layer) return;
-      layer.hidden = false; layer.innerHTML = '';
-      const close = () => { layer.hidden = true; layer.innerHTML = ''; layer.onclick = null; };
+      if (!document.getElementById('modal-layer')) return;
+      let close = () => {};
       const rc = 'r-' + rarClass(it.稀有度);
       const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
         : it.類型 === '防具' ? ((PART_NAME[it.部位] || '防具') + ' · ' + CONT_NAME(it.所屬大陸))
@@ -5874,17 +5957,16 @@ QF.ui.pages.codex = {
       const table = C.h('table', { class: 'cx-table' });
       statRows(it).forEach(([k, v, cls]) => table.appendChild(
         C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
-      const box = C.h('div', { class: 'modal codex-pop ' + rc }, [
-        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
         C.h('div', { class: 'cx-icon', text: it.圖示 }),
         C.h('div', { class: 'cx-name', text: it.名稱 }),
         C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
         C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
         table,
-        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: close })]),
-      ]);
-      layer.appendChild(box);
-      layer.onclick = (e) => { if (e.target === layer) close(); };
+        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
+      ];
+      close = C.modal(box, { fullPage: true, title: '圖鑑', className: 'codex-pop ' + rc });
     }
 
     function drawTitles(page, codex) {

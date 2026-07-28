@@ -159,8 +159,15 @@ p { margin: 0 0 8px; }
 .form-actions.left { justify-content: flex-start; flex-wrap: wrap; }
 
 /* ---------- 彈窗 ---------- */
-#modal-layer { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#modal-layer { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; z-index: 40; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; overscroll-behavior: contain; }
 #modal-layer[hidden] { display: none; }
+#modal-layer .modal, .side-drawer { overscroll-behavior: contain; }
+/* 全頁返回列(僅手機顯示,見手機斷點) */
+.pg-head { display: none; position: sticky; top: 0; z-index: 2; background: var(--bg); align-items: center; gap: 8px; padding: 8px 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.pg-back { background: none; border: 0; color: var(--text); font-size: 22px; line-height: 1; padding: 8px 10px 8px 0; cursor: pointer; }
+.pg-title { font-size: 17px; font-weight: 600; }
+.form-danger { display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.form-danger .btn { flex: 1; }
 .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
 .modal.modal-wide { max-width: 460px; max-height: 88dvh; overflow-y: auto; }
 .modal-msg { font-size: 14px; }
@@ -586,4 +593,26 @@ body {
   /* --- 好友排行榜:窄螢幕時塔層換行,避免擠壓名稱 --- */
   .lb-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 6px 8px; }
   .lb-floor { grid-column: 2; grid-row: 2; }
+
+  /* --- 全頁型疊層:表單/內容類不再是浮窗,改成滿版一頁 --- */
+  #modal-layer.fullpage-layer { align-items: stretch; padding: 0; background: var(--bg); }
+  #modal-layer.fullpage-layer .modal,
+  #modal-layer.fullpage-layer .side-drawer {
+    max-width: none; width: 100%; height: 100dvh; max-height: none;
+    border: 0; border-radius: 0; transform: none;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; animation: none;
+  }
+  #modal-layer.fullpage-layer .form > h3,
+  #modal-layer.fullpage-layer .drawer-head { display: none; }  /* 標題已在返回列 */
+  .pg-head { display: flex; }
+
+  /* --- 任務管理:工具列改直向,標題與按鈕都不再換行 --- */
+  .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .toolbar-title { white-space: nowrap; }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .toolbar-actions .btn { flex: 1; padding: 11px 8px; white-space: nowrap; }
+
+  /* --- 任務卡:隱藏迷你操作鈕,把空間還給名稱(操作改在任務表單頁內)--- */
+  .task-actions { display: none; }
 }

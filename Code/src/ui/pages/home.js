@@ -176,7 +176,7 @@ QF.ui.pages.home = {
         row(petItem, petItem ? `寵物 · Lv.${pet.level}` : '寵物', null),
         C.h('div', { class: 'form-actions', style: { marginTop: '14px' } }, [C.h('button', { class: 'btn primary', text: '前往背包', onClick: () => { close(); QF.ui.router.goto('inventory'); } })]),
       ]);
-      close = C.drawer(node);
+      close = C.drawer(node, { title: '裝備詳情' }); // 手機為全頁、桌面維持右側抽屜
     }
 
     const handler = () => draw();

@@ -128,7 +128,7 @@ QF.ui.pages.guild = {
         ]));
       });
       list.appendChild(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
-      const close = C.modal(list);
+      const close = C.modal(list, { fullPage: true, title: '選擇職業' });
 
       function pick(cl) {
         const doIt = () => { const r = X.changeClass(cl.id); if (!r.ok) C.toast(r.msg, 'error'); else { close(); C.toast('已轉職為 ' + cl.名稱, 'success'); } };
