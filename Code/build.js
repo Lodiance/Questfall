@@ -61,6 +61,7 @@ const BUILD_ORDER = [
   'ui/pages/inventory.js',
   'ui/pages/guild.js',
   'ui/pages/codex.js',
+  'ui/pages/guide.js',     // 新手指南
   'ui/pages/friends.js',   // 好友 + 好友排行榜
   'ui/pages/settings.js',
   'ui/router.js', // router 最後載入並啟動 app

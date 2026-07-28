@@ -169,7 +169,9 @@ QF.core.state = (() => {
         ? raw.activeCharacter : 0,
       characters: chars,
       codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
+      // guideSeen 預設 'migrated':既有存檔不再自動彈新手指南(仍可從設定頁開啟);
+      // 全新角色的 settings 不含此鍵,因此只有新玩家會被自動帶一次。
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated' }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
       grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
     });

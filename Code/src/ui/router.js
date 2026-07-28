@@ -18,6 +18,7 @@ QF.ui.router = (() => {
     continent: { page: () => QF.ui.pages.continent, title: '大陸',       ready: true },
     battle:    { page: () => QF.ui.pages.battle,    title: 'Boss 戰',    ready: true },
     publish:   { page: () => QF.ui.pages.publish,   title: '發布任務',   ready: true },
+    guide:     { page: () => QF.ui.pages.guide,     title: '新手指南',   ready: true },
     tower:     { page: () => QF.ui.pages.tower,     title: '攻略塔',     ready: true },
   };
 
@@ -92,6 +93,13 @@ QF.ui.router = (() => {
     const nav = document.getElementById('main-nav');
     if (nav) nav.style.display = '';
     renderNav();
+    // 首次遊玩自動帶一次新手指南(看過就記錄,之後只從設定頁進入)
+    if (S.save && S.save.settings && !S.save.settings.guideSeen) {
+      S.save.settings.guideSeen = new Date().toISOString();
+      S.persist();
+      goto('guide', { first: true });
+      return;
+    }
     goto('home');
   }
 

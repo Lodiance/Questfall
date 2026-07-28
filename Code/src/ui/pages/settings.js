@@ -42,6 +42,15 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 新手指南
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '新手指南' }),
+        C.h('p', { class: 'muted small', text: '三分鐘上手、難度怎麼選、各系統簡介。隨時可以再看一次。' }),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '📖 開啟指南', onClick: () => QF.ui.router.goto('guide') }),
+        ]),
+      ]));
+
       // 語言
       const langSel = C.h('select', { class: 'sel', onChange: (e) => {
         QF.i18n.set(e.target.value);

@@ -6,7 +6,7 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = 'ffbac1b41dfe';
+const VERSION = '0dfe426ce49a';
 const CACHE = 'questfall-' + VERSION;
 const ASSETS = [
   './',
