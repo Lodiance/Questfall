@@ -33,6 +33,18 @@ QF.ui.components = (() => {
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2600);
   }
 
+  /* ---------- 鎖定頁面縮放 ----------
+   * meta 的 user-scalable=no 在 iOS Safari 會被忽略(無障礙政策),
+   * 故另以 JS 攔截:雙指縮放(gesture*)、多指 touchmove、雙擊放大(dblclick)。
+   * 雙擊另由 CSS touch-action: manipulation 擋掉一層。 */
+  (function lockZoom() {
+    const stop = (e) => e.preventDefault();
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, stop, { passive: false }));
+    document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    // 僅觸控裝置攔雙擊;桌面保留雙擊選字
+    if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
+  })();
+
   /* ---------- 疊層基礎:背景鎖捲 ----------
    * 手機上若不鎖住 body,浮窗開啟時背景仍會跟著滑動(§手機修正)。
    * iOS 對 body{overflow:hidden} 不可靠,故用 position:fixed + 還原捲動位置。 */

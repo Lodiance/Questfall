@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Questfall">
@@ -612,8 +612,11 @@ body {
     max-width: none; width: 100%; height: 100dvh; max-height: none;
     border: 0; border-radius: 0; transform: none;
     padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto; animation: none;
+    overflow-y: auto; overflow-x: hidden; animation: none;  /* 全頁不允許左右滑動 */
   }
+  /* flex 子項預設 min-width:auto,遇到 iOS 較寬的 date 輸入框會撐破版面 */
+  .field, .field-row .field { min-width: 0; }
+  .field .in, .field .sel { max-width: 100%; }
   #modal-layer.fullpage-layer .form > h3,
   #modal-layer.fullpage-layer .drawer-head { display: none; }  /* 標題已在返回列 */
   .pg-head { display: flex; }
@@ -3858,6 +3861,18 @@ QF.ui.components = (() => {
     requestAnimationFrame(() => el.classList.add('show'));
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2600);
   }
+
+  /* ---------- 鎖定頁面縮放 ----------
+   * meta 的 user-scalable=no 在 iOS Safari 會被忽略(無障礙政策),
+   * 故另以 JS 攔截:雙指縮放(gesture*)、多指 touchmove、雙擊放大(dblclick)。
+   * 雙擊另由 CSS touch-action: manipulation 擋掉一層。 */
+  (function lockZoom() {
+    const stop = (e) => e.preventDefault();
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, stop, { passive: false }));
+    document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    // 僅觸控裝置攔雙擊;桌面保留雙擊選字
+    if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
+  })();
 
   /* ---------- 疊層基礎:背景鎖捲 ----------
    * 手機上若不鎖住 body,浮窗開啟時背景仍會跟著滑動(§手機修正)。

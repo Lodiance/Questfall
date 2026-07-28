@@ -601,8 +601,11 @@ body {
     max-width: none; width: 100%; height: 100dvh; max-height: none;
     border: 0; border-radius: 0; transform: none;
     padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
-    overflow-y: auto; animation: none;
+    overflow-y: auto; overflow-x: hidden; animation: none;  /* 全頁不允許左右滑動 */
   }
+  /* flex 子項預設 min-width:auto,遇到 iOS 較寬的 date 輸入框會撐破版面 */
+  .field, .field-row .field { min-width: 0; }
+  .field .in, .field .sel { max-width: 100%; }
   #modal-layer.fullpage-layer .form > h3,
   #modal-layer.fullpage-layer .drawer-head { display: none; }  /* 標題已在返回列 */
   .pg-head { display: flex; }
