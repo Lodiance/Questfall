@@ -26,12 +26,18 @@ $$;
 -- ===========================================================================
 -- 1. 私人存檔表 saves
 -- ===========================================================================
+-- rev:樂觀鎖版本號。每次成功寫入 +1;客戶端以「我讀到的 rev」為條件更新，
+-- 條件不符代表另一台裝置先寫過了 → 前端改跳衝突選擇，避免整份存檔被無聲覆蓋。
 create table if not exists public.saves (
   owner      uuid primary key references auth.users (id) on delete cascade,
   data       jsonb       not null,                 -- 完整存檔
+  rev        bigint      not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- 既有資料庫升級用(欄位已存在則略過)
+alter table public.saves add column if not exists rev bigint not null default 0;
 
 drop trigger if exists trg_saves_touch on public.saves;
 create trigger trg_saves_touch
