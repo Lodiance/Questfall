@@ -3802,10 +3802,15 @@ QF.systems.social = (() => {
   const c = () => QF.systems.cloud.getClient();
   const P = () => QF.data.CONFIG.cloud.profileTable;
 
-  /** 我的身分卡(含好友碼) */
+  /** 我的身分卡(含好友碼)。
+   *  必須明確以 owner 過濾:profiles 的 RLS 是「自己 OR 已成為好友」,
+   *  有好友之後不加條件會回多列,maybeSingle() 會拋錯。 */
   async function myProfile() {
+    const s = await QF.systems.cloud.getSession();
+    const uid = s && s.user && s.user.id;
+    if (!uid) return null;
     const { data, error } = await c().from(P())
-      .select('owner, display_name, friend_code, level').maybeSingle();
+      .select('owner, display_name, friend_code, level').eq('owner', uid).maybeSingle();
     if (error) throw error;
     return data;
   }
