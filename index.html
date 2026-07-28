@@ -693,6 +693,123 @@ body {
 'use strict';
 /** 全域命名空間 */
 window.QF = { data: {}, core: {}, systems: {}, ui: { pages: {} } };
+/* ===== data/i18n.js ===== */
+/**
+ * i18n — 多語系核心
+ *
+ * 設計要點(§多語系):
+ * 1. 專案裡的中文同時是「顯示文字」與「識別碼」(存檔存 難度:'黃金'、
+ *    程式比對 類型==='每日'、CONFIG 以 稀有度 當鍵)。翻譯這些會直接弄壞存檔,
+ *    因此 i18n 一律只作用在「顯示層」,存檔格式永遠維持繁體原文。
+ * 2. 翻譯 key 就是繁體原文 —— 不另外發明 key。好處是 data/ 檔一行都不用改,
+ *    且缺翻譯時自動 fallback 成中文,不會出現 missing.key 這種字樣。
+ * 3. 翻譯在 ui/components.h() 這個單一出口套用,不需逐字串包 t()。
+ *    玩家自己輸入的內容(任務名稱、角色名…)以 raw 標記略過,避免被改寫。
+ */
+QF.data.I18N = { locales: {}, meta: {} };
+
+QF.i18n = (() => {
+  const DEFAULT = 'zh-Hant';
+  const cache = new Map();          // `${locale} ${text}` → 譯文
+  let locale = DEFAULT;
+
+  /** 註冊語系(由各 i18n_*.js 呼叫) */
+  function register(code, def) {
+    QF.data.I18N.locales[code] = def;
+    QF.data.I18N.meta[code] = { 名稱: def.名稱 || code, 英文名: def.英文名 || code };
+  }
+
+  function available() {
+    return [{ code: DEFAULT, 名稱: '繁體中文', 英文名: 'Traditional Chinese' }].concat(
+      Object.keys(QF.data.I18N.locales).map((c) => ({
+        code: c, 名稱: QF.data.I18N.meta[c].名稱, 英文名: QF.data.I18N.meta[c].英文名,
+      })));
+  }
+
+  /** 依瀏覽器語言猜預設語系 */
+  function detect() {
+    const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    const s = String(l).toLowerCase();
+    if (/^zh\b.*\b(cn|hans|sg)\b/.test(s) || s === 'zh-cn' || s === 'zh-sg' || s === 'zh-hans') return 'zh-Hans';
+    if (/^zh/.test(s)) return 'zh-Hant';
+    if (/^en/.test(s)) return QF.data.I18N.locales.en ? 'en' : 'zh-Hant';
+    return 'zh-Hant';
+  }
+
+  function get() { return locale; }
+  function set(code) {
+    locale = QF.data.I18N.locales[code] || code === DEFAULT ? code : DEFAULT;
+    const s = QF.core.state.save;
+    if (s) { s.settings.locale = locale; QF.core.state.persist(); }
+    QF.core.events.emit('i18n:changed');
+  }
+  /** 從存檔套用語系(不觸發 persist / 事件);無設定時用瀏覽器語言 */
+  function init(saved) {
+    locale = (saved && (QF.data.I18N.locales[saved] || saved === DEFAULT)) ? saved : detect();
+    return locale;
+  }
+
+  /**
+   * 翻譯一段顯示文字。key 即繁體原文。
+   * def.dict 提供整句對照(英文用);def.transform 提供字元級轉換(簡體用)。
+   */
+  function t(text) {
+    if (text == null || locale === DEFAULT) return text;
+    const str = String(text);
+    if (!str || !/[一-鿿]/.test(str)) return text;   // 沒中文就不必處理
+    const ck = locale + ' ' + str;
+    const hit = cache.get(ck);
+    if (hit !== undefined) return hit;
+    const def = QF.data.I18N.locales[locale];
+    let out = str;
+    if (def) {
+      if (def.dict && Object.prototype.hasOwnProperty.call(def.dict, str)) out = def.dict[str];
+      else if (def.transform) out = def.transform(str);
+    }
+    cache.set(ck, out);
+    return out;
+  }
+
+  return { register, available, detect, get, set, init, t, DEFAULT };
+})();
+
+/* ===== data/i18n_zh_hans.js ===== */
+/**
+ * 簡體中文 — 以「字元轉換 + 用詞覆蓋」產生,不需逐句翻譯。
+ * 字表只涵蓋本專案實際用到的字(取自原始碼掃描),故非常精簡。
+ * 用詞覆蓋處理兩岸慣用語差異(登入/登錄、匯入/導入…),優先於字元轉換。
+ */
+(() => {
+  // 繁 → 簡 對照(兩串等長,位置一一對應)
+  const TRAD = '丟並亂佇佈佔併來係俠個們側偵備傳傷僅價儀償優儲兒內兩冊凍別刪則剋剛剣劃劍動務勢勵匯區協卻參問啟喚單嗎嘗嚴圖執堅報場塵壓壞夥孫學實審寫寬寵寶將專尋對導屜層屬島嶺嶼師帳帶幣幾張強彙後徑從復恆態慶憑憶應懲懷懸懾戰戲戶拋捨捲掃採換揮損搶摺撃撐擁擇擊擋擠擲擴攔攤敗敵數斬斷於時晉暫暱曉會條棄棲業極構槍樂標樣樸樹機橫檔檢檻欄權歷歸殘毀氣決沒淨減測準溫滅滿漿潛潰濃濾瀏為無煉熱燒燙燼牆牠狀獎獨獲獵獸獻現環產畫異當疊發盡盤盪確碼礎礙祕禮種稱積穩筆節篩簡籤紀約紅紋純紙級紮細終組結絕給統綁經維綱網綴綻緋緒線編練縫縮縷總績繚繞繪繼續纏罰義習聖聯聲職腦臨與舊荊華萬葉蒼蓋蘊處號蝕螢蠍術衝補裝裡製複襲見規視覺覽觀觸訂計訊記訪設許註詞詠詢試詩話該詳認語誠誤說調請論謂證議護讀變讓負財貨貫責貴費貼資賢賴購贈跡蹤軍軸較載輔輕輝輯輸轉辦迴這連週進運過達違遞遠適遲遷選還邊邏郵鈕銀銅銘鋒鋪鋼錄錘錯鍊鍛鍵鎖鎚鏈鏡鐘鐮鐵鑄鑑鑽長門閃閉開間閱闊闖關陣陸陽階隕際隨險隱隻雙離難雲電靈靜響頁頂項順須預頭頻顆題額顏類顯風餘餵餽馭駐駕騎驗驟體鬆鬥鳳鷲鷹黃點齊龍亙勝彈彷彿蒐遊霧';
+  const SIMP = '丢并乱伫布占并来系侠个们侧侦备传伤仅价仪偿优储儿内两册冻别删则克刚剑划剑动务势励汇区协却参问启唤单吗尝严图执坚报场尘压坏伙孙学实审写宽宠宝将专寻对导屉层属岛岭屿师帐带币几张强汇后径从复恒态庆凭忆应惩怀悬慑战戏户抛舍卷扫采换挥损抢折击撑拥择击挡挤掷扩拦摊败敌数斩断于时晋暂昵晓会条弃栖业极构枪乐标样朴树机横档检槛栏权历归残毁气决没净减测准温灭满浆潜溃浓滤浏为无炼热烧烫烬墙它状奖独获猎兽献现环产画异当叠发尽盘荡确码础碍秘礼种称积稳笔节筛简签纪约红纹纯纸级扎细终组结绝给统绑经维纲网缀绽绯绪线编练缝缩缕总绩缭绕绘继续缠罚义习圣联声职脑临与旧荆华万叶苍盖蕴处号蚀萤蝎术冲补装里制复袭见规视觉览观触订计讯记访设许注词咏询试诗话该详认语诚误说调请论谓证议护读变让负财货贯责贵费贴资贤赖购赠迹踪军轴较载辅轻辉辑输转办回这连周进运过达违递远适迟迁选还边逻邮钮银铜铭锋铺钢录锤错炼锻键锁锤链镜钟镰铁铸鉴钻长门闪闭开间阅阔闯关阵陆阳阶陨际随险隐只双离难云电灵静响页顶项顺须预头频颗题额颜类显风余喂馈驭驻驾骑验骤体松斗凤鹫鹰黄点齐龙亘胜弹仿佛搜游雾';
+
+  const map = {};
+  for (let i = 0; i < TRAD.length; i++) map[TRAD[i]] = SIMP[i];
+
+  /* 用詞覆蓋:兩岸慣用語不同,純字元轉換無法處理。依長度由長至短比對。 */
+  const TERMS = {
+    登入: '登录', 登出: '退出登录', 帳號: '账号', 密碼: '密码',
+    匯入: '导入', 匯出: '导出', 預設: '默认', 檔案: '文件',
+    搜尋: '搜索', 網路: '网络', 介面: '界面', 程式: '程序',
+    儲存: '保存', 資訊: '信息', 圖示: '图标', 連結: '链接',
+    註冊: '注册', 驗證: '验证', 同步: '同步', 品質: '品质',
+    影片: '视频', 相片: '照片', 滑鼠: '鼠标', 記憶體: '内存',
+    資料夾: '文件夹', 重新整理: '刷新', 復原: '撤销',
+  };
+  const termKeys = Object.keys(TERMS).sort((a, b) => b.length - a.length);
+  const termRe = new RegExp(termKeys.join('|'), 'g');
+
+  function transform(s) {
+    let out = String(s).replace(termRe, (m) => TERMS[m]);
+    let r = '';
+    for (const ch of out) r += (map[ch] || ch);
+    return r;
+  }
+
+  QF.i18n.register('zh-Hans', { 名稱: '简体中文', 英文名: 'Simplified Chinese', transform });
+})();
+
 /* ===== data/config.js ===== */
 /**
  * CONFIG — 全部可調數值集中於此(規格原則 4、§13.4)
@@ -722,9 +839,14 @@ QF.data.CONFIG = {
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
-   * 可用欄位:blueprints[] / materials{id:數量} / gold */
+   * 可用欄位:blueprints[] / materials{id:數量} / gold /
+   *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補)
+   * 注意:id 一旦上線就不可再改動或重用,它是「誰領過」的唯一依據;
+   *      各筆內容視為歷史紀錄,即使日後起始配置調整也不應回頭修改。 */
   grants: [
     { id: 'bp_steel_sword_v1', 說明: '補發精鋼長劍圖紙', blueprints: ['bp_steel_sword'] },
+    // 起始武器安全網:任何原因導致身上沒有鐵製長劍(舊存檔、匯入的檔、資料異常)就補一把
+    { id: 'wp_iron_sword_v1', 說明: '補發起始武器 鐵製長劍', weaponsIfMissing: ['wp_iron_sword'] },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
@@ -1595,6 +1717,22 @@ QF.core.state = (() => {
           inv.blueprints = inv.blueprints || [];
           if (!inv.blueprints.includes(bp)) inv.blueprints.push(bp);
         });
+        /* 武器是「實例」而非旗標,故分兩種語意:
+         *   weaponsIfMissing — 該角色沒有同款才補(起始武器的安全網,不會給第二把)
+         *   weapons          — 一律發放(活動/補償用,允許重複) */
+        const grantWeapon = (ref) => {
+          inv.weapons = inv.weapons || [];
+          const iid = utils().uuid();
+          inv.weapons.push({ iid, ref, level: 0, breakthrough: 0 });
+          if (save.codex && Array.isArray(save.codex.weapons) && !save.codex.weapons.includes(ref)) {
+            save.codex.weapons.push(ref);          // 補發的武器一併登錄圖鑑
+          }
+          if (!ch.equippedWeapon) ch.equippedWeapon = iid; // 手上沒武器才自動裝上
+        };
+        (g.weaponsIfMissing || []).forEach((ref) => {
+          if (!(inv.weapons || []).some((w) => w.ref === ref)) grantWeapon(ref);
+        });
+        (g.weapons || []).forEach(grantWeapon);
         if (g.materials) {
           inv.materials = inv.materials || {};
           for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
@@ -3987,23 +4125,35 @@ QF.systems.social = (() => {
  * ui/components — 共用 UI 元件與動效
  */
 QF.ui.components = (() => {
-  /** 建元素小工具:h('div', {class:'x', onClick:fn}, [children|text]) */
+  /**
+   * 建元素小工具:h('div', {class:'x', onClick:fn}, [children|text])
+   *
+   * i18n:顯示文字統一在此翻譯(§多語系)。因為幾乎所有 UI 文字都經過這裡,
+   * 不需要逐字串包 t()。翻譯 key 就是繁體原文,缺譯時原樣輸出。
+   * 玩家自己輸入的內容(任務名稱、角色名、好友暱稱…)請帶 raw: true 略過,
+   * 以免被改寫成別的字形。
+   */
+  const TEXT_ATTRS = { placeholder: 1, title: 1, 'aria-label': 1, alt: 1 };
+  function tr(v, raw) { return raw ? v : (QF.i18n ? QF.i18n.t(v) : v); }
+
   function h(tag, attrs = {}, children = []) {
     const el = document.createElement(tag);
+    const raw = !!(attrs && attrs.raw);
     for (const [k, v] of Object.entries(attrs || {})) {
-      if (v == null) continue;
+      if (v == null || k === 'raw') continue;
       if (k === 'class' || k === 'className') el.className = v;
-      else if (k === 'html') el.innerHTML = v;
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = tr(v, raw);
+      else if (k === 'text') el.textContent = tr(v, raw);
       else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
       else if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-      else el.setAttribute(k, v);
+      else el.setAttribute(k, TEXT_ATTRS[k] ? tr(v, raw) : v);
     }
     const kids = Array.isArray(children) ? children : [children];
     for (const ch of kids) {
       if (ch == null || ch === false) continue;
-      el.appendChild((typeof ch === 'string' || typeof ch === 'number') ? document.createTextNode(String(ch)) : ch);
+      el.appendChild((typeof ch === 'string' || typeof ch === 'number')
+        ? document.createTextNode(tr(String(ch), raw)) : ch);
     }
     return el;
   }
@@ -4212,9 +4362,10 @@ QF.ui.components = (() => {
     const kids = [
       h('span', { class: diffClass(task.難度), text: task.難度 }),
       h('div', { class: 'task-body' }, [
-        h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
+        // 玩家自己輸入的內容不套翻譯(raw)
+        h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱, raw: true }),
         h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
-        task.描述 ? h('div', { class: 'task-desc' }, task.描述) : null,
+        task.描述 ? h('div', { class: 'task-desc', text: task.描述, raw: true }) : null,
       ]),
     ];
     if (doneToday) {
@@ -4365,7 +4516,7 @@ QF.ui.components = (() => {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
       const lv = S.char().level; const R = CFG.reward; const m = R.levelScale(lv);
       const rng = (b) => `${Math.round(b * m * (1 - R.variance))}–${Math.round(b * m * (1 + R.variance))}`;
-      rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`;
+      rewardNote.innerHTML = QF.i18n.t(`<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`);
     }
     function updateCond() {
       wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
@@ -4504,7 +4655,7 @@ QF.ui.pages.auth = {
         if (busy) return;
         if (pw1.value.length < 6) { C.toast('密碼至少需 6 碼', 'error'); return; }
         if (pw1.value !== pw2.value) { C.toast('兩次輸入的密碼不一致', 'error'); return; }
-        busy = true; btn.disabled = true; btn.textContent = '設定中…';
+        busy = true; btn.disabled = true; btn.textContent = QF.i18n.t('設定中…');
         try {
           await cloud.updatePassword(pw1.value);
           cloud.clearUrlHash();
@@ -4514,7 +4665,7 @@ QF.ui.pages.auth = {
           else { mode = 'login'; busy = false; draw(); }
         } catch (err) {
           C.toast(friendlyError(err), 'error');
-          busy = false; btn.disabled = false; btn.textContent = '設定新密碼';
+          busy = false; btn.disabled = false; btn.textContent = QF.i18n.t('設定新密碼');
         }
       }
       btn.addEventListener('click', submit);
@@ -4551,7 +4702,7 @@ QF.ui.pages.auth = {
         if (busy) return;
         const email = emailIn.value.trim(), pw = pwIn.value;
         if (!email || !pw) { C.toast('請輸入信箱與密碼', 'error'); return; }
-        busy = true; submitBtn.disabled = true; submitBtn.textContent = '處理中…';
+        busy = true; submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('處理中…');
         try {
           if (mode === 'login') {
             const data = await cloud.signIn(email, pw);
@@ -4568,7 +4719,7 @@ QF.ui.pages.auth = {
         } catch (err) {
           C.toast(friendlyError(err), 'error');
           busy = false; submitBtn.disabled = false;
-          submitBtn.textContent = mode === 'login' ? '登入' : '註冊並開始';
+          submitBtn.textContent = QF.i18n.t(mode === 'login' ? '登入' : '註冊並開始');
         }
       }
 
@@ -4655,7 +4806,7 @@ QF.ui.pages.home = {
         C.h('div', { class: 'char-top' }, [
           C.h('div', { class: 'avatar', text: '🗡️' }),
           C.h('div', { class: 'char-id' }, [
-            C.h('div', { class: 'char-name', text: c.名稱 }),
+            C.h('div', { class: 'char-name', text: c.名稱, raw: true }),
             C.h('div', { class: 'char-title', text: P.currentTitle() + ' · Lv.' + c.level }),
           ]),
           C.h('div', { class: 'char-res' }, [
@@ -5083,7 +5234,7 @@ CSV(首行表頭):
             QF.ui.router.goto('tasks');
           },
         });
-        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${buildable - (skipChk.checked ? nameCount : 0)} 筆`; });
+        skipChk.addEventListener('change', () => { confirmBtn.textContent = QF.i18n.t('確認匯入') + ` ${buildable - (skipChk.checked ? nameCount : 0)} ` + QF.i18n.t('筆'); });
         actions.push(C.h('div', { class: 'form-actions' }, [confirmBtn]));
         previewBox.appendChild(C.h('div', {}, actions));
       }
@@ -5670,7 +5821,7 @@ QF.ui.pages.inventory = {
           isEq ? C.h('div', { class: 'eq-tag', text: '已裝備' }) : null,
         ]),
         C.h('div', { class: 'inv-body' }, [
-          C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+          C.h('div', { class: 'wp-name' }, [item.名稱 + ' ', C.rarityBadge(item.稀有度)]),
           C.h('div', { class: 'muted small', text: `${item.子類型} · +${w.level || 0} · ATK ${atk}` }),
         ]),
         starBtn(w.iid),
@@ -5729,7 +5880,7 @@ QF.ui.pages.inventory = {
         const effLabel = `${CFG.armorSetEffectLabel[eff.type] || eff.type} +${Math.round(eff.value * 100)}%`;
         const rows = [
           C.h('div', { class: 'kv' }, [
-            C.h('span', {}, [document.createTextNode(set.名稱 + ` (${owned}/3) `), isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
+            C.h('span', {}, [set.名稱 + ` (${owned}/3) `, isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
             C.h('span', { class: isActive ? '' : 'muted', text: effLabel + (bt ? ' · 已突破' : '') }),
           ]),
         ];
@@ -5760,7 +5911,7 @@ QF.ui.pages.inventory = {
         list.appendChild(C.h('div', { class: 'inv-card' + (isEq ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon', text: it.圖示 }),
           C.h('div', { class: 'inv-body' }, [
-            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'wp-name' }, [it.名稱 + ' ', C.rarityBadge(it.稀有度)]),
             C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
           ]),
           starBtn(a.iid),
@@ -5812,7 +5963,7 @@ QF.ui.pages.inventory = {
       const matRow = (k) => {
         const md = META[k] || { 名稱: k, 圖示: '' };
         return C.h('div', { class: 'kv star-row' }, [
-          C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
+          C.h('span', {}, [starBtn(k), ' ' + md.圖示 + ' ' + md.名稱]),
           C.h('span', { text: '×' + mats[k] }),
         ]);
       };
@@ -6010,7 +6161,7 @@ QF.ui.pages.guild = {
         const src = sk.來源 && sk.來源.startsWith('教官') ? '教' : (sk.來源 === '通用' ? '通' : '職');
         pool.appendChild(C.h('button', { class: 'sk-chip' + (inLoad ? ' on' : ''),
           onClick: () => { if (inLoad) X.setLoadout(load.filter((x) => x !== sk.id)); else if (load.length < max) X.setLoadout([...load, sk.id]); else C.toast('配置已滿'); } },
-          [C.h('span', { class: 'sk-src', text: src }), document.createTextNode(' ' + sk.名稱)]));
+          [C.h('span', { class: 'sk-src', text: src }), ' ' + sk.名稱]));
       });
       panel.appendChild(pool);
       return panel;
@@ -6287,7 +6438,7 @@ QF.ui.pages.friends = {
       try {
         [me, reqs, board] = await Promise.all([social.myProfile(), social.requests(), social.leaderboard()]);
       } catch (e) {
-        loading.textContent = '載入失敗:' + (e.message || e);
+        loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
         return;
       }
       page.removeChild(loading);
@@ -6328,7 +6479,7 @@ QF.ui.pages.friends = {
       if (reqs.length) {
         const rows = reqs.map((rq) => C.h('div', { class: 'req-row' }, [
           C.h('div', { class: 'req-info' }, [
-            C.h('span', { class: 'req-name', text: rq.display_name }),
+            C.h('span', { class: 'req-name', text: rq.display_name, raw: true }),
             C.h('span', { class: 'req-code muted small', text: rq.friend_code }),
           ]),
           C.h('div', { class: 'req-actions' }, [
@@ -6347,7 +6498,7 @@ QF.ui.pages.friends = {
       const myId = me && me.owner;
       const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : '') }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
-        C.h('span', { class: 'lb-name', text: p.display_name }),
+        C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', text: '塔 ' + (p.tower_floor || 0) }),
       ]));
@@ -6382,7 +6533,7 @@ QF.ui.pages.settings = {
       // 帳號(僅 online 模式)
       if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
         const emailKv = C.h('span', { text: '載入中…' });
-        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || '未登入'; });
+        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || QF.i18n.t('未登入'); });
         page.appendChild(C.h('div', { class: 'card sect' }, [
           C.h('h3', { text: '帳號' }),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '登入信箱' }), emailKv]),
@@ -6407,6 +6558,20 @@ QF.ui.pages.settings = {
         C.h('div', { class: 'form-actions left' }, [
           C.h('button', { class: 'btn primary', text: '儲存名稱', onClick: () => { const v = nameIn.value.trim(); if (v) { c.名稱 = v; S.persist(); C.toast('已儲存', 'success'); draw(); } } }),
         ]),
+      ]));
+
+      // 語言
+      const langSel = C.h('select', { class: 'sel', onChange: (e) => {
+        QF.i18n.set(e.target.value);
+        QF.ui.router.renderNav(); draw();
+      } }, QF.i18n.available().map((l) => C.h('option', {
+        value: l.code, text: l.名稱, raw: true, selected: QF.i18n.get() === l.code ? 'selected' : null,
+      })));
+      langSel.value = QF.i18n.get();
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '語言 / Language' }),
+        C.h('div', { class: 'field' }, [langSel]),
+        C.h('p', { class: 'muted small', text: '介面與遊戲內容的顯示語言;不影響存檔內容。' }),
       ]));
 
       // 安裝到主畫面(僅線上版;已安裝則不顯示)
@@ -6537,7 +6702,7 @@ QF.ui.pages.settings = {
                 C.h('span', { class: 'cmp-you', text: String(f[k]) }),
               ]));
             });
-            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱 }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱 })]), cmp.firstChild);
+            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱, raw: true }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱, raw: true })]), cmp.firstChild);
           } }),
         ]),
         cmp,
@@ -6668,6 +6833,7 @@ QF.ui.router = (() => {
         else S.newSave('冒險者');
       }
     }
+    if (QF.i18n) QF.i18n.init(S.save && S.save.settings && S.save.settings.locale); // 語系(未設定則依瀏覽器)
     QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
     const nav = document.getElementById('main-nav');

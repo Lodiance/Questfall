@@ -30,7 +30,7 @@ QF.ui.pages.auth = {
         if (busy) return;
         if (pw1.value.length < 6) { C.toast('密碼至少需 6 碼', 'error'); return; }
         if (pw1.value !== pw2.value) { C.toast('兩次輸入的密碼不一致', 'error'); return; }
-        busy = true; btn.disabled = true; btn.textContent = '設定中…';
+        busy = true; btn.disabled = true; btn.textContent = QF.i18n.t('設定中…');
         try {
           await cloud.updatePassword(pw1.value);
           cloud.clearUrlHash();
@@ -40,7 +40,7 @@ QF.ui.pages.auth = {
           else { mode = 'login'; busy = false; draw(); }
         } catch (err) {
           C.toast(friendlyError(err), 'error');
-          busy = false; btn.disabled = false; btn.textContent = '設定新密碼';
+          busy = false; btn.disabled = false; btn.textContent = QF.i18n.t('設定新密碼');
         }
       }
       btn.addEventListener('click', submit);
@@ -77,7 +77,7 @@ QF.ui.pages.auth = {
         if (busy) return;
         const email = emailIn.value.trim(), pw = pwIn.value;
         if (!email || !pw) { C.toast('請輸入信箱與密碼', 'error'); return; }
-        busy = true; submitBtn.disabled = true; submitBtn.textContent = '處理中…';
+        busy = true; submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('處理中…');
         try {
           if (mode === 'login') {
             const data = await cloud.signIn(email, pw);
@@ -94,7 +94,7 @@ QF.ui.pages.auth = {
         } catch (err) {
           C.toast(friendlyError(err), 'error');
           busy = false; submitBtn.disabled = false;
-          submitBtn.textContent = mode === 'login' ? '登入' : '註冊並開始';
+          submitBtn.textContent = QF.i18n.t(mode === 'login' ? '登入' : '註冊並開始');
         }
       }
 

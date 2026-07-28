@@ -27,7 +27,7 @@ QF.ui.pages.friends = {
       try {
         [me, reqs, board] = await Promise.all([social.myProfile(), social.requests(), social.leaderboard()]);
       } catch (e) {
-        loading.textContent = '載入失敗:' + (e.message || e);
+        loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
         return;
       }
       page.removeChild(loading);
@@ -68,7 +68,7 @@ QF.ui.pages.friends = {
       if (reqs.length) {
         const rows = reqs.map((rq) => C.h('div', { class: 'req-row' }, [
           C.h('div', { class: 'req-info' }, [
-            C.h('span', { class: 'req-name', text: rq.display_name }),
+            C.h('span', { class: 'req-name', text: rq.display_name, raw: true }),
             C.h('span', { class: 'req-code muted small', text: rq.friend_code }),
           ]),
           C.h('div', { class: 'req-actions' }, [
@@ -87,7 +87,7 @@ QF.ui.pages.friends = {
       const myId = me && me.owner;
       const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : '') }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
-        C.h('span', { class: 'lb-name', text: p.display_name }),
+        C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', text: '塔 ' + (p.tower_floor || 0) }),
       ]));

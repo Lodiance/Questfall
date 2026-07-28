@@ -15,7 +15,7 @@ QF.ui.pages.settings = {
       // 帳號(僅 online 模式)
       if (QF.systems.cloud && QF.systems.cloud.isOnline()) {
         const emailKv = C.h('span', { text: '載入中…' });
-        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || '未登入'; });
+        QF.systems.cloud.getSession().then((s) => { emailKv.textContent = (s && s.user && s.user.email) || QF.i18n.t('未登入'); });
         page.appendChild(C.h('div', { class: 'card sect' }, [
           C.h('h3', { text: '帳號' }),
           C.h('div', { class: 'kv' }, [C.h('span', { text: '登入信箱' }), emailKv]),
@@ -40,6 +40,20 @@ QF.ui.pages.settings = {
         C.h('div', { class: 'form-actions left' }, [
           C.h('button', { class: 'btn primary', text: '儲存名稱', onClick: () => { const v = nameIn.value.trim(); if (v) { c.名稱 = v; S.persist(); C.toast('已儲存', 'success'); draw(); } } }),
         ]),
+      ]));
+
+      // 語言
+      const langSel = C.h('select', { class: 'sel', onChange: (e) => {
+        QF.i18n.set(e.target.value);
+        QF.ui.router.renderNav(); draw();
+      } }, QF.i18n.available().map((l) => C.h('option', {
+        value: l.code, text: l.名稱, raw: true, selected: QF.i18n.get() === l.code ? 'selected' : null,
+      })));
+      langSel.value = QF.i18n.get();
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '語言 / Language' }),
+        C.h('div', { class: 'field' }, [langSel]),
+        C.h('p', { class: 'muted small', text: '介面與遊戲內容的顯示語言;不影響存檔內容。' }),
       ]));
 
       // 安裝到主畫面(僅線上版;已安裝則不顯示)
@@ -170,7 +184,7 @@ QF.ui.pages.settings = {
                 C.h('span', { class: 'cmp-you', text: String(f[k]) }),
               ]));
             });
-            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱 }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱 })]), cmp.firstChild);
+            cmp.insertBefore(C.h('div', { class: 'cmp-row head' }, [C.h('span', { class: 'cmp-me', text: c.名稱, raw: true }), C.h('span', { class: 'cmp-l', text: 'vs' }), C.h('span', { class: 'cmp-you', text: f.名稱, raw: true })]), cmp.firstChild);
           } }),
         ]),
         cmp,

@@ -86,6 +86,7 @@ QF.ui.router = (() => {
         else S.newSave('冒險者');
       }
     }
+    if (QF.i18n) QF.i18n.init(S.save && S.save.settings && S.save.settings.locale); // 語系(未設定則依瀏覽器)
     QF.systems.gacha.applyImportedPools(); // §9.5 重載已匯入的獎池
     QF.systems.tasks.dailyCheck();
     const nav = document.getElementById('main-nav');

@@ -43,7 +43,7 @@ QF.ui.pages.home = {
         C.h('div', { class: 'char-top' }, [
           C.h('div', { class: 'avatar', text: '🗡️' }),
           C.h('div', { class: 'char-id' }, [
-            C.h('div', { class: 'char-name', text: c.名稱 }),
+            C.h('div', { class: 'char-name', text: c.名稱, raw: true }),
             C.h('div', { class: 'char-title', text: P.currentTitle() + ' · Lv.' + c.level }),
           ]),
           C.h('div', { class: 'char-res' }, [

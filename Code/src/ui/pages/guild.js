@@ -102,7 +102,7 @@ QF.ui.pages.guild = {
         const src = sk.來源 && sk.來源.startsWith('教官') ? '教' : (sk.來源 === '通用' ? '通' : '職');
         pool.appendChild(C.h('button', { class: 'sk-chip' + (inLoad ? ' on' : ''),
           onClick: () => { if (inLoad) X.setLoadout(load.filter((x) => x !== sk.id)); else if (load.length < max) X.setLoadout([...load, sk.id]); else C.toast('配置已滿'); } },
-          [C.h('span', { class: 'sk-src', text: src }), document.createTextNode(' ' + sk.名稱)]));
+          [C.h('span', { class: 'sk-src', text: src }), ' ' + sk.名稱]));
       });
       panel.appendChild(pool);
       return panel;

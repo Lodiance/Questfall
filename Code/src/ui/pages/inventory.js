@@ -62,7 +62,7 @@ QF.ui.pages.inventory = {
           isEq ? C.h('div', { class: 'eq-tag', text: '已裝備' }) : null,
         ]),
         C.h('div', { class: 'inv-body' }, [
-          C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+          C.h('div', { class: 'wp-name' }, [item.名稱 + ' ', C.rarityBadge(item.稀有度)]),
           C.h('div', { class: 'muted small', text: `${item.子類型} · +${w.level || 0} · ATK ${atk}` }),
         ]),
         starBtn(w.iid),
@@ -121,7 +121,7 @@ QF.ui.pages.inventory = {
         const effLabel = `${CFG.armorSetEffectLabel[eff.type] || eff.type} +${Math.round(eff.value * 100)}%`;
         const rows = [
           C.h('div', { class: 'kv' }, [
-            C.h('span', {}, [document.createTextNode(set.名稱 + ` (${owned}/3) `), isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
+            C.h('span', {}, [set.名稱 + ` (${owned}/3) `, isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
             C.h('span', { class: isActive ? '' : 'muted', text: effLabel + (bt ? ' · 已突破' : '') }),
           ]),
         ];
@@ -152,7 +152,7 @@ QF.ui.pages.inventory = {
         list.appendChild(C.h('div', { class: 'inv-card' + (isEq ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon', text: it.圖示 }),
           C.h('div', { class: 'inv-body' }, [
-            C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
+            C.h('div', { class: 'wp-name' }, [it.名稱 + ' ', C.rarityBadge(it.稀有度)]),
             C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
           ]),
           starBtn(a.iid),
@@ -204,7 +204,7 @@ QF.ui.pages.inventory = {
       const matRow = (k) => {
         const md = META[k] || { 名稱: k, 圖示: '' };
         return C.h('div', { class: 'kv star-row' }, [
-          C.h('span', {}, [starBtn(k), document.createTextNode(' ' + md.圖示 + ' ' + md.名稱)]),
+          C.h('span', {}, [starBtn(k), ' ' + md.圖示 + ' ' + md.名稱]),
           C.h('span', { text: '×' + mats[k] }),
         ]);
       };

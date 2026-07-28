@@ -2,23 +2,35 @@
  * ui/components — 共用 UI 元件與動效
  */
 QF.ui.components = (() => {
-  /** 建元素小工具:h('div', {class:'x', onClick:fn}, [children|text]) */
+  /**
+   * 建元素小工具:h('div', {class:'x', onClick:fn}, [children|text])
+   *
+   * i18n:顯示文字統一在此翻譯(§多語系)。因為幾乎所有 UI 文字都經過這裡,
+   * 不需要逐字串包 t()。翻譯 key 就是繁體原文,缺譯時原樣輸出。
+   * 玩家自己輸入的內容(任務名稱、角色名、好友暱稱…)請帶 raw: true 略過,
+   * 以免被改寫成別的字形。
+   */
+  const TEXT_ATTRS = { placeholder: 1, title: 1, 'aria-label': 1, alt: 1 };
+  function tr(v, raw) { return raw ? v : (QF.i18n ? QF.i18n.t(v) : v); }
+
   function h(tag, attrs = {}, children = []) {
     const el = document.createElement(tag);
+    const raw = !!(attrs && attrs.raw);
     for (const [k, v] of Object.entries(attrs || {})) {
-      if (v == null) continue;
+      if (v == null || k === 'raw') continue;
       if (k === 'class' || k === 'className') el.className = v;
-      else if (k === 'html') el.innerHTML = v;
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = tr(v, raw);
+      else if (k === 'text') el.textContent = tr(v, raw);
       else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
       else if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-      else el.setAttribute(k, v);
+      else el.setAttribute(k, TEXT_ATTRS[k] ? tr(v, raw) : v);
     }
     const kids = Array.isArray(children) ? children : [children];
     for (const ch of kids) {
       if (ch == null || ch === false) continue;
-      el.appendChild((typeof ch === 'string' || typeof ch === 'number') ? document.createTextNode(String(ch)) : ch);
+      el.appendChild((typeof ch === 'string' || typeof ch === 'number')
+        ? document.createTextNode(tr(String(ch), raw)) : ch);
     }
     return el;
   }
@@ -227,9 +239,10 @@ QF.ui.components = (() => {
     const kids = [
       h('span', { class: diffClass(task.難度), text: task.難度 }),
       h('div', { class: 'task-body' }, [
-        h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱 }),
+        // 玩家自己輸入的內容不套翻譯(raw)
+        h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱, raw: true }),
         h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
-        task.描述 ? h('div', { class: 'task-desc' }, task.描述) : null,
+        task.描述 ? h('div', { class: 'task-desc', text: task.描述, raw: true }) : null,
       ]),
     ];
     if (doneToday) {
@@ -380,7 +393,7 @@ QF.ui.components = (() => {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
       const lv = S.char().level; const R = CFG.reward; const m = R.levelScale(lv);
       const rng = (b) => `${Math.round(b * m * (1 - R.variance))}–${Math.round(b * m * (1 + R.variance))}`;
-      rewardNote.innerHTML = `<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`;
+      rewardNote.innerHTML = QF.i18n.t(`<div class="diff-hint">${d.提示}</div>獎勵(Lv.${lv}):EXP <b>${rng(d.exp)}</b> · 金幣 <b>${rng(d.gold)}</b> · AP ${d.ap} · 探險 ${d.explore}<br>建立時擲定(隱藏),完成揭曉;有機率額外 Bonus`);
     }
     function updateCond() {
       wdRow.style.display = typeSel.value === '每日' ? '' : 'none';

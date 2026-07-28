@@ -105,7 +105,7 @@ CSV(首行表頭):
             QF.ui.router.goto('tasks');
           },
         });
-        skipChk.addEventListener('change', () => { confirmBtn.textContent = `確認匯入 ${buildable - (skipChk.checked ? nameCount : 0)} 筆`; });
+        skipChk.addEventListener('change', () => { confirmBtn.textContent = QF.i18n.t('確認匯入') + ` ${buildable - (skipChk.checked ? nameCount : 0)} ` + QF.i18n.t('筆'); });
         actions.push(C.h('div', { class: 'form-actions' }, [confirmBtn]));
         previewBox.appendChild(C.h('div', {}, actions));
       }
