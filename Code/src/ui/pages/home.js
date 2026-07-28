@@ -48,7 +48,8 @@ QF.ui.pages.home = {
           ]),
           C.h('div', { class: 'char-res' }, [
             C.h('div', { class: 'res', text: '🪙 ' + U.fmt(c.gold) }),
-            C.h('div', { class: 'res dim', text: '💎 ' + U.fmt(c.stones) }),
+            // 強化石全站統一用 🪨(💠 為稀有強化石,避免混淆)
+            C.h('div', { class: 'res dim', text: '🪨 ' + U.fmt(c.stones) }),
           ]),
         ]),
         C.h('div', { class: 'bar-row' }, [
