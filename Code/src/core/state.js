@@ -52,7 +52,8 @@ QF.core.state = (() => {
       updatedAt: now,
       activeCharacter: 0,
       characters: [newCharacter(characterName)],
-      codex: { weapons: [], pets: [], titles: [], badges: [], armor: [] },
+      // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
+      codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
       settings: { displayTitle: 'guild', theme: 'dark' },
       importedPools: [],
     };
@@ -97,6 +98,18 @@ QF.core.state = (() => {
   }
 
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
+  /** 補登圖鑑:持有中的武器/防具/寵物一定看過,舊存檔可能漏登(例如起始武器) */
+  function backfillCodex(codex, chars) {
+    const add = (arr, ref) => { if (ref && !arr.includes(ref)) arr.push(ref); };
+    (chars || []).forEach((c) => {
+      const inv = c.inventory || {};
+      (inv.weapons || []).forEach((w) => add(codex.weapons, w.ref));
+      (inv.armorBag || []).forEach((a) => add(codex.armor, a.ref));
+      (inv.pets || []).forEach((p) => add(codex.pets, p.ref));
+    });
+    return codex;
+  }
+
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
@@ -110,7 +123,7 @@ QF.core.state = (() => {
       activeCharacter: (typeof raw.activeCharacter === 'number' && raw.activeCharacter < chars.length)
         ? raw.activeCharacter : 0,
       characters: chars,
-      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex),
+      codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };

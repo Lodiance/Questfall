@@ -126,6 +126,13 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
   }
 
+  /** 卸下武器(可赤手;總攻擊力只剩基礎值 + 防具) */
+  function unequip() {
+    const c = char();
+    c.equippedWeapon = null;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+
   function equippedInstance() {
     const c = char();
     return (c.inventory.weapons || []).find((w) => w.iid === c.equippedWeapon) || null;
@@ -188,6 +195,25 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
   }
   function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  /** 依 iid 卸下(UI 由防具卡片操作時用,不需先知道部位) */
+  function unequipArmorByIid(iid) {
+    const c = char(); if (!c.armor) return;
+    Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+  /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
+  function dismantleArmor(iid) {
+    const c = char(); const bag = armorBag();
+    const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
+    if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
+    const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
+    const item = itemRef(bag[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    bag.splice(i, 1);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, got };
+  }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
 
@@ -226,10 +252,12 @@ QF.systems.forge = (() => {
     const iid = QF.core.utils.uuid();
     c.inventory.weapons.push({ iid, ref, level: 0, breakthrough: 0 });
     if (!c.equippedWeapon) c.equippedWeapon = iid;
+    const s = QF.core.state.save;                       // 發放的武器一併登錄圖鑑
+    if (s && s.codex && !s.codex.weapons.includes(ref)) s.codex.weapons.push(ref);
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
-           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+           equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();

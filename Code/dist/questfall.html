@@ -486,10 +486,13 @@ p { margin: 0 0 8px; }
 @media (min-width: 900px) {
   #app { display: flex; align-items: stretch; min-height: 100vh; }
   #main-nav {
-    position: static; order: -1; flex-direction: column; justify-content: flex-start;
-    width: 190px; flex-shrink: 0; min-height: 100vh; gap: 2px;
+    /* sticky:內容捲動時導覽列固定在畫面上,隨時可切換分頁 */
+    position: sticky; top: 0; align-self: flex-start;
+    order: -1; flex-direction: column; justify-content: flex-start;
+    width: 190px; flex-shrink: 0; height: 100vh; gap: 2px;
     border-top: 0; border-right: 1px solid var(--border);
     padding: 16px 10px; margin: 0; max-width: none;
+    overflow-y: auto;   /* 導覽項目多於一屏時仍可捲 */
   }
   .nav-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; }
   .nav-brand-icon { font-size: 20px; }
@@ -1521,7 +1524,8 @@ QF.core.state = (() => {
       updatedAt: now,
       activeCharacter: 0,
       characters: [newCharacter(characterName)],
-      codex: { weapons: [], pets: [], titles: [], badges: [], armor: [] },
+      // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
+      codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
       settings: { displayTitle: 'guild', theme: 'dark' },
       importedPools: [],
     };
@@ -1566,6 +1570,18 @@ QF.core.state = (() => {
   }
 
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
+  /** 補登圖鑑:持有中的武器/防具/寵物一定看過,舊存檔可能漏登(例如起始武器) */
+  function backfillCodex(codex, chars) {
+    const add = (arr, ref) => { if (ref && !arr.includes(ref)) arr.push(ref); };
+    (chars || []).forEach((c) => {
+      const inv = c.inventory || {};
+      (inv.weapons || []).forEach((w) => add(codex.weapons, w.ref));
+      (inv.armorBag || []).forEach((a) => add(codex.armor, a.ref));
+      (inv.pets || []).forEach((p) => add(codex.pets, p.ref));
+    });
+    return codex;
+  }
+
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
@@ -1579,7 +1595,7 @@ QF.core.state = (() => {
       activeCharacter: (typeof raw.activeCharacter === 'number' && raw.activeCharacter < chars.length)
         ? raw.activeCharacter : 0,
       characters: chars,
-      codex: Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex),
+      codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
     };
@@ -1688,11 +1704,15 @@ QF.systems.tasks = (() => {
     return utils().daysBetween(t.lastCompletedDate, utils().todayStr()) >= n;
   }
 
+  /** 截止日內才需出現(每日/週期的「有效期」;無截止日 = 永久)。
+   *  先前完全未套用,導致過期的每日任務永遠出現、且卡住 Streak 判定。 */
+  function withinDeadline(t, dateStr) { return !t.截止日 || dateStr <= t.截止日; }
+
   /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天)§4.4 */
   function requiredDailies(dateStr) {
     const wd = utils().weekdayOf(dateStr);
     return char().tasks.filter((t) =>
-      t.類型 === '每日' && t.狀態 !== '封存' &&
+      t.類型 === '每日' && t.狀態 !== '封存' && withinDeadline(t, dateStr) &&
       ((t.weekdays || []).length === 0 || t.weekdays.includes(wd)));
   }
   function dayHasRequirement(dateStr) { return requiredDailies(dateStr).length > 0; }
@@ -2027,8 +2047,9 @@ QF.systems.tasks = (() => {
     return char().tasks.filter((t) => {
       if (t.狀態 === '封存') return false;
       if (t.類型 === '里程碑') return false;
-      if (t.類型 === '每日') return (t.weekdays || []).length === 0 || t.weekdays.includes(wd);
-      if (t.類型 === '週期') return isDue(t) || t.lastCompletedDate === today;
+      if (t.類型 === '每日') return withinDeadline(t, today)
+        && ((t.weekdays || []).length === 0 || t.weekdays.includes(wd));
+      if (t.類型 === '週期') return withinDeadline(t, today) && (isDue(t) || t.lastCompletedDate === today);
       if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
       return !!t.截止日 && t.截止日 <= today;
     });
@@ -2853,6 +2874,13 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
   }
 
+  /** 卸下武器(可赤手;總攻擊力只剩基礎值 + 防具) */
+  function unequip() {
+    const c = char();
+    c.equippedWeapon = null;
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+
   function equippedInstance() {
     const c = char();
     return (c.inventory.weapons || []).find((w) => w.iid === c.equippedWeapon) || null;
@@ -2915,6 +2943,25 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
   }
   function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  /** 依 iid 卸下(UI 由防具卡片操作時用,不需先知道部位) */
+  function unequipArmorByIid(iid) {
+    const c = char(); if (!c.armor) return;
+    Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+  }
+  /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
+  function dismantleArmor(iid) {
+    const c = char(); const bag = armorBag();
+    const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
+    if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
+    const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
+    const item = itemRef(bag[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    bag.splice(i, 1);
+    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    return { ok: true, got };
+  }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
 
@@ -2953,11 +3000,13 @@ QF.systems.forge = (() => {
     const iid = QF.core.utils.uuid();
     c.inventory.weapons.push({ iid, ref, level: 0, breakthrough: 0 });
     if (!c.equippedWeapon) c.equippedWeapon = iid;
+    const s = QF.core.state.save;                       // 發放的武器一併登錄圖鑑
+    if (s && s.codex && !s.codex.weapons.includes(ref)) s.codex.weapons.push(ref);
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
-           equipArmor, unequipArmor, equippedArmor, armorATKTotal, findArmor,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+           equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();
 
@@ -5602,7 +5651,7 @@ QF.ui.pages.inventory = {
       return C.h('div', { class: 'inv-exp' }, [
         C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
         C.h('div', { class: 'fp-actions' }, [
-          isEq ? C.h('span', { class: 'tag-eq', text: '✓ 已裝備' })
+          isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
           canEnh
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
@@ -5678,8 +5727,12 @@ QF.ui.pages.inventory = {
             C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
           ]),
           starBtn(a.iid),
-          isEq ? C.h('span', { class: 'tag-eq', text: '已裝備' })
+          isEq ? C.h('button', { class: 'btn mini-btn', text: '卸下', onClick: () => { F.unequipArmorByIid(a.iid); C.toast('已卸下防具'); } })
             : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
+          isEq ? null : C.h('button', { class: 'btn mini-btn', text: '分解',
+            onClick: () => C.confirmModal(`分解「${it.名稱}」換材料?此動作無法復原。`,
+              () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); },
+              { danger: true, okText: '分解' }) }),
         ]));
       });
       page.appendChild(list);

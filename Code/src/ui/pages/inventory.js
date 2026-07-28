@@ -80,7 +80,7 @@ QF.ui.pages.inventory = {
       return C.h('div', { class: 'inv-exp' }, [
         C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
         C.h('div', { class: 'fp-actions' }, [
-          isEq ? C.h('span', { class: 'tag-eq', text: '✓ 已裝備' })
+          isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
           canEnh
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
@@ -156,8 +156,12 @@ QF.ui.pages.inventory = {
             C.h('div', { class: 'muted small', text: `${SLOT_NAME[it.部位] || ''} · ATK ${atk}` }),
           ]),
           starBtn(a.iid),
-          isEq ? C.h('span', { class: 'tag-eq', text: '已裝備' })
+          isEq ? C.h('button', { class: 'btn mini-btn', text: '卸下', onClick: () => { F.unequipArmorByIid(a.iid); C.toast('已卸下防具'); } })
             : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
+          isEq ? null : C.h('button', { class: 'btn mini-btn', text: '分解',
+            onClick: () => C.confirmModal(`分解「${it.名稱}」換材料?此動作無法復原。`,
+              () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); },
+              { danger: true, okText: '分解' }) }),
         ]));
       });
       page.appendChild(list);

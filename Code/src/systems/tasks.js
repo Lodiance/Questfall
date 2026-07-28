@@ -31,11 +31,15 @@ QF.systems.tasks = (() => {
     return utils().daysBetween(t.lastCompletedDate, utils().todayStr()) >= n;
   }
 
+  /** 截止日內才需出現(每日/週期的「有效期」;無截止日 = 永久)。
+   *  先前完全未套用,導致過期的每日任務永遠出現、且卡住 Streak 判定。 */
+  function withinDeadline(t, dateStr) { return !t.截止日 || dateStr <= t.截止日; }
+
   /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天)§4.4 */
   function requiredDailies(dateStr) {
     const wd = utils().weekdayOf(dateStr);
     return char().tasks.filter((t) =>
-      t.類型 === '每日' && t.狀態 !== '封存' &&
+      t.類型 === '每日' && t.狀態 !== '封存' && withinDeadline(t, dateStr) &&
       ((t.weekdays || []).length === 0 || t.weekdays.includes(wd)));
   }
   function dayHasRequirement(dateStr) { return requiredDailies(dateStr).length > 0; }
@@ -370,8 +374,9 @@ QF.systems.tasks = (() => {
     return char().tasks.filter((t) => {
       if (t.狀態 === '封存') return false;
       if (t.類型 === '里程碑') return false;
-      if (t.類型 === '每日') return (t.weekdays || []).length === 0 || t.weekdays.includes(wd);
-      if (t.類型 === '週期') return isDue(t) || t.lastCompletedDate === today;
+      if (t.類型 === '每日') return withinDeadline(t, today)
+        && ((t.weekdays || []).length === 0 || t.weekdays.includes(wd));
+      if (t.類型 === '週期') return withinDeadline(t, today) && (isDue(t) || t.lastCompletedDate === today);
       if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
       return !!t.截止日 && t.截止日 <= today;
     });
