@@ -24,6 +24,13 @@ QF.data.CONFIG = {
     syncDebounceMs: 1500,      // persist 後延遲多久才推雲端(合併連續存檔)
   },
 
+  /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
+   * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
+   * 可用欄位:blueprints[] / materials{id:數量} / gold */
+  grants: [
+    { id: 'bp_steel_sword_v1', 說明: '補發精鋼長劍圖紙', blueprints: ['bp_steel_sword'] },
+  ],
+
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
   difficulties: [
     { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0 },

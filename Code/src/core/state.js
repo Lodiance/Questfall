@@ -56,6 +56,8 @@ QF.core.state = (() => {
       codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
       settings: { displayTitle: 'guild', theme: 'dark' },
       importedPools: [],
+      // 新角色的起始配置已是最新,既往的補償發放一律標記為已發,避免重複入手
+      grants: ((C() && C().grants) || []).reduce((m, g) => { if (g && g.id) m[g.id] = 'new'; return m; }, {}),
     };
     persist();
     return save;
@@ -98,6 +100,33 @@ QF.core.state = (() => {
   }
 
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
+  /**
+   * 一次性發放(§CONFIG.grants):每個 grant id 只發一次,記錄於 save.grants。
+   * 刻意做在 App 端而非用 SQL 改雲端 —— 直接改雲端會與 rev 樂觀鎖打架
+   * (線上中的玩家會跳衝突彈窗,選錯邊發放內容就沒了),且離線版玩家拿不到。
+   */
+  function applyGrants(save) {
+    const list = (C() && C().grants) || [];
+    save.grants = save.grants || {};
+    list.forEach((g) => {
+      if (!g || !g.id || save.grants[g.id]) return;
+      (save.characters || []).forEach((ch) => {
+        const inv = ch.inventory || (ch.inventory = {});
+        (g.blueprints || []).forEach((bp) => {
+          inv.blueprints = inv.blueprints || [];
+          if (!inv.blueprints.includes(bp)) inv.blueprints.push(bp);
+        });
+        if (g.materials) {
+          inv.materials = inv.materials || {};
+          for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
+        }
+        if (g.gold) ch.gold = (ch.gold || 0) + g.gold;
+      });
+      save.grants[g.id] = new Date().toISOString();
+    });
+    return save;
+  }
+
   /** 補登圖鑑:持有中的武器/防具/寵物一定看過,舊存檔可能漏登(例如起始武器) */
   function backfillCodex(codex, chars) {
     const add = (arr, ref) => { if (ref && !arr.includes(ref)) arr.push(ref); };
@@ -115,7 +144,7 @@ QF.core.state = (() => {
     const chars = Array.isArray(raw.characters) && raw.characters.length
       ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateBreakMats(ch); return ch; })
       : [newCharacter('冒險者')];
-    return {
+    return applyGrants({
       version: C().version,
       playerId: raw.playerId || utils().uuid(),
       createdAt: raw.createdAt || new Date().toISOString(),
@@ -126,7 +155,8 @@ QF.core.state = (() => {
       codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
-    };
+      grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
+    });
   }
 
   /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
