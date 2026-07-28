@@ -26,9 +26,14 @@ QF.data.CONFIG = {
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
-   * 可用欄位:blueprints[] / materials{id:數量} / gold */
+   * 可用欄位:blueprints[] / materials{id:數量} / gold /
+   *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補)
+   * 注意:id 一旦上線就不可再改動或重用,它是「誰領過」的唯一依據;
+   *      各筆內容視為歷史紀錄,即使日後起始配置調整也不應回頭修改。 */
   grants: [
     { id: 'bp_steel_sword_v1', 說明: '補發精鋼長劍圖紙', blueprints: ['bp_steel_sword'] },
+    // 起始武器安全網:任何原因導致身上沒有鐵製長劍(舊存檔、匯入的檔、資料異常)就補一把
+    { id: 'wp_iron_sword_v1', 說明: '補發起始武器 鐵製長劍', weaponsIfMissing: ['wp_iron_sword'] },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */

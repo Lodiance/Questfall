@@ -116,6 +116,22 @@ QF.core.state = (() => {
           inv.blueprints = inv.blueprints || [];
           if (!inv.blueprints.includes(bp)) inv.blueprints.push(bp);
         });
+        /* 武器是「實例」而非旗標,故分兩種語意:
+         *   weaponsIfMissing — 該角色沒有同款才補(起始武器的安全網,不會給第二把)
+         *   weapons          — 一律發放(活動/補償用,允許重複) */
+        const grantWeapon = (ref) => {
+          inv.weapons = inv.weapons || [];
+          const iid = utils().uuid();
+          inv.weapons.push({ iid, ref, level: 0, breakthrough: 0 });
+          if (save.codex && Array.isArray(save.codex.weapons) && !save.codex.weapons.includes(ref)) {
+            save.codex.weapons.push(ref);          // 補發的武器一併登錄圖鑑
+          }
+          if (!ch.equippedWeapon) ch.equippedWeapon = iid; // 手上沒武器才自動裝上
+        };
+        (g.weaponsIfMissing || []).forEach((ref) => {
+          if (!(inv.weapons || []).some((w) => w.ref === ref)) grantWeapon(ref);
+        });
+        (g.weapons || []).forEach(grantWeapon);
         if (g.materials) {
           inv.materials = inv.materials || {};
           for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
