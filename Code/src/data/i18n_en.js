@@ -121,6 +121,8 @@
     '依等級排序,只顯示你與好友。': 'Ranked by level — you and your friends only.',
     '目前只有你自己。加好友後,你和好友的排名會一起顯示。': "Only you so far. Add friends to see everyone's ranking here.",
 
+    'Questfall — 任務冒險錄': 'Questfall — A Quest Adventure Log',
+
     /* ---- 新手指南 ---- */
     新手指南: "Beginner's Guide", '📖 開啟指南': '📖 Open guide', 開始冒險: 'Start adventuring',
     '三分鐘上手、難度怎麼選、各系統簡介。隨時可以再看一次。': 'Getting started, picking a difficulty, and a tour of the systems. Open it any time.',
