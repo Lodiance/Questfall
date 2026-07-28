@@ -63,7 +63,7 @@ QF.ui.pages.inventory = {
         ]),
         C.h('div', { class: 'inv-body' }, [
           C.h('div', { class: 'wp-name' }, [item.名稱 + ' ', C.rarityBadge(item.稀有度)]),
-          C.h('div', { class: 'muted small', text: `${item.子類型} · +${w.level || 0} · ATK ${atk}` }),
+          C.h('div', { class: 'muted small', text: `${QF.i18n.t(item.子類型)} · +${w.level || 0} · ATK ${atk}` }),
         ]),
         starBtn(w.iid),
         C.h('span', { class: 'chev', text: isOpen ? '▾' : '▸' }),

@@ -17,6 +17,7 @@ const BUILD_ORDER = [
   // data(§13.4 靜態資料區)
   'data/i18n.js',          // 多語系核心(需早於其他模組使用 t())
   'data/i18n_zh_hans.js',  // 簡體中文
+  'data/i18n_en.js',       // English
   'data/config.js',
   'data/continents.js',
   'data/skills.js',

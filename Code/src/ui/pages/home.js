@@ -44,7 +44,7 @@ QF.ui.pages.home = {
           C.h('div', { class: 'avatar', text: '🗡️' }),
           C.h('div', { class: 'char-id' }, [
             C.h('div', { class: 'char-name', text: c.名稱, raw: true }),
-            C.h('div', { class: 'char-title', text: P.currentTitle() + ' · Lv.' + c.level }),
+            C.h('div', { class: 'char-title', text: QF.i18n.t(P.currentTitle()) + ' · Lv.' + c.level }),
           ]),
           C.h('div', { class: 'char-res' }, [
             C.h('div', { class: 'res', text: '🪙 ' + U.fmt(c.gold) }),
@@ -100,10 +100,10 @@ QF.ui.pages.home = {
           // 有任務時右上角顯示小新增鈕;無任務時交由空狀態的紫色鈕顯示(永遠只一顆)
           list.length
             ? C.h('div', { class: 'sh-right' }, [
-                C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+                C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
                 C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
               ])
-            : C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' 完成' }),
+            : C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
         ]),
         listEl,
       ]);
@@ -173,7 +173,7 @@ QF.ui.pages.home = {
         C.h('div', { class: 'muted small', style: { marginBottom: '12px' }, text: `基礎 ${base} + 武器 ${watk} + 防具 ${aatk}` }),
         row(wItem, wItem ? `武器 · ${wItem.子類型} · +${w.level || 0}` : '武器', wItem ? watk : null),
         armorRow('head', '頭盔'), armorRow('chest', '胸甲'), armorRow('feet', '鞋子'),
-        row(petItem, petItem ? `寵物 · Lv.${pet.level}` : '寵物', null),
+        row(petItem, petItem ? QF.i18n.t('寵物') + ` · Lv.${pet.level}` : '寵物', null),
         C.h('div', { class: 'form-actions', style: { marginTop: '14px' } }, [C.h('button', { class: 'btn primary', text: '前往背包', onClick: () => { close(); QF.ui.router.goto('inventory'); } })]),
       ]);
       close = C.drawer(node, { title: '裝備詳情' }); // 手機為全頁、桌面維持右側抽屜
