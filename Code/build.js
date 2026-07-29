@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * Questfall 建置腳本 — 將 src/ 合併為單一離線 HTML(規格原則 5)
- * 用法:node build.js  →  dist/questfall.html
+ * 用法:node build.js
+ * 產出:Code/dist/questfall.html、Code/dist/questfall-offline.html
+ *       站台根目錄 sw.js、index.html(Vercel 入口)、questfall-offline.html
+ * 根目錄那三個是部署實際吃的檔案,必須同一次建置一起產出,不可只更新 dist。
  * 無 npm 依賴。
  */
 const fs = require('fs');
@@ -153,6 +156,20 @@ function build() {
   // 3) Service Worker 產到站台根目錄(需與 index.html 同層才能控管整個 scope)
   const hash = buildServiceWorker(online, ROOT);
   console.log(`✔ 已產出 ${path.join(ROOT, 'sw.js')}(build ${hash})`);
+
+  /* 4) 同步站台根目錄的部署入口。
+   * sw.js 一定會被寫到根目錄,若 index.html 沒跟著更新,
+   * 就會出現「SW 版本號變了 → 提示有新版 → 重載後仍是舊頁面」的迴圈,
+   * 且新功能一個都不會生效。故兩者必須同一次建置一起產出。 */
+  const rootTargets = [
+    ['index.html', online],
+    ['questfall-offline.html', offline],
+  ];
+  rootTargets.forEach(([name, content]) => {
+    const p = path.join(ROOT, name);
+    fs.writeFileSync(p, content);
+    console.log(`✔ 已同步 ${p}`);
+  });
 }
 
 build();

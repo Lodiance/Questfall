@@ -5,9 +5,13 @@
 ## 建置
 
 ```bash
-node build.js        # 產出 dist/questfall.html(單檔,可離線開啟)
-node test/run.js     # 執行冒煙測試(14 套件;Node + 內建 DOM shim)
+node build.js        # 產出 dist/*.html,並同步站台根目錄 index.html / questfall-offline.html / sw.js
+node test/run.js     # 執行冒煙測試(19 套件;Node + 內建 DOM shim)
 ```
+
+建置會一次寫出五個檔:`dist/` 兩份供本機試玩,站台根目錄三份為 Vercel 實際部署的內容。
+根目錄那三份必須一起提交 —— `sw.js` 內嵌的版本雜湊是由 `index.html` 內容算出來的,
+只更新其中一邊會讓 PWA 反覆提示更新卻載到舊頁面。
 
 無任何 npm 依賴,只需 Node.js。
 
@@ -50,6 +54,9 @@ Code/
 │                          # worldmap, continent, tower, battle, gacha,
 │                          # inventory, guild, codex, settings
 └─ dist/                   # 建置產出(勿手動編輯)
+
+站台根目錄(../)另有 index.html、questfall-offline.html、sw.js,
+同為 build.js 產出、Vercel 部署入口,一樣勿手動編輯。
 ```
 
 ## 架構約定

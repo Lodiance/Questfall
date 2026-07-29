@@ -8,9 +8,9 @@
 ## 0. 專案速覽
 - **是什麼**:遊戲化任務管理 RPG。唯一輸入=完成現實任務;離線單一 HTML;繁中;深色主題;無付費、無懲罰。
 - **技術**:無框架、無 npm 依賴。純 `data → systems → ui` 分層,全域命名空間 `QF`,每模組 IIFE。
-- **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開)。改 `src/` 後要重跑 build。
-- **測試**:`cd Code && node test/run.js`(14 套件 ~183 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離)。
-- **部署**:根目錄 `index.html` 為 Vercel 入口;更新線上版=重建 dist 後上傳。
+- **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開),並同步站台根目錄的 `index.html`、`questfall-offline.html`、`sw.js`。改 `src/` 後要重跑 build。
+- **測試**:`cd Code && node test/run.js`(19 套件 273 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離;載入順序直接解析 `build.js` 的 `BUILD_ORDER`,不另抄清單)。
+- **部署**:根目錄 `index.html` 為 Vercel 入口。`node build.js` 已會一併更新根目錄三個檔,**勿只提交 `Code/dist/` 而漏掉根目錄** —— `sw.js` 版本號變了但 `index.html` 沒更新,會讓玩家不斷收到「有新版本」卻永遠載到舊頁面。
 - **進度**:P1–P4 全數完成(v1 內容可通關)+ 多個 v1.2 加值(六階難度、區間獎勵、防具、人物圖…)。
 
 ---
@@ -45,7 +45,7 @@
 - `styles/main.css` — 深色主題 + 響應式(手機底部導覽 / 桌面側欄 §14.1)。
 
 ### 其他
-- `Code/build.js`(合併 src→dist,含 `BUILD_ORDER`)、`Code/README.md`(架構+階段)、`Code/dist/questfall.html`(**建置產物,勿手改**)、`Doc/questfall-spec.md`、`index.html`(Vercel)。
+- `Code/build.js`(合併 src→dist + 同步根目錄入口,含 `BUILD_ORDER`)、`Code/README.md`(架構+階段)、`Code/dist/questfall.html`(**建置產物,勿手改**)、`Doc/questfall-spec.md`(§18 已知問題)、`index.html` / `questfall-offline.html` / `sw.js`(Vercel 部署入口,**皆為建置產物,勿手改**)。
 
 ---
 
