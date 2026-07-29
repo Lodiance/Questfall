@@ -22,6 +22,7 @@ const BUILD_ORDER = [
   'data/i18n_zh_hans.js',  // 簡體中文
   'data/i18n_en.js',       // English
   'data/config.js',
+  'data/changelog.js',     // 版本更新內容(手動維護,見檔內說明)
   'data/continents.js',
   'data/skills.js',
   'data/classes.js',
@@ -85,23 +86,36 @@ const PWA_HEAD = `<link rel="manifest" href="manifest.webmanifest">
 <script>
 (function () {
   if (!('serviceWorker' in navigator)) return;
+  /* 向「等待中」的新版 worker 詢問這一版的 version + changelog(它自己內嵌了這份資料,
+   * 舊頁面的 QF.data 還是舊版內容,問不到新版更新內容,所以改用訊息交握取得)。*/
+  function askUpdateInfo(worker, cb) {
+    function onMsg(e) {
+      if (e.data && e.data.type === 'UPDATE_INFO') {
+        navigator.serviceWorker.removeEventListener('message', onMsg);
+        cb(e.data);
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    worker.postMessage({ type: 'GET_UPDATE_INFO' });
+  }
+  function showUpdate(worker) {
+    askUpdateInfo(worker, function (info) {
+      if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateModal) {
+        QF.ui.components.updateModal(info.version, info.changelog || [], function () {
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        });
+      }
+    });
+  }
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       function notify(worker) {
         worker.addEventListener('statechange', function () {
           // 已有 controller 才代表是「更新」而非首次安裝
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-            if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
-              QF.ui.components.updateBanner(function () { worker.postMessage({ type: 'SKIP_WAITING' }); });
-            }
-          }
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(worker);
         });
       }
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
-          QF.ui.components.updateBanner(function () { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); });
-        }
-      }
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
       reg.addEventListener('updatefound', function () { if (reg.installing) notify(reg.installing); });
     }).catch(function () { /* 註冊失敗不影響遊戲 */ });
   });
@@ -120,13 +134,29 @@ function assemble(js, css, opts) {
   return html;
 }
 
-/** 產出 sw.js:把內容雜湊寫進 VERSION,確保每次部署 sw.js 都不同 → 觸發更新 */
+/** 讀 data/config.js + data/changelog.js 取得目前版本號與對應的更新內容(不執行整個遊戲,只跑這兩個純資料檔) */
+function loadVersionInfo() {
+  const vm = require('vm');
+  const sandbox = { QF: { data: {} } };
+  vm.createContext(sandbox);
+  vm.runInContext(read('data/config.js'), sandbox);
+  vm.runInContext(read('data/changelog.js'), sandbox);
+  const version = sandbox.QF.data.CONFIG.version;
+  const changelog = (sandbox.QF.data.CHANGELOG || {})[version] || [];
+  return { version, changelog };
+}
+
+/** 產出 sw.js:把內容雜湊寫進 VERSION(確保每次部署都不同 → 觸發更新),
+ *  並把 CONFIG.version / 對應 changelog 一併內嵌,供更新浮窗使用(見 sw-template.js GET_UPDATE_INFO)。 */
 function buildServiceWorker(onlineHtml, rootDir) {
   const tpl = fs.readFileSync(path.join(__dirname, 'sw-template.js'), 'utf8');
   const hash = crypto.createHash('sha256').update(onlineHtml).digest('hex').slice(0, 12);
   const token = "const VERSION = '__BUILD__';";
   if (tpl.indexOf(token) === -1) throw new Error('sw-template.js 找不到 VERSION 佔位,無法產出 sw.js');
-  const sw = tpl.replace(token, "const VERSION = '" + hash + "';");
+  const { version, changelog } = loadVersionInfo();
+  let sw = tpl.replace(token, "const VERSION = '" + hash + "';");
+  sw = sw.replace("const APP_VERSION = '__APPVERSION__';", "const APP_VERSION = '" + version + "';");
+  sw = sw.replace("const CHANGELOG_JSON = '__CHANGELOG__';", "const CHANGELOG_JSON = " + JSON.stringify(JSON.stringify(changelog)) + ";");
   fs.writeFileSync(path.join(rootDir, 'sw.js'), sw);
   return hash;
 }

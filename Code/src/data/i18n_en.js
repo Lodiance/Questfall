@@ -82,7 +82,7 @@
     /* ---- 設定 / 存檔 ---- */
     存檔: 'Save Data', 遊戲: 'Game', 儲存名稱: 'Save name', 重置存檔: 'Reset save',
     存檔已匯入: 'Save imported', 即將開放: 'Coming soon',
-    有新版本可用: 'A new version is available', '載入中…': 'Loading…', '處理中…': 'Processing…',
+    有新版本可用: 'A new version is available', '確認並更新': 'Confirm & update', '載入中…': 'Loading…', '處理中…': 'Processing…',
     '設定中…': 'Saving…', 已儲存: 'Saved', 未登入: 'Not signed in',
     '語言 / Language': 'Language',
 
@@ -195,6 +195,7 @@
      * ========================================================================== */
 
     /* ---- 帶變數的句子(走 i18n.fmt,{} 內是佔位符,英文可自由調語序)---- */
+    '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
@@ -329,6 +330,8 @@
     此功能僅在線上版可用: 'This feature is only available in the online build',
     '頁面載入錯誤:': 'Page failed to load: ', '連結無效或已過期:': 'Invalid or expired link: ',
     '雲端連線失敗,改用本地存檔:': 'Cloud connection failed — using the local save: ',
+    '⚠ 連線中斷,雲端同步/好友功能暫不可用': '⚠ Connection lost — cloud sync/friends are unavailable',
+    '連線失敗,請檢查網路後重試': 'Connection failed — check your network and retry', 重試: 'Retry',
     'Boss 戰': 'Boss Battle',
 
     /* ---- 好友 ---- */
@@ -606,6 +609,13 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.1.0(data/changelog.js;每次新增版本記得補譯)---- */
+    '今日任務難度徽章改為顯示「剩餘」未完成的任務數,不再是總數': 'Today’s task difficulty badges now show the remaining incomplete count instead of the total',
+    '今日任務新增預估完成時間(取各難度下限加總)': 'Today’s tasks now show an estimated time remaining (sum of each difficulty’s minimum)',
+    '拆解/分解裝備前,確認框會列出預計獲得的材料明細': 'The dismantle/salvage confirmation now lists the exact materials you’ll get',
+    '偵測到新版本時會直接彈出更新內容浮窗,確認後才套用更新': 'A new-version popup now shows what changed and applies the update only after you confirm',
+    '新增連線狀態提示:雲端連線失敗時會顯示提示,避免卡在空白畫面': 'Added a connection-status notice so a failed cloud connection no longer leaves you on a blank screen',
   };
 
   QF.i18n.register('en', { 名稱: 'English', 英文名: 'English', dict });

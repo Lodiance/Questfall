@@ -59,11 +59,19 @@ QF.core.utils = (() => {
   /** 數字千分位格式化 */
   function fmt(n) { return Number(n || 0).toLocaleString('zh-Hant'); }
 
+  /** 分鐘數 → {n, unit}(取最大合適單位,去掉多餘小數點,unit 為'分'/'時'/'天' 供 i18n 樣板挑選);
+   * 用於今日任務預估時間等下限估算,拆成數字+單位方便組出可翻譯的樣板句。 */
+  function fmtDurationParts(min) {
+    if (min < 60) return { n: String(min), unit: '分' };
+    if (min < 1440) return { n: (Math.round(min / 60 * 10) / 10).toString().replace(/\.0$/, ''), unit: '時' };
+    return { n: (Math.round(min / 1440 * 10) / 10).toString().replace(/\.0$/, ''), unit: '天' };
+  }
+
   /** HTML 逸出(渲染使用者輸入時防破版) */
   function esc(str) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, (c) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, esc };
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc };
 })();

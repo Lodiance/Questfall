@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.0.0',
+  version: '1.1.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -38,12 +38,12 @@ QF.data.CONFIG = {
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
   difficulties: [
-    { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '白銀', 提示: '15–45 分 · 例行小事 · 例:整理桌面、購物清單',    exp: 20,  ap: 2,  gold: 10,  explore: 5,  exploreGain: 6,  stoneRate: 0.30, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '黃金', 提示: '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記', exp: 45,  ap: 4,  gold: 25,  explore: 9,  exploreGain: 10, stoneRate: 0.55, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '鑽石', 提示: '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug',      exp: 90,  ap: 7,  gold: 55,  explore: 16, exploreGain: 16, stoneRate: 0.85, stoneCount: 2, rareStoneRate: 0 },
-    { 名稱: '史詩', 提示: '5–12 時 / 跨日 · 重大 · 例:完成論文一章',        exp: 160, ap: 12, gold: 110, explore: 30, exploreGain: 26, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.15 },
-    { 名稱: '神話', 提示: '數日大型 · 里程碑級 · 例:完成整份論文、辦活動',   exp: 300, ap: 20, gold: 220, explore: 50, exploreGain: 40, stoneRate: 1.00, stoneCount: 4, rareStoneRate: 0.40 },
+    { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0, estMin: 0 },
+    { 名稱: '白銀', 提示: '15–45 分 · 例行小事 · 例:整理桌面、購物清單',    exp: 20,  ap: 2,  gold: 10,  explore: 5,  exploreGain: 6,  stoneRate: 0.30, stoneCount: 1, rareStoneRate: 0, estMin: 15 },
+    { 名稱: '黃金', 提示: '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記', exp: 45,  ap: 4,  gold: 25,  explore: 9,  exploreGain: 10, stoneRate: 0.55, stoneCount: 1, rareStoneRate: 0, estMin: 45 },
+    { 名稱: '鑽石', 提示: '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug',      exp: 90,  ap: 7,  gold: 55,  explore: 16, exploreGain: 16, stoneRate: 0.85, stoneCount: 2, rareStoneRate: 0, estMin: 120 },
+    { 名稱: '史詩', 提示: '5–12 時 / 跨日 · 重大 · 例:完成論文一章',        exp: 160, ap: 12, gold: 110, explore: 30, exploreGain: 26, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.15, estMin: 300 },
+    { 名稱: '神話', 提示: '數日大型 · 里程碑級 · 例:完成整份論文、辦活動',   exp: 300, ap: 20, gold: 220, explore: 50, exploreGain: 40, stoneRate: 1.00, stoneCount: 4, rareStoneRate: 0.40, estMin: 1440 },
   ],
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],

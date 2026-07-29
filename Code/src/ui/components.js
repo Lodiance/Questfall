@@ -57,15 +57,33 @@ QF.ui.components = (() => {
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
   })();
 
-  /** 新版本提示條(Service Worker 更新用);點下去才套用,不打斷遊戲中的操作 */
-  function updateBanner(onUpdate) {
-    if (document.querySelector('.update-bar')) return;
-    const bar = h('div', { class: 'update-bar' }, [
-      h('span', { text: '有新版本可用' }),
-      h('button', { class: 'btn primary sm', text: '重新載入', onClick: () => { bar.remove(); onUpdate(); } }),
-      h('button', { class: 'btn ghost sm', text: '稍後', onClick: () => bar.remove() }),
-    ]);
-    document.body.appendChild(bar);
+  /** 連線中斷常駐提示條(§手機離線提示):訂閱 systems/cloud 的 net:offline/net:online。
+   * 只反映「真的連不上 server」(見 cloud.isNetErr),避免和一般操作錯誤的 toast 重複打擾;
+   * 只需在 app 啟動時呼叫一次(見 router.js boot() online 分支)。 */
+  let netBarEl = null;
+  function initNetBanner() {
+    QF.core.events.on('net:offline', () => {
+      if (netBarEl) return;
+      netBarEl = h('div', { class: 'net-bar', text: '⚠ 連線中斷,雲端同步/好友功能暫不可用' });
+      document.body.appendChild(netBarEl);
+    });
+    QF.core.events.on('net:online', () => {
+      if (netBarEl) { netBarEl.remove(); netBarEl = null; }
+    });
+  }
+
+  /** 新版本更新內容浮窗(Service Worker 偵測到新版時直接彈出);
+   * 玩家看完條列式更新內容,按「確認並更新」才套用(觸發 skipWaiting + reload)。
+   * 沿用 modal()(即 modal-wide),手機/桌面版面已有既定的捲動與底部抽屜處理,不需另外處理裝置差異。 */
+  function updateModal(version, changelog, onConfirm) {
+    const lines = (changelog && changelog.length) ? changelog : ['一般改善與錯誤修正'];
+    const close = modal(h('div', { class: 'update-modal' }, [
+      h('h3', {}, ['有新版本可用', version ? ' · v' + version : '']),
+      h('ul', { class: 'update-list' }, lines.map((line) => h('li', { text: line }))),
+      h('div', { class: 'modal-actions' }, [
+        h('button', { class: 'btn primary', text: '確認並更新', onClick: () => { close(); onConfirm(); } }),
+      ]),
+    ]));
   }
 
   /* ---------- 安裝到主畫面(Android/Chrome)----------
@@ -530,6 +548,6 @@ QF.ui.components = (() => {
   });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, updateBanner, canInstall, promptInstall, isStandalone,
+    confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
     progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
 })();

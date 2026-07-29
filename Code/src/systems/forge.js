@@ -170,6 +170,8 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: r.產出武器 };
   }
+  /** 依稀有度預覽拆解/分解可得材料(UI 拆解前顯示明細用;結果本身是固定值,非抽選) */
+  function dismantlePreview(rarity) { return (C().dismantle[rarity]) || {}; }
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
@@ -257,7 +259,7 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();

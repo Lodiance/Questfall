@@ -13,23 +13,36 @@
 <script>
 (function () {
   if (!('serviceWorker' in navigator)) return;
+  /* 向「等待中」的新版 worker 詢問這一版的 version + changelog(它自己內嵌了這份資料,
+   * 舊頁面的 QF.data 還是舊版內容,問不到新版更新內容,所以改用訊息交握取得)。*/
+  function askUpdateInfo(worker, cb) {
+    function onMsg(e) {
+      if (e.data && e.data.type === 'UPDATE_INFO') {
+        navigator.serviceWorker.removeEventListener('message', onMsg);
+        cb(e.data);
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    worker.postMessage({ type: 'GET_UPDATE_INFO' });
+  }
+  function showUpdate(worker) {
+    askUpdateInfo(worker, function (info) {
+      if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateModal) {
+        QF.ui.components.updateModal(info.version, info.changelog || [], function () {
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        });
+      }
+    });
+  }
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       function notify(worker) {
         worker.addEventListener('statechange', function () {
           // 已有 controller 才代表是「更新」而非首次安裝
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-            if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
-              QF.ui.components.updateBanner(function () { worker.postMessage({ type: 'SKIP_WAITING' }); });
-            }
-          }
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(worker);
         });
       }
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        if (window.QF && QF.ui && QF.ui.components && QF.ui.components.updateBanner) {
-          QF.ui.components.updateBanner(function () { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); });
-        }
-      }
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
       reg.addEventListener('updatefound', function () { if (reg.installing) notify(reg.installing); });
     }).catch(function () { /* 註冊失敗不影響遊戲 */ });
   });
@@ -257,12 +270,16 @@ p { margin: 0 0 8px; }
   .g-eg { grid-column: 2; grid-row: 2; }
 }
 
-/* 新版本提示條(Service Worker 更新) */
-.update-bar { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
-  display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--accent);
-  border-radius: 12px; padding: 10px 12px; font-size: 13px; box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
-.update-bar span { flex: 1; }
-@media (min-width: 900px) { .update-bar { left: auto; right: 24px; max-width: 360px; } }
+/* 新版本更新內容浮窗(Service Worker 偵測到新版):條列式更新重點,沿用 .modal-wide 版面 */
+.update-list { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--text-dim); }
+.update-list li { margin: 6px 0; }
+
+/* 連線中斷常駐提示條(§手機離線提示) */
+.net-bar { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
+  background: var(--surface); border: 1px solid var(--danger); color: var(--text);
+  border-radius: 12px; padding: 10px 12px; font-size: 13px; text-align: center;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
+@media (min-width: 900px) { .net-bar { left: auto; right: 24px; max-width: 360px; } }
 .modal { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px; width: 100%; max-width: 340px; }
 .modal.modal-wide { max-width: 460px; max-height: 88dvh; overflow-y: auto; }
 .modal-msg { font-size: 14px; }
@@ -982,7 +999,7 @@ QF.i18n = (() => {
     /* ---- 設定 / 存檔 ---- */
     存檔: 'Save Data', 遊戲: 'Game', 儲存名稱: 'Save name', 重置存檔: 'Reset save',
     存檔已匯入: 'Save imported', 即將開放: 'Coming soon',
-    有新版本可用: 'A new version is available', '載入中…': 'Loading…', '處理中…': 'Processing…',
+    有新版本可用: 'A new version is available', '確認並更新': 'Confirm & update', '載入中…': 'Loading…', '處理中…': 'Processing…',
     '設定中…': 'Saving…', 已儲存: 'Saved', 未登入: 'Not signed in',
     '語言 / Language': 'Language',
 
@@ -1095,6 +1112,7 @@ QF.i18n = (() => {
      * ========================================================================== */
 
     /* ---- 帶變數的句子(走 i18n.fmt,{} 內是佔位符,英文可自由調語序)---- */
+    '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
@@ -1229,6 +1247,8 @@ QF.i18n = (() => {
     此功能僅在線上版可用: 'This feature is only available in the online build',
     '頁面載入錯誤:': 'Page failed to load: ', '連結無效或已過期:': 'Invalid or expired link: ',
     '雲端連線失敗,改用本地存檔:': 'Cloud connection failed — using the local save: ',
+    '⚠ 連線中斷,雲端同步/好友功能暫不可用': '⚠ Connection lost — cloud sync/friends are unavailable',
+    '連線失敗,請檢查網路後重試': 'Connection failed — check your network and retry', 重試: 'Retry',
     'Boss 戰': 'Boss Battle',
 
     /* ---- 好友 ---- */
@@ -1506,6 +1526,13 @@ QF.i18n = (() => {
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.1.0(data/changelog.js;每次新增版本記得補譯)---- */
+    '今日任務難度徽章改為顯示「剩餘」未完成的任務數,不再是總數': 'Today’s task difficulty badges now show the remaining incomplete count instead of the total',
+    '今日任務新增預估完成時間(取各難度下限加總)': 'Today’s tasks now show an estimated time remaining (sum of each difficulty’s minimum)',
+    '拆解/分解裝備前,確認框會列出預計獲得的材料明細': 'The dismantle/salvage confirmation now lists the exact materials you’ll get',
+    '偵測到新版本時會直接彈出更新內容浮窗,確認後才套用更新': 'A new-version popup now shows what changed and applies the update only after you confirm',
+    '新增連線狀態提示:雲端連線失敗時會顯示提示,避免卡在空白畫面': 'Added a connection-status notice so a failed cloud connection no longer leaves you on a blank screen',
   };
 
   QF.i18n.register('en', { 名稱: 'English', 英文名: 'English', dict });
@@ -1517,7 +1544,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.0.0',
+  version: '1.1.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1552,12 +1579,12 @@ QF.data.CONFIG = {
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
   difficulties: [
-    { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '白銀', 提示: '15–45 分 · 例行小事 · 例:整理桌面、購物清單',    exp: 20,  ap: 2,  gold: 10,  explore: 5,  exploreGain: 6,  stoneRate: 0.30, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '黃金', 提示: '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記', exp: 45,  ap: 4,  gold: 25,  explore: 9,  exploreGain: 10, stoneRate: 0.55, stoneCount: 1, rareStoneRate: 0 },
-    { 名稱: '鑽石', 提示: '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug',      exp: 90,  ap: 7,  gold: 55,  explore: 16, exploreGain: 16, stoneRate: 0.85, stoneCount: 2, rareStoneRate: 0 },
-    { 名稱: '史詩', 提示: '5–12 時 / 跨日 · 重大 · 例:完成論文一章',        exp: 160, ap: 12, gold: 110, explore: 30, exploreGain: 26, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.15 },
-    { 名稱: '神話', 提示: '數日大型 · 里程碑級 · 例:完成整份論文、辦活動',   exp: 300, ap: 20, gold: 220, explore: 50, exploreGain: 40, stoneRate: 1.00, stoneCount: 4, rareStoneRate: 0.40 },
+    { 名稱: '青銅', 提示: '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾',        exp: 8,   ap: 1,  gold: 4,   explore: 2,  exploreGain: 3,  stoneRate: 0.12, stoneCount: 1, rareStoneRate: 0, estMin: 0 },
+    { 名稱: '白銀', 提示: '15–45 分 · 例行小事 · 例:整理桌面、購物清單',    exp: 20,  ap: 2,  gold: 10,  explore: 5,  exploreGain: 6,  stoneRate: 0.30, stoneCount: 1, rareStoneRate: 0, estMin: 15 },
+    { 名稱: '黃金', 提示: '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記', exp: 45,  ap: 4,  gold: 25,  explore: 9,  exploreGain: 10, stoneRate: 0.55, stoneCount: 1, rareStoneRate: 0, estMin: 45 },
+    { 名稱: '鑽石', 提示: '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug',      exp: 90,  ap: 7,  gold: 55,  explore: 16, exploreGain: 16, stoneRate: 0.85, stoneCount: 2, rareStoneRate: 0, estMin: 120 },
+    { 名稱: '史詩', 提示: '5–12 時 / 跨日 · 重大 · 例:完成論文一章',        exp: 160, ap: 12, gold: 110, explore: 30, exploreGain: 26, stoneRate: 1.00, stoneCount: 3, rareStoneRate: 0.15, estMin: 300 },
+    { 名稱: '神話', 提示: '數日大型 · 里程碑級 · 例:完成整份論文、辦活動',   exp: 300, ap: 20, gold: 220, explore: 50, exploreGain: 40, stoneRate: 1.00, stoneCount: 4, rareStoneRate: 0.40, estMin: 1440 },
   ],
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
@@ -1722,6 +1749,24 @@ QF.data.CONFIG = {
 
   /* §8.4 隱藏職業條件 */
   hiddenClass: { eclipse: { dayTasks: 10, towerFloor: 50 } },
+};
+
+/* ===== data/changelog.js ===== */
+/**
+ * 版本更新內容(changelog)— 手動維護,鍵值為 CONFIG.version。
+ * 每次 bump CONFIG.version 時,務必同一次 commit 在此新增一筆條目(經開發者確認後才算完成),
+ * 否則玩家更新時看到的浮窗會是空的或舊內容(見 ui/components.js updateModal、sw-template.js)。
+ * 內容為條列式重點,給玩家看,避免技術用語;繁中原文寫在這裡即可,
+ * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
+ */
+QF.data.CHANGELOG = {
+  '1.1.0': [
+    '今日任務難度徽章改為顯示「剩餘」未完成的任務數,不再是總數',
+    '今日任務新增預估完成時間(取各難度下限加總)',
+    '拆解/分解裝備前,確認框會列出預計獲得的材料明細',
+    '偵測到新版本時會直接彈出更新內容浮窗,確認後才套用更新',
+    '新增連線狀態提示:雲端連線失敗時會顯示提示,避免卡在空白畫面',
+  ],
 };
 
 /* ===== data/continents.js ===== */
@@ -2271,13 +2316,21 @@ QF.core.utils = (() => {
   /** 數字千分位格式化 */
   function fmt(n) { return Number(n || 0).toLocaleString('zh-Hant'); }
 
+  /** 分鐘數 → {n, unit}(取最大合適單位,去掉多餘小數點,unit 為'分'/'時'/'天' 供 i18n 樣板挑選);
+   * 用於今日任務預估時間等下限估算,拆成數字+單位方便組出可翻譯的樣板句。 */
+  function fmtDurationParts(min) {
+    if (min < 60) return { n: String(min), unit: '分' };
+    if (min < 1440) return { n: (Math.round(min / 60 * 10) / 10).toString().replace(/\.0$/, ''), unit: '時' };
+    return { n: (Math.round(min / 1440 * 10) / 10).toString().replace(/\.0$/, ''), unit: '天' };
+  }
+
   /** HTML 逸出(渲染使用者輸入時防破版) */
   function esc(str) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, (c) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, esc };
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc };
 })();
 
 /* ===== core/events.js ===== */
@@ -3792,6 +3845,8 @@ QF.systems.forge = (() => {
     QF.core.state.persist(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: r.產出武器 };
   }
+  /** 依稀有度預覽拆解/分解可得材料(UI 拆解前顯示明細用;結果本身是固定值,非抽選) */
+  function dismantlePreview(rarity) { return (C().dismantle[rarity]) || {}; }
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
@@ -3879,7 +3934,7 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle,
+  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();
@@ -4412,6 +4467,40 @@ QF.systems.cloud = (() => {
 
   function isOnline() { return CFG() && CFG().mode === 'online'; }
 
+  /* ---------- 連線狀態(§手機離線提示)----------
+   * 只在「真的連不上 server」時標記離線,與 Supabase 回的邏輯錯誤(RLS/驗證失敗等)區分開來,
+   * 避免把單純的「密碼錯誤」之類也誤判成離線。net:offline/net:online 由 ui/components.js 的
+   * 常駐提示條訂閱;各呼叫點(cloudsync/social/friends)在 catch 到網路錯誤時呼叫 markOffline,
+   * 任何一次成功的雲端來回呼叫 markOnline 解除。 */
+  let offline = false;
+  function isNetErr(e) {
+    if (!e) return false;
+    if (e instanceof TypeError) return true; // fetch 層失敗(無網路/DNS/CORS 等)瀏覽器一律丟 TypeError
+    return /failed to fetch|network ?error|load failed|無法載入雲端模組/i.test(String(e.message || e));
+  }
+  function markOffline() {
+    if (offline) return;
+    offline = true;
+    QF.core.events.emit('net:offline');
+  }
+  function markOnline() {
+    if (!offline) return;
+    offline = false;
+    QF.core.events.emit('net:online');
+  }
+  function isOffline() { return offline; }
+  /** 包一層:成功清離線旗標、網路錯誤才標離線(邏輯錯誤原樣往外丟,不動旗標) */
+  async function withNet(promise) {
+    try {
+      const r = await promise;
+      markOnline();
+      return r;
+    } catch (e) {
+      if (isNetErr(e)) markOffline();
+      throw e;
+    }
+  }
+
   function loadSdk() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -4419,7 +4508,7 @@ QF.systems.cloud = (() => {
       s.src = SDK_URL; s.async = true;
       s.onload = () => (window.supabase && window.supabase.createClient)
         ? resolve() : reject(new Error('雲端模組載入異常'));
-      s.onerror = () => reject(new Error('無法載入雲端模組(Supabase),請檢查網路連線'));
+      s.onerror = () => { markOffline(); reject(new Error('無法載入雲端模組(Supabase),請檢查網路連線')); };
       document.head.appendChild(s);
     });
   }
@@ -4477,7 +4566,8 @@ QF.systems.cloud = (() => {
   }
 
   return { isOnline, init, getClient, getSession, signIn, signUp, signOut, resetPassword,
-    updatePassword, isRecoveryLink, linkError, clearUrlHash, onAuthChange };
+    updatePassword, isRecoveryLink, linkError, clearUrlHash, onAuthChange,
+    isNetErr, markOffline, markOnline, isOffline, withNet };
 })();
 
 /* ===== systems/cloudsync.js ===== */
@@ -4591,8 +4681,8 @@ QF.systems.cloudsync = (() => {
     pushTimer = setTimeout(() => {
       pushTimer = null;
       push()
-        .then((r) => { if (r && !r.ok && r.conflict) handleConflict(); })
-        .catch((e) => { console.warn('雲端同步失敗(稍後重試)', e); });
+        .then((r) => { cloud().markOnline(); if (r && !r.ok && r.conflict) handleConflict(); })
+        .catch((e) => { console.warn('雲端同步失敗(稍後重試)', e); if (cloud().isNetErr(e)) cloud().markOffline(); });
     }, (CFG().syncDebounceMs) || 1500);
   }
 
@@ -4673,8 +4763,10 @@ QF.systems.cloudsync = (() => {
     let remote = null;
     try {
       remote = await pull();
+      cloud().markOnline();
     } catch (e) {
       console.warn('拉取雲端失敗', e);
+      if (cloud().isNetErr(e)) cloud().markOffline();
       toast('雲端讀取失敗,暫用本地存檔', 'error');
       return;
     }
@@ -4727,8 +4819,9 @@ QF.systems.cloudsync = (() => {
     if (!userId) return;
     try {
       const r = await push();
+      cloud().markOnline();
       if (r && !r.ok && r.conflict) await handleConflict();
-    } catch (e) { console.warn('初次上傳失敗', e); }
+    } catch (e) { console.warn('初次上傳失敗', e); if (cloud().isNetErr(e)) cloud().markOffline(); }
   }
 
   /** 啟動持續同步:存檔後 debounce 推;分頁重新聚焦時拉一次接手另一裝置的新進度 */
@@ -4737,6 +4830,7 @@ QF.systems.cloudsync = (() => {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
       pull().then((remote) => {
+        cloud().markOnline();
         const local = S().save;
         if (!remote || !local) return;
         if (remote.rev === lastRev) return;          // 沒人動過
@@ -4748,7 +4842,7 @@ QF.systems.cloudsync = (() => {
         } else {
           lastRev = remote.rev;                      // 對方較舊:更新基準,待本機下次推送
         }
-      }).catch(() => { /* 離線就算了 */ });
+      }).catch((e) => { if (cloud().isNetErr(e)) cloud().markOffline(); /* 離線就算了 */ });
     });
   }
 
@@ -4879,15 +4973,33 @@ QF.ui.components = (() => {
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
   })();
 
-  /** 新版本提示條(Service Worker 更新用);點下去才套用,不打斷遊戲中的操作 */
-  function updateBanner(onUpdate) {
-    if (document.querySelector('.update-bar')) return;
-    const bar = h('div', { class: 'update-bar' }, [
-      h('span', { text: '有新版本可用' }),
-      h('button', { class: 'btn primary sm', text: '重新載入', onClick: () => { bar.remove(); onUpdate(); } }),
-      h('button', { class: 'btn ghost sm', text: '稍後', onClick: () => bar.remove() }),
-    ]);
-    document.body.appendChild(bar);
+  /** 連線中斷常駐提示條(§手機離線提示):訂閱 systems/cloud 的 net:offline/net:online。
+   * 只反映「真的連不上 server」(見 cloud.isNetErr),避免和一般操作錯誤的 toast 重複打擾;
+   * 只需在 app 啟動時呼叫一次(見 router.js boot() online 分支)。 */
+  let netBarEl = null;
+  function initNetBanner() {
+    QF.core.events.on('net:offline', () => {
+      if (netBarEl) return;
+      netBarEl = h('div', { class: 'net-bar', text: '⚠ 連線中斷,雲端同步/好友功能暫不可用' });
+      document.body.appendChild(netBarEl);
+    });
+    QF.core.events.on('net:online', () => {
+      if (netBarEl) { netBarEl.remove(); netBarEl = null; }
+    });
+  }
+
+  /** 新版本更新內容浮窗(Service Worker 偵測到新版時直接彈出);
+   * 玩家看完條列式更新內容,按「確認並更新」才套用(觸發 skipWaiting + reload)。
+   * 沿用 modal()(即 modal-wide),手機/桌面版面已有既定的捲動與底部抽屜處理,不需另外處理裝置差異。 */
+  function updateModal(version, changelog, onConfirm) {
+    const lines = (changelog && changelog.length) ? changelog : ['一般改善與錯誤修正'];
+    const close = modal(h('div', { class: 'update-modal' }, [
+      h('h3', {}, ['有新版本可用', version ? ' · v' + version : '']),
+      h('ul', { class: 'update-list' }, lines.map((line) => h('li', { text: line }))),
+      h('div', { class: 'modal-actions' }, [
+        h('button', { class: 'btn primary', text: '確認並更新', onClick: () => { close(); onConfirm(); } }),
+      ]),
+    ]));
   }
 
   /* ---------- 安裝到主畫面(Android/Chrome)----------
@@ -5352,7 +5464,7 @@ QF.ui.components = (() => {
   });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, updateBanner, canInstall, promptInstall, isStandalone,
+    confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
     progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
 })();
 
@@ -5643,7 +5755,10 @@ QF.ui.pages.home = {
 
       // --- 右欄:今日任務 ---
       const list = T.todayList();
-      const done = list.filter((t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成').length;
+      const isTaskDone = (t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成';
+      const done = list.filter(isTaskDone).length;
+      const remaining = list.filter((t) => !isTaskDone(t));
+      const estTotal = remaining.reduce((sum, t) => sum + (cfg.diffOf(t.難度).estMin || 0), 0);
       const listEl = C.h('div', { class: 'task-list' });
       if (!list.length) {
         listEl.appendChild(C.h('div', { class: 'empty' }, [
@@ -5660,19 +5775,25 @@ QF.ui.pages.home = {
         const roots = active.filter((t) => (!t.母任務id || !byId[t.母任務id] || byId[t.母任務id].狀態 === '封存') && passDeep(t));
         roots.forEach((t) => listEl.appendChild(homeNode(t, kidsOf, passDeep, new Set())));
       }
+      // 剩餘任務預估耗時(取各難度下限分鐘加總;全完成或無下限時不顯示)
+      let doneText = done + ' / ' + list.length + ' ' + QF.i18n.t('完成');
+      if (estTotal > 0) {
+        const parts = U.fmtDurationParts(estTotal);
+        doneText += ' · ' + QF.i18n.fmt('預估 ≥{n}' + parts.unit, { n: parts.n });
+      }
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [
           C.h('span', { text: '今日任務' }),
           // 有任務時右上角顯示小新增鈕;無任務時交由空狀態的紫色鈕顯示(永遠只一顆)
           list.length
             ? C.h('div', { class: 'sh-right' }, [
-                C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
+                C.h('span', { class: 'muted', text: doneText, raw: true }),
                 C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
               ])
-            : C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
+            : C.h('span', { class: 'muted', text: doneText, raw: true }),
         ]),
-        // 難度組成一覽(獎牌 ×N,高難度在前);另起一行以免與完成數擠在同一列
-        C.diffSummary(list),
+        // 難度組成一覽(獎牌 ×N,僅計未完成,高難度在前);另起一行以免與完成數擠在同一列
+        C.diffSummary(remaining),
         listEl,
       ]);
 
@@ -6584,6 +6705,13 @@ QF.ui.pages.inventory = {
     const expanded = new Set();
     const RAR = { 傳說: 0, 史詩: 1, 稀有: 2, 普通: 3, 禁忌: -1 };
 
+    /** 材料 id→數量物件格式化成「圖示名稱 ×N · …」文字,拆解/分解預覽共用 */
+    function matsStr(y) {
+      const keys = Object.keys(y);
+      if (!keys.length) return QF.i18n.t('無材料');
+      return keys.map((id) => `${(QF.data.MATERIALS[id] || {}).圖示 || ''}${QF.i18n.t((QF.data.MATERIALS[id] || {}).名稱 || id)} ×${y[id]}`).join(' · ');
+    }
+
     function starred(key) { return !!(S.char().inventory.starred || {})[key]; }
     function toggleStar(key) {
       const c = S.char(); const s = c.inventory.starred || (c.inventory.starred = {});
@@ -6675,7 +6803,11 @@ QF.ui.pages.inventory = {
                   okText: '突破',
                 }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
-            onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
+            onClick: () => C.confirmAction({
+              title: `拆解「${item.名稱}」`,
+              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(item.稀有度)) }],
+              danger: true, okText: '拆解',
+            }, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }) }),
         ]),
       ]);
     }
@@ -6733,9 +6865,12 @@ QF.ui.pages.inventory = {
           isEq ? C.h('button', { class: 'btn mini-btn', text: '卸下', onClick: () => { F.unequipArmorByIid(a.iid); C.toast('已卸下防具'); } })
             : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
           isEq ? null : C.h('button', { class: 'btn mini-btn', text: '分解',
-            onClick: () => C.confirmModal(`分解「${it.名稱}」換材料?此動作無法復原。`,
-              () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); },
-              { danger: true, okText: '分解' }) }),
+            onClick: () => C.confirmAction({
+              title: `分解「${it.名稱}」`,
+              message: '此動作無法復原。',
+              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(it.稀有度)) }],
+              danger: true, okText: '分解',
+            }, () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); }) }),
         ]));
       });
       page.appendChild(list);
@@ -7381,8 +7516,18 @@ QF.ui.pages.friends = {
       let me, reqs, board;
       try {
         [me, reqs, board] = await Promise.all([social.myProfile(), social.requests(), social.leaderboard()]);
+        QF.systems.cloud.markOnline();
       } catch (e) {
-        loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
+        // 網路層失敗:交給共用的連線提示條(頂部常駐),這裡只顯示可重試的簡短訊息,
+        // 避免跟頂部提示重複顯示技術性 e.message。邏輯錯誤(非網路問題)才顯示原始訊息。
+        if (QF.systems.cloud.isNetErr(e)) {
+          QF.systems.cloud.markOffline();
+          loading.innerHTML = '';
+          loading.appendChild(C.h('p', { class: 'muted small', text: '連線失敗,請檢查網路後重試' }));
+          loading.appendChild(C.h('button', { class: 'btn mini-btn', text: '重試', onClick: () => draw() }));
+        } else {
+          loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
+        }
         return;
       }
       page.removeChild(loading);
@@ -7837,7 +7982,7 @@ QF.ui.router = (() => {
 
   /** app 啟動:online 模式走登入 + 雲端同步;offline 模式直接進遊戲 */
   function boot() {
-    if (QF.systems.cloud && QF.systems.cloud.isOnline()) bootOnline();
+    if (QF.systems.cloud && QF.systems.cloud.isOnline()) { QF.ui.components.initNetBanner(); bootOnline(); }
     else startGame();
   }
 

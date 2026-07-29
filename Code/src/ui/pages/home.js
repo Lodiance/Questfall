@@ -78,7 +78,10 @@ QF.ui.pages.home = {
 
       // --- 右欄:今日任務 ---
       const list = T.todayList();
-      const done = list.filter((t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成').length;
+      const isTaskDone = (t) => T.isRecurring(t) ? T.isDoneToday(t) : t.狀態 === '完成';
+      const done = list.filter(isTaskDone).length;
+      const remaining = list.filter((t) => !isTaskDone(t));
+      const estTotal = remaining.reduce((sum, t) => sum + (cfg.diffOf(t.難度).estMin || 0), 0);
       const listEl = C.h('div', { class: 'task-list' });
       if (!list.length) {
         listEl.appendChild(C.h('div', { class: 'empty' }, [
@@ -95,19 +98,25 @@ QF.ui.pages.home = {
         const roots = active.filter((t) => (!t.母任務id || !byId[t.母任務id] || byId[t.母任務id].狀態 === '封存') && passDeep(t));
         roots.forEach((t) => listEl.appendChild(homeNode(t, kidsOf, passDeep, new Set())));
       }
+      // 剩餘任務預估耗時(取各難度下限分鐘加總;全完成或無下限時不顯示)
+      let doneText = done + ' / ' + list.length + ' ' + QF.i18n.t('完成');
+      if (estTotal > 0) {
+        const parts = U.fmtDurationParts(estTotal);
+        doneText += ' · ' + QF.i18n.fmt('預估 ≥{n}' + parts.unit, { n: parts.n });
+      }
       const rightCol = C.h('div', { class: 'home-right' }, [
         C.h('div', { class: 'section-head' }, [
           C.h('span', { text: '今日任務' }),
           // 有任務時右上角顯示小新增鈕;無任務時交由空狀態的紫色鈕顯示(永遠只一顆)
           list.length
             ? C.h('div', { class: 'sh-right' }, [
-                C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
+                C.h('span', { class: 'muted', text: doneText, raw: true }),
                 C.h('button', { class: 'btn mini-btn', text: '＋ 新增', onClick: () => C.taskForm() }),
               ])
-            : C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
+            : C.h('span', { class: 'muted', text: doneText, raw: true }),
         ]),
-        // 難度組成一覽(獎牌 ×N,高難度在前);另起一行以免與完成數擠在同一列
-        C.diffSummary(list),
+        // 難度組成一覽(獎牌 ×N,僅計未完成,高難度在前);另起一行以免與完成數擠在同一列
+        C.diffSummary(remaining),
         listEl,
       ]);
 

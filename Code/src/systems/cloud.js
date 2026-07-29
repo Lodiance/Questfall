@@ -28,6 +28,40 @@ QF.systems.cloud = (() => {
 
   function isOnline() { return CFG() && CFG().mode === 'online'; }
 
+  /* ---------- 連線狀態(§手機離線提示)----------
+   * 只在「真的連不上 server」時標記離線,與 Supabase 回的邏輯錯誤(RLS/驗證失敗等)區分開來,
+   * 避免把單純的「密碼錯誤」之類也誤判成離線。net:offline/net:online 由 ui/components.js 的
+   * 常駐提示條訂閱;各呼叫點(cloudsync/social/friends)在 catch 到網路錯誤時呼叫 markOffline,
+   * 任何一次成功的雲端來回呼叫 markOnline 解除。 */
+  let offline = false;
+  function isNetErr(e) {
+    if (!e) return false;
+    if (e instanceof TypeError) return true; // fetch 層失敗(無網路/DNS/CORS 等)瀏覽器一律丟 TypeError
+    return /failed to fetch|network ?error|load failed|無法載入雲端模組/i.test(String(e.message || e));
+  }
+  function markOffline() {
+    if (offline) return;
+    offline = true;
+    QF.core.events.emit('net:offline');
+  }
+  function markOnline() {
+    if (!offline) return;
+    offline = false;
+    QF.core.events.emit('net:online');
+  }
+  function isOffline() { return offline; }
+  /** 包一層:成功清離線旗標、網路錯誤才標離線(邏輯錯誤原樣往外丟,不動旗標) */
+  async function withNet(promise) {
+    try {
+      const r = await promise;
+      markOnline();
+      return r;
+    } catch (e) {
+      if (isNetErr(e)) markOffline();
+      throw e;
+    }
+  }
+
   function loadSdk() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -35,7 +69,7 @@ QF.systems.cloud = (() => {
       s.src = SDK_URL; s.async = true;
       s.onload = () => (window.supabase && window.supabase.createClient)
         ? resolve() : reject(new Error('雲端模組載入異常'));
-      s.onerror = () => reject(new Error('無法載入雲端模組(Supabase),請檢查網路連線'));
+      s.onerror = () => { markOffline(); reject(new Error('無法載入雲端模組(Supabase),請檢查網路連線')); };
       document.head.appendChild(s);
     });
   }
@@ -93,5 +127,6 @@ QF.systems.cloud = (() => {
   }
 
   return { isOnline, init, getClient, getSession, signIn, signUp, signOut, resetPassword,
-    updatePassword, isRecoveryLink, linkError, clearUrlHash, onAuthChange };
+    updatePassword, isRecoveryLink, linkError, clearUrlHash, onAuthChange,
+    isNetErr, markOffline, markOnline, isOffline, withNet };
 })();

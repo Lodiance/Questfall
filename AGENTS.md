@@ -19,7 +19,8 @@
 > P1→P4 期間幾乎所有 `src/` 檔都從骨架寫成實作。以下為現況與職責。
 
 ### 資料層 `Code/src/data/`(純常量)
-- `config.js` — 所有數值:`difficulties`(六階 + rank 助手)、`reward`(區間/等級縮放/bonus)、forge、gacha、tower、pet、classChange、weaponHands、apCapPerBattle…
+- `config.js` — 所有數值:`difficulties`(六階 + rank 助手,含 `estMin` 預估耗時下限)、`reward`(區間/等級縮放/bonus)、forge、gacha、tower、pet、classChange、weaponHands、apCapPerBattle…
+- `changelog.js` — **版本更新內容**(手動維護,鍵值為 `CONFIG.version`);更新浮窗(`updateModal`)顯示來源,見 §4 開發慣例。
 - `continents.js` — 六大陸;`skills.js` — 通用+教官技能;`classes.js` — 8 基礎職 + `UPGRADE_CLASSES`×8 + `HIDDEN_CLASSES`(佔位)。
 - `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。
 - `bosses.js` — 大陸 Boss(HP/獎勵/圖紙/材料/armorSet)。`instructors.js` — 教官試煉。
@@ -50,6 +51,13 @@
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**v1.1.0(今日任務體驗 + 更新/連線提示)**
+- **今日任務獎牌改顯示剩餘**:`home.js` 的 `C.diffSummary()` 原本吃全部今日任務(含已完成),獎牌數量不會隨完成減少;改吃 `remaining`(未完成)清單,完成的難度自然從列表消失。
+- **今日任務預估時間**:`CONFIG.difficulties[].estMin`(各難度下限分鐘,神話取 1 天)加總未完成任務,格式化(`utils.fmtDurationParts`)顯示於完成數旁,如「3 / 8 完成 · 預估 ≥3.5時」。
+- **拆解/分解材料預覽**:`forge.dismantlePreview(rarity)` 曝露 `CONFIG.dismantle` 的固定產出表,`inventory.js` 拆武器/分解防具的確認框改用 `C.confirmAction` 顯示明細(如「鐵料×2」),取代原本「換材料?」的模糊文案。
+- **更新內容浮窗**:新增 `data/changelog.js`(手動維護,鍵值為 `CONFIG.version`,§4 開發慣例已補流程要求)。`sw-template.js` 內嵌 `APP_VERSION`/`CHANGELOG_JSON`(build.js 用 `vm` 讀 config.js/changelog.js 取值注入),頁面偵測到新 SW 時用訊息交握問到這一版內容,呼叫 `components.updateModal` 直接彈出(取代原本的 `.update-bar` 小提示條),確認後才 `skipWaiting`+reload。沿用既有 `modal()`(`.modal-wide`),手機/桌面版面已有既定處理,不需另外分裝置。
+- **連線狀態偵測**:`systems/cloud.js` 新增 `markOffline/markOnline/isNetErr`,以 `net:offline`/`net:online` 事件驅動 `components.initNetBanner()` 的常駐頂部提示條(只在 online 模式、`router.boot()` 時掛載)。`cloudsync.js` 的 pull/push/自動同步 catch 到網路層錯誤(`isNetErr`)才標離線,Supabase 邏輯錯誤(RLS/驗證失敗等)不受影響。`friends.js` 原本失敗只顯示 raw `e.message`,改為網路錯誤時顯示可重試訊息(不與頂部提示重複),非網路錯誤才顯示原始訊息。
+
 **新增/重構的核心邏輯(v1.2)**
 - **武器突破材料改制(§9.5.1)**:移除「需同款重複武器」需求。突破改吃**類型突破石**(依子類型:劍/刃/弓/杖/錘/槍石)+**基礎材料**;石頭分 3 階級(粗製/精製/神祕,依武器稀有度)。重複武器→**通用石**,再於材料頁**合成**為想要的類型石(配方隨階級變化)。石頭全存 `inventory.materials`(沿用材料 UI);舊 `inventory.breakMats` 於 `migrate` 折算為通用石。全數值進 `CONFIG.forge.{btCatBySubtype,btTierByRarity,btCost,btConvert,btDupeStone}`。
 - **六階難度 rank 系統**:青銅/白銀/黃金/鑽石/史詩/神話,集中 `CONFIG.difficulties`(有序、rank=索引);全面把 `['中','大']` 這類字串比對改成 `diffRank(x) >= K`(挑戰=黃金以上、教官/上位職=鑽石以上、刺客=青銅白銀、破軍系=史詩以上)。
@@ -104,3 +112,4 @@
 - 改 `src/` → `node build.js` → 開 `dist/questfall.html` 驗證。
 - 每個功能:實作 → `node test/run.js` 冒煙 → 0 失敗 → commit(訊息含驗證結果)。
 - commit 訊息結尾:`Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`。
+- **版本異動務必同步更新 changelog**:只要 bump `CONFIG.version`(`Code/src/data/config.js`),就要在同一次 commit 於 [`Code/src/data/changelog.js`](Code/src/data/changelog.js) 新增對應版號的條列內容(給玩家看的白話文,經開發者確認後才算完成),並在 `data/i18n_en.js` 補上對應英文翻譯。玩家更新時看到的浮窗(`ui/components.js` 的 `updateModal`,由 `sw.js` 內嵌的 `APP_VERSION`/`CHANGELOG_JSON` 提供內容)直接讀這份資料,漏更新就會顯示空白或舊內容。

@@ -8,6 +8,10 @@
  */
 const VERSION = '__BUILD__';
 const CACHE = 'questfall-' + VERSION;
+// 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
+// 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
+const APP_VERSION = '__APPVERSION__';
+const CHANGELOG_JSON = '__CHANGELOG__';
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +37,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'GET_UPDATE_INFO' && e.source) {
+    let changelog = [];
+    try { changelog = JSON.parse(CHANGELOG_JSON); } catch (err) { /* 舊版無此資料時忽略 */ }
+    e.source.postMessage({ type: 'UPDATE_INFO', version: APP_VERSION, changelog });
+  }
 });
 
 self.addEventListener('fetch', (e) => {

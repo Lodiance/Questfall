@@ -145,7 +145,7 @@ QF.ui.router = (() => {
 
   /** app 啟動:online 模式走登入 + 雲端同步;offline 模式直接進遊戲 */
   function boot() {
-    if (QF.systems.cloud && QF.systems.cloud.isOnline()) bootOnline();
+    if (QF.systems.cloud && QF.systems.cloud.isOnline()) { QF.ui.components.initNetBanner(); bootOnline(); }
     else startGame();
   }
 

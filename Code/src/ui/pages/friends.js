@@ -26,8 +26,18 @@ QF.ui.pages.friends = {
       let me, reqs, board;
       try {
         [me, reqs, board] = await Promise.all([social.myProfile(), social.requests(), social.leaderboard()]);
+        QF.systems.cloud.markOnline();
       } catch (e) {
-        loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
+        // 網路層失敗:交給共用的連線提示條(頂部常駐),這裡只顯示可重試的簡短訊息,
+        // 避免跟頂部提示重複顯示技術性 e.message。邏輯錯誤(非網路問題)才顯示原始訊息。
+        if (QF.systems.cloud.isNetErr(e)) {
+          QF.systems.cloud.markOffline();
+          loading.innerHTML = '';
+          loading.appendChild(C.h('p', { class: 'muted small', text: '連線失敗,請檢查網路後重試' }));
+          loading.appendChild(C.h('button', { class: 'btn mini-btn', text: '重試', onClick: () => draw() }));
+        } else {
+          loading.textContent = QF.i18n.t('載入失敗:') + (e.message || e);
+        }
         return;
       }
       page.removeChild(loading);

@@ -108,8 +108,8 @@ QF.systems.cloudsync = (() => {
     pushTimer = setTimeout(() => {
       pushTimer = null;
       push()
-        .then((r) => { if (r && !r.ok && r.conflict) handleConflict(); })
-        .catch((e) => { console.warn('雲端同步失敗(稍後重試)', e); });
+        .then((r) => { cloud().markOnline(); if (r && !r.ok && r.conflict) handleConflict(); })
+        .catch((e) => { console.warn('雲端同步失敗(稍後重試)', e); if (cloud().isNetErr(e)) cloud().markOffline(); });
     }, (CFG().syncDebounceMs) || 1500);
   }
 
@@ -190,8 +190,10 @@ QF.systems.cloudsync = (() => {
     let remote = null;
     try {
       remote = await pull();
+      cloud().markOnline();
     } catch (e) {
       console.warn('拉取雲端失敗', e);
+      if (cloud().isNetErr(e)) cloud().markOffline();
       toast('雲端讀取失敗,暫用本地存檔', 'error');
       return;
     }
@@ -244,8 +246,9 @@ QF.systems.cloudsync = (() => {
     if (!userId) return;
     try {
       const r = await push();
+      cloud().markOnline();
       if (r && !r.ok && r.conflict) await handleConflict();
-    } catch (e) { console.warn('初次上傳失敗', e); }
+    } catch (e) { console.warn('初次上傳失敗', e); if (cloud().isNetErr(e)) cloud().markOffline(); }
   }
 
   /** 啟動持續同步:存檔後 debounce 推;分頁重新聚焦時拉一次接手另一裝置的新進度 */
@@ -254,6 +257,7 @@ QF.systems.cloudsync = (() => {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
       pull().then((remote) => {
+        cloud().markOnline();
         const local = S().save;
         if (!remote || !local) return;
         if (remote.rev === lastRev) return;          // 沒人動過
@@ -265,7 +269,7 @@ QF.systems.cloudsync = (() => {
         } else {
           lastRev = remote.rev;                      // 對方較舊:更新基準,待本機下次推送
         }
-      }).catch(() => { /* 離線就算了 */ });
+      }).catch((e) => { if (cloud().isNetErr(e)) cloud().markOffline(); /* 離線就算了 */ });
     });
   }
 

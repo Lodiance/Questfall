@@ -6,8 +6,12 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = 'ef07295adbca';
+const VERSION = '112e748e3747';
 const CACHE = 'questfall-' + VERSION;
+// 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
+// 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
+const APP_VERSION = '1.1.0';
+const CHANGELOG_JSON = "[\"今日任務難度徽章改為顯示「剩餘」未完成的任務數,不再是總數\",\"今日任務新增預估完成時間(取各難度下限加總)\",\"拆解/分解裝備前,確認框會列出預計獲得的材料明細\",\"偵測到新版本時會直接彈出更新內容浮窗,確認後才套用更新\",\"新增連線狀態提示:雲端連線失敗時會顯示提示,避免卡在空白畫面\"]";
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +37,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'GET_UPDATE_INFO' && e.source) {
+    let changelog = [];
+    try { changelog = JSON.parse(CHANGELOG_JSON); } catch (err) { /* 舊版無此資料時忽略 */ }
+    e.source.postMessage({ type: 'UPDATE_INFO', version: APP_VERSION, changelog });
+  }
 });
 
 self.addEventListener('fetch', (e) => {

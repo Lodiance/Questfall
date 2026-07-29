@@ -11,6 +11,13 @@ QF.ui.pages.inventory = {
     const expanded = new Set();
     const RAR = { 傳說: 0, 史詩: 1, 稀有: 2, 普通: 3, 禁忌: -1 };
 
+    /** 材料 id→數量物件格式化成「圖示名稱 ×N · …」文字,拆解/分解預覽共用 */
+    function matsStr(y) {
+      const keys = Object.keys(y);
+      if (!keys.length) return QF.i18n.t('無材料');
+      return keys.map((id) => `${(QF.data.MATERIALS[id] || {}).圖示 || ''}${QF.i18n.t((QF.data.MATERIALS[id] || {}).名稱 || id)} ×${y[id]}`).join(' · ');
+    }
+
     function starred(key) { return !!(S.char().inventory.starred || {})[key]; }
     function toggleStar(key) {
       const c = S.char(); const s = c.inventory.starred || (c.inventory.starred = {});
@@ -102,7 +109,11 @@ QF.ui.pages.inventory = {
                   okText: '突破',
                 }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
-            onClick: () => C.confirmModal(`拆解「${item.名稱}」換材料?`, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }, { danger: true, okText: '拆解' }) }),
+            onClick: () => C.confirmAction({
+              title: `拆解「${item.名稱}」`,
+              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(item.稀有度)) }],
+              danger: true, okText: '拆解',
+            }, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }) }),
         ]),
       ]);
     }
@@ -160,9 +171,12 @@ QF.ui.pages.inventory = {
           isEq ? C.h('button', { class: 'btn mini-btn', text: '卸下', onClick: () => { F.unequipArmorByIid(a.iid); C.toast('已卸下防具'); } })
             : C.h('button', { class: 'btn mini-btn', text: '裝備', onClick: () => F.equipArmor(a.iid) }),
           isEq ? null : C.h('button', { class: 'btn mini-btn', text: '分解',
-            onClick: () => C.confirmModal(`分解「${it.名稱}」換材料?此動作無法復原。`,
-              () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); },
-              { danger: true, okText: '分解' }) }),
+            onClick: () => C.confirmAction({
+              title: `分解「${it.名稱}」`,
+              message: '此動作無法復原。',
+              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(it.稀有度)) }],
+              danger: true, okText: '分解',
+            }, () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); }) }),
         ]));
       });
       page.appendChild(list);
