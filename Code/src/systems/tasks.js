@@ -32,17 +32,16 @@ QF.systems.tasks = (() => {
   }
 
   /** 截止日內才需出現(每日/週期的「有效期」;無截止日 = 永久)。
-   *  先前完全未套用,導致過期的每日任務永遠出現、且卡住 Streak 判定。 */
+   *  先前完全未套用,導致過期的每日任務永遠出現在今日清單。 */
   function withinDeadline(t, dateStr) { return !t.截止日 || dateStr <= t.截止日; }
 
-  /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天)§4.4 */
+  /** 某日「應完成的每日任務」(weekday 命中;空 weekdays = 每天) */
   function requiredDailies(dateStr) {
     const wd = utils().weekdayOf(dateStr);
     return char().tasks.filter((t) =>
       t.類型 === '每日' && t.狀態 !== '封存' && withinDeadline(t, dateStr) &&
       ((t.weekdays || []).length === 0 || t.weekdays.includes(wd)));
   }
-  function dayHasRequirement(dateStr) { return requiredDailies(dateStr).length > 0; }
 
   /** 建立任務(§4.3 欄位) */
   function create(fields) {
@@ -302,24 +301,15 @@ QF.systems.tasks = (() => {
     if (parent.母任務id) settleMilestoneIfDone(parent.母任務id); // 多層:往上層層結算
   }
 
-  /** 完成每日任務後,若今日應完成者全數達成 → 更新 Streak(§4.4) */
+  /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
   function recomputeStreakOnComplete() {
     const c = char();
     const today = utils().todayStr();
-    const req = requiredDailies(today);
-    if (req.length === 0) return;                 // 當日無應完成 → 凍結
-    if (!req.every((t) => t.lastCompletedDate === today)) return;
     if (c.lastStreakDate === today) return;       // 今日已計
-    if (!c.lastStreakDate) {
-      c.streak = 1;
+    if (c.lastStreakDate && utils().daysBetween(c.lastStreakDate, today) === 1) {
+      c.streak = c.streak + 1;                     // 昨天有計入,今天接上
     } else {
-      let broken = false;
-      let d = utils().addDays(c.lastStreakDate, 1);
-      while (utils().daysBetween(d, today) > 0) {  // d 嚴格小於 today
-        if (dayHasRequirement(d)) { broken = true; break; }
-        d = utils().addDays(d, 1);
-      }
-      c.streak = broken ? 1 : c.streak + 1;
+      c.streak = 1;                                // 首次計入,或中間有整天沒完成任何任務 → 重新起算
     }
     c.lastStreakDate = today;
     events().emit('streak:changed', { streak: c.streak });
@@ -327,8 +317,8 @@ QF.systems.tasks = (() => {
 
   /**
    * 每日檢查(app 啟動與跨日時呼叫)§4.4:
-   * - Streak 斷線判定:lastStreakDate 與今日之間若有「應完成卻整天錯過」→ 歸零;
-   *   當日無應完成則凍結;切換時區當次採寬鬆(不斷)。
+   * - Streak 斷線判定:lastStreakDate 與今日之間若整天沒完成任何任務(相隔 > 1 天)→ 歸零;
+   *   切換時區當次採寬鬆(不斷)。
    * - 跨日重置今日完成計數。
    */
   function dailyCheck() {
@@ -338,13 +328,9 @@ QF.systems.tasks = (() => {
     const tzChanged = c.lastDailyTzOffset != null && c.lastDailyTzOffset !== off;
 
     if (c.lastStreakDate && c.lastStreakDate !== today && !tzChanged) {
-      let broken = false;
-      let d = utils().addDays(c.lastStreakDate, 1);
-      while (utils().daysBetween(d, today) > 0) {
-        if (dayHasRequirement(d)) { broken = true; break; }
-        d = utils().addDays(d, 1);
+      if (utils().daysBetween(c.lastStreakDate, today) > 1 && c.streak !== 0) {
+        c.streak = 0; events().emit('streak:changed', { streak: 0 });
       }
-      if (broken && c.streak !== 0) { c.streak = 0; events().emit('streak:changed', { streak: 0 }); }
     }
 
     if (c.lastDailyLocalDate !== today) c.todayCompletedCount = 0;
@@ -364,7 +350,7 @@ QF.systems.tasks = (() => {
     });
   }
 
-  /** 今日應完成的每日任務清單(Streak 判定共用) */
+  /** 今日應完成的每日任務清單 */
   function todayDailies() { return requiredDailies(utils().todayStr()); }
 
   /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者 */

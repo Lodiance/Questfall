@@ -163,7 +163,7 @@
     '打 Boss 的燃料。': 'Fuel for boss fights.',
     '每 100 點換 1 張抽卡券。': 'Every 100 points becomes a summon ticket.',
     '有機率掉落,強化武器用。': 'Drops by chance; used to enhance weapons.',
-    '每天全做完 +1%,最多 +30%。': '+1% per full day, up to +30%.',
+    '每天完成至少一項任務 +1%,最多 +30%。': 'Complete at least one quest a day for +1%, up to +30%.',
     '獎勵在建立任務時就暗中擲定,完成才揭曉,且有機率出現額外 Bonus。':
       'Rewards are rolled in secret when you create a quest and revealed on completion — sometimes with a bonus.',
     任務的四種類型: 'The four quest types',
@@ -609,6 +609,10 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.1.1(data/changelog.js;每次新增版本記得補譯)---- */
+    '連續達成(Streak)改為「當天完成至少一項任務」即可延續,不再要求當天所有每日任務都做完':
+      'Streak now continues as long as you complete at least one quest that day, instead of requiring every daily quest to be done',
 
     /* ---- Changelog v1.1.0(data/changelog.js;每次新增版本記得補譯)---- */
     '今日任務難度徽章改為顯示「剩餘」未完成的任務數,不再是總數': 'Today’s task difficulty badges now show the remaining incomplete count instead of the total',

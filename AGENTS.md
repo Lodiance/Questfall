@@ -51,6 +51,9 @@
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**v1.1.1(Streak 判定改為任一任務完成)**
+- **Streak 不再要求「當天每日任務全做完」**:[tasks.js](Code/src/systems/tasks.js) `recomputeStreakOnComplete` 原本要求 `requiredDailies(today)` 全數 `lastCompletedDate === today` 才計入,玩家反映「明明有做任務,Streak 卻沒動」——因為只要有一項每日任務漏做,或當天根本沒排每日任務,就永遠不計。改為**當天完成任一任務(不限一次性/每日/週期/里程碑)即計入 +1**;`dailyCheck` 的斷線判定同步改為「與上次計入日相隔 > 1 天(整天沒完成任何任務)才歸零」,移除舊有的「當日無應完成每日任務則凍結」特例(新邏輯下不再需要,任何一天只要有完成任何任務就不會斷)。連帶移除已死的 `dayHasRequirement`(§4.4、spec 已同步更新)。
+
 **v1.1.0(今日任務體驗 + 更新/連線提示)**
 - **今日任務獎牌改顯示剩餘**:`home.js` 的 `C.diffSummary()` 原本吃全部今日任務(含已完成),獎牌數量不會隨完成減少;改吃 `remaining`(未完成)清單,完成的難度自然從列表消失。
 - **今日任務預估時間**:`CONFIG.difficulties[].estMin`(各難度下限分鐘,神話取 1 天)加總未完成任務,格式化(`utils.fmtDurationParts`)顯示於完成數旁,如「3 / 8 完成 · 預估 ≥3.5時」。

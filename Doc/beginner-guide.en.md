@@ -47,7 +47,7 @@ There is exactly one rule: **how long it actually takes**.
 | ⚔️ Morale (AP) | Fuel for boss fights. No work, no morale |
 | 🧭 Expedition | Every 100 points becomes a summon ticket |
 | 🪨 Enhance stones | Drop by chance; used to enhance weapons |
-| 🔥 Streak | Clear everything in a day for +1% rewards, up to +30% |
+| 🔥 Streak | Complete at least one quest a day for +1% rewards, up to +30% |
 
 Rewards are **rolled in secret when you create a quest** and revealed on completion — sometimes with a bonus.
 
