@@ -31,7 +31,9 @@ QF.ui.pages.gacha = {
       ]));
       page.appendChild(C.h('div', { class: 'pool-card' }, [
         C.h('div', { class: 'pool-sub', text: isTower ? '攻略塔專屬池' : '駐紮大陸池' }),
-        C.h('div', { class: 'pool-name', text: isTower ? ('攻略塔 · 第 ' + (c.tower.floor || 1) + ' 層') : (cont.名稱 + ' · ' + cont.武器池主題) }),
+        C.h('div', { class: 'pool-name', raw: true,
+          text: isTower ? QF.i18n.fmt('攻略塔 · 第 {n} 層', { n: c.tower.floor || 1 })
+            : (QF.i18n.t(cont.名稱) + ' · ' + QF.i18n.t(cont.武器池主題)) }),
       ]));
 
       // 分池選擇(裝備/防具/寵物/素材;券共用,各池獨立保底)
@@ -63,8 +65,13 @@ QF.ui.pages.gacha = {
         C.h('button', { class: 'btn primary', text: '十連 ×10', onClick: () => {
           const have = S.char().tickets[cid] || 0;
           if (have < 10) { C.toast('抽卡券不足(需 10 張)', 'error'); return; }
-          const poolName = isTower ? ('攻略塔 · 第 ' + (S.char().tower.floor || 1) + ' 層') : cont.名稱;
-          C.confirmAction({ tier: 1, title: '十連抽 · ' + poolName, message: '消耗 <b>抽卡券 ×10</b>(目前持有 ' + have + ' 張)。', okText: '十連抽' }, () => doDraw(10));
+          const poolName = isTower ? QF.i18n.fmt('攻略塔 · 第 {n} 層', { n: S.char().tower.floor || 1 }) : QF.i18n.t(cont.名稱);
+          C.confirmAction({
+            tier: 1,
+            title: QF.i18n.fmt('十連抽 · {pool}', { pool: poolName }),
+            message: QF.i18n.fmt('消耗 <b>抽卡券 ×10</b>(目前持有 {n} 張)。', { n: have }),
+            okText: '十連抽',
+          }, () => doDraw(10));
         } }),
       ]));
 

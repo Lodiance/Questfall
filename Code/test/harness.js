@@ -53,6 +53,7 @@ const document = {
   createTextNode: (t) => { const e = new El('#text'); e._text = String(t); e.nodeType = 3; return e; },
   getElementById: (id) => byId[id] || null,
   body: new El('body'),
+  documentElement: new El('html'),
   addEventListener: (e, fn) => { document._dom = fn; },
   querySelectorAll: (s) => qsa(document.body, s),
 };
@@ -63,7 +64,14 @@ const store = {};
 global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => (store[k] = String(v)), removeItem: (k) => delete store[k] };
 if (!global.crypto) global.crypto = require('crypto').webcrypto;
 global.document = document;
-global.window = { scrollTo() {}, requestAnimationFrame: (fn) => setTimeout(fn, 0), matchMedia: () => ({ matches: false }) };
+/* languages 固定給 zh-TW:i18n.detect() 依此決定預設語系,測試斷言全以繁體原文為準。
+ * Node 18+ 自帶唯讀的 navigator 全域(languages 會是 en-US),直接指派無效,
+ * 必須用 defineProperty 覆蓋 —— 否則測試會在英文語系下比對中文字串而失敗。 */
+Object.defineProperty(global, 'navigator', {
+  value: { languages: ['zh-TW'], language: 'zh-TW', userAgent: 'node', platform: 'node', maxTouchPoints: 0, standalone: false },
+  writable: true, configurable: true,
+});
+global.window = { scrollTo() {}, requestAnimationFrame: (fn) => setTimeout(fn, 0), matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, navigator: global.navigator };
 global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 global.URL = { createObjectURL: () => 'blob:x', revokeObjectURL() {} };
 global.Blob = class {};
@@ -71,14 +79,19 @@ global.QF = { data: {}, core: {}, systems: {}, ui: { pages: {} } };
 global.byId = byId;
 global.qsa = qsa;
 
-// ---------- 載入順序(需與 Code/build.js 的 BUILD_ORDER 一致)----------
-const ORDER = [
-  'data/config.js', 'data/continents.js', 'data/skills.js', 'data/classes.js', 'data/gacha_pools.js', 'data/bosses.js', 'data/instructors.js', 'data/recipes.js', 'data/armor.js', 'data/lore.js',
-  'core/utils.js', 'core/events.js', 'core/state.js',
-  'systems/tasks.js', 'systems/progression.js', 'systems/combat.js', 'systems/gacha.js', 'systems/forge.js', 'systems/pets.js', 'systems/classes.js', 'systems/importer.js', 'systems/ai_prompt.js', 'systems/battlecode.js',
-  'ui/components.js', 'ui/pages/home.js', 'ui/pages/tasks.js', 'ui/pages/publish.js', 'ui/pages/import.js', 'ui/pages/worldmap.js', 'ui/pages/continent.js', 'ui/pages/tower.js', 'ui/pages/battle.js', 'ui/pages/gacha.js', 'ui/pages/inventory.js', 'ui/pages/guild.js', 'ui/pages/codex.js', 'ui/pages/settings.js', 'ui/router.js',
-];
+/* ---------- 載入順序 ----------
+ * 直接從 build.js 的 BUILD_ORDER 解析,而非另抄一份清單 ——
+ * 之前手抄版本漏了 i18n / auth / friends 等模組,測試整套掛掉才被發現。
+ * build.js 結尾會自我執行 build(),故不能 require(),改讀原始碼取陣列。 */
+const BUILD_JS = fs.readFileSync(path.join(__dirname, '..', 'build.js'), 'utf8');
+const ORDER_SRC = BUILD_JS.match(/const BUILD_ORDER = \[([\s\S]*?)\n\];/);
+if (!ORDER_SRC) throw new Error('harness:無法從 build.js 解析 BUILD_ORDER');
+const ORDER = ORDER_SRC[1].match(/'([^']+\.js)'/g).map((s) => s.slice(1, -1));
 for (const f of ORDER) vm.runInThisContext(fs.readFileSync(path.join(SRC, f), 'utf8'), { filename: f });
+
+/* 測試一律走 offline 模式(同 build.js 的離線版覆寫)。
+ * online 模式下 boot() 會走 Supabase 登入牆而不建存檔,測到的就不是遊戲邏輯了。 */
+QF.data.CONFIG.cloud.mode = 'offline';
 
 // 基準獎勵確定化(讓固定值斷言可行;需要隨機的測試自行覆寫)
 QF.data.CONFIG.reward.variance = 0;

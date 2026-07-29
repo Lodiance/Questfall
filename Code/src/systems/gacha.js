@@ -107,7 +107,7 @@ QF.systems.gacha = (() => {
     const m = c.inventory.materials || (c.inventory.materials = {});
     m[sid] = (m[sid] || 0) + cnt;
     let extra = '';
-    if (withBasic) { const b = cnt * 2; m.mat_iron = (m.mat_iron || 0) + b; extra = ' + ⛓️鐵料 ×' + b; }
+    if (withBasic) { const b = cnt * 2; m.mat_iron = (m.mat_iron || 0) + b; extra = QF.i18n.fmt(' + ⛓️鐵料 ×{n}', { n: b }); }
     QF.core.state.persist();
     const meta = (QF.data.MATERIALS || {})[sid] || {};
     const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🔷', 稀有度: rarity, 類型: '材料' };
@@ -190,22 +190,18 @@ QF.systems.gacha = (() => {
     save.importedPools.forEach((m) => mergePoolMap(m));
   }
 
-  /** 匯入獎池 JSON 合併(§9.5)。接受 { 大陸id:[…] } 或 { pools:{…} };存檔保留、開機重載 */
-  function importPools(json) {
-    let raw;
-    try { raw = typeof json === 'string' ? JSON.parse(json) : json; }
-    catch (e) { return { ok: false, msg: 'JSON 格式錯誤:' + e.message }; }
-    const map = raw && raw.pools ? raw.pools : raw;
-    if (!map || typeof map !== 'object' || Array.isArray(map)) return { ok: false, msg: '格式需為 { 大陸id: [條目…] }' };
-    let count = 0;
-    for (const cid in map) if (Array.isArray(map[cid])) count += map[cid].filter((x) => x && x.id).length;
-    if (!count) return { ok: false, msg: '找不到任何有效條目(每筆需含 id)' };
-    const res = mergePoolMap(map);
-    const save = QF.core.state.save;
-    (save.importedPools || (save.importedPools = [])).push(map);
-    QF.core.state.persist();
-    QF.core.events.emit('gacha:poolsImported', res);
-    return { ok: true, ...res };
+  /**
+   * 匯入獎池 JSON(§9.5)—— 多人連線版已停用。
+   *
+   * 原本可讓玩家把自訂武器/寵物/圖紙塞進自己的抽卡池。單機時代那是自訂功能,
+   * 但存檔上雲、好友排行榜共用同一份戰力數字之後,它等於「自己發裝備給自己」,
+   * 對其他玩家不公平,故一併關閉 UI 入口與此函式本體(後者防 console 直接呼叫)。
+   *
+   * applyImportedPools() 刻意保留:舊存檔可能已匯入過條目並實際持有該裝備,
+   * 若不再併回獎池定義,itemRef 會查不到而讓玩家背包裡的東西顯示異常。
+   */
+  function importPools() {
+    return { ok: false, msg: '獎池匯入已停用' };
   }
 
   return { convertExplorePoints, draw, displayRates, pityStatus, bannerCategories, importPools, applyImportedPools, itemRef, ratesFor };

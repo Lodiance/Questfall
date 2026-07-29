@@ -86,8 +86,9 @@ QF.ui.pages.inventory = {
             ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
                 onClick: () => C.confirmAction({
                   tier: 2, key: 'enhance',
-                  title: `強化「${item.名稱}」 +${w.level || 0} → +${(w.level || 0) + 1}`,
-                  lines: [{ k: '消耗', v: `🪨 強化石 ×${cost.stones} · 🪙 金幣 ×${cost.gold}${cost.rareStones ? ' · 💠 稀有石 ×' + cost.rareStones : ''}` }],
+                  title: QF.i18n.fmt('強化「{name}」 +{from} → +{to}', { name: item.名稱, from: w.level || 0, to: (w.level || 0) + 1 }),
+                  lines: [{ k: '消耗', v: QF.i18n.fmt('🪨 強化石 ×{s} · 🪙 金幣 ×{g}', { s: cost.stones, g: cost.gold })
+                    + (cost.rareStones ? QF.i18n.fmt(' · 💠 稀有石 ×{r}', { r: cost.rareStones }) : '') }],
                   okText: '強化',
                 }, () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); }) })
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
@@ -118,11 +119,11 @@ QF.ui.pages.inventory = {
         const set = CFG.armorSets[cid]; const owned = F.ownedArmorParts(cid).size;
         const bt = F.armorSetBtDone(cid); const eff = bt ? set.t2 : set.t1;
         const isActive = activeSet === cid;
-        const effLabel = `${CFG.armorSetEffectLabel[eff.type] || eff.type} +${Math.round(eff.value * 100)}%`;
+        const effLabel = `${QF.i18n.t(CFG.armorSetEffectLabel[eff.type] || eff.type)} +${Math.round(eff.value * 100)}%`;
         const rows = [
           C.h('div', { class: 'kv' }, [
-            C.h('span', {}, [set.名稱 + ` (${owned}/3) `, isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
-            C.h('span', { class: isActive ? '' : 'muted', text: effLabel + (bt ? ' · 已突破' : '') }),
+            C.h('span', {}, [QF.i18n.fmt('{name} ({n}/3) ', { name: QF.i18n.t(set.名稱), n: owned }), isActive ? C.h('span', { class: 'tag-eq', text: '生效中' }) : C.h('span', { class: 'muted small', text: owned >= 3 ? '未整套裝備' : '未集齊' })]),
+            C.h('span', { class: isActive ? '' : 'muted', raw: true, text: effLabel + (bt ? QF.i18n.t(' · 已突破') : '') }),
           ]),
         ];
         if (owned >= 3 && !bt) {

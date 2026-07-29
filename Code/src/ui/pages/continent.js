@@ -31,7 +31,8 @@ QF.ui.pages.continent = {
           mstone('挑戰', M.challenge, st.explore, st.challenge && st.challenge.passed),
           mstone('Boss', M.boss, st.explore, st.bossDefeated),
         ]),
-        C.h('div', { class: 'muted small', text: ct.主題 + ' · 難度係數 ' + ct.難度係數 }),
+        C.h('div', { class: 'muted small', raw: true,
+          text: QF.i18n.t(ct.主題) + QF.i18n.fmt(' · 難度係數 {n}', { n: ct.難度係數 }) }),
       ]));
 
       // 教官

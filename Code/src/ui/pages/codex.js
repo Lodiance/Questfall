@@ -93,13 +93,16 @@ QF.ui.pages.codex = {
       const L = QF.data.LORE || {};
       if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
       const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
-      const base = it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || '');
+      /* 每段先各自翻譯再組合。若先組合再翻,拼出來的整句永遠查不到字典 key;
+       * {稱謂} 也必須等 tone 翻完才代入,否則英文句子裡會留下中文詞。 */
+      const T = (s) => QF.i18n.t(s);
+      const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
       if (it.類型 === '寵物') {
-        const tone = (L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力';
-        return `「${base}此靈獸與冒險者結伴同行,能${tone}。」`;
+        const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
+        return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
       }
-      const term = (L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃');
-      const tone = ((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
+      const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
+      const tone = T((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
       return `「${base}${tone}」`;
     }
     function effectText(it) {

@@ -225,23 +225,57 @@ QF.ui.components = (() => {
   /** 難度徽章 class(依 rank;§4.1 六階) */
   function diffClass(難度) { return 'diff d-r' + Math.max(0, QF.data.CONFIG.diffRank(難度)); }
 
+  /* 冒險者獎牌圖示:緞帶 + 圓牌 + 星形浮雕。
+   * 牌面用 currentColor,顏色即由 .diff.d-rN 的 color 提供(與難度徽章同一組色)。
+   * 星形以半透明黑挖空,六種牌面色都是亮色,故一律吃得住。 */
+  const MEDAL_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false">'
+    + '<path d="M7 14 L4 22 L9 19 L12 22 L9 14Z" fill="currentColor" opacity=".85"/>'
+    + '<path d="M17 14 L20 22 L15 19 L12 22 L15 14Z" fill="currentColor" opacity=".85"/>'
+    + '<circle cx="12" cy="9" r="7" fill="currentColor"/>'
+    + '<path d="M12 5.5l1.2 2.4 2.6.4-1.9 1.9.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.9 2.6-.4z" fill="#000" opacity=".38"/>'
+    + '</svg>';
+
+  /**
+   * 難度統計列:把一串任務數成「獎牌 ×N」,由高難度排到低,0 筆的不顯示。
+   * 圖示取代了文字,故難度名稱改掛在 title/aria-label 上,滑過或報讀仍讀得到。
+   * 回傳 null 表示沒東西可顯示,呼叫端直接當空節點略過即可。
+   */
+  function diffSummary(tasks) {
+    const list = tasks || [];
+    if (!list.length) return null;
+    const DIFFS = QF.systems.tasks.DIFFS || [];
+    const cnt = {};
+    list.forEach((t) => { if (t && t.難度) cnt[t.難度] = (cnt[t.難度] || 0) + 1; });
+    const pills = DIFFS.slice().reverse()          // DIFFS 為低→高,反轉成降冪
+      .filter((d) => cnt[d])
+      .map((d) => h('span', { class: diffClass(d) + ' diff-stat', title: d, 'aria-label': d }, [
+        h('span', { class: 'diff-medal', html: MEDAL_SVG, raw: true }),
+        h('span', { text: '×' + cnt[d], raw: true }),
+      ]));
+    return pills.length ? h('div', { class: 'diff-stats' }, pills) : null;
+  }
+
   /** 任務卡片(清單共用;逾期標紅、難度色、快速完成按鈕) */
   function taskCard(task, opts = {}) {
     const T = QF.systems.tasks;
     const doneToday = T.isRecurring(task) ? T.isDoneToday(task) : task.狀態 === '完成';
     const overdue = T.isOverdue(task);
-    const metaParts = [task.類型];
-    if (task.類型 === '週期' && task.intervalDays) metaParts[0] = `週期 · 每${task.intervalDays}天`;
+    /* meta 是拼出來的,整串查不到字典 key,故逐段翻好再組(組完標 raw 不重複翻)。
+     * 標籤是玩家自己打的字,本來就不該翻。 */
+    const T_ = (s) => (QF.i18n ? QF.i18n.t(s) : s);
+    const F_ = (s, v) => (QF.i18n ? QF.i18n.fmt(s, v) : s);
+    const metaParts = [T_(task.類型)];
+    if (task.類型 === '週期' && task.intervalDays) metaParts[0] = F_('週期 · 每 {n} 天', { n: task.intervalDays });
     if ((task.標籤 || []).length) metaParts.push(task.標籤.map((t) => '#' + t).join(' '));
-    const metaText = overdue ? `逾期 · ${task.截止日 || ''}`
-      : (task.截止日 ? metaParts.join(' · ') + ' · 截止 ' + task.截止日 : metaParts.join(' · '));
+    const metaText = overdue ? F_('逾期 · {d}', { d: task.截止日 || '' })
+      : (task.截止日 ? metaParts.join(' · ') + F_(' · 截止 {d}', { d: task.截止日 }) : metaParts.join(' · '));
 
     const kids = [
       h('span', { class: diffClass(task.難度), text: task.難度 }),
       h('div', { class: 'task-body' }, [
         // 玩家自己輸入的內容不套翻譯(raw)
         h('div', { class: 'task-name' + (doneToday ? ' done' : ''), text: task.名稱, raw: true }),
-        h('div', { class: 'task-meta' + (overdue ? ' overdue' : '') }, metaText),
+        h('div', { class: 'task-meta' + (overdue ? ' overdue' : ''), text: metaText, raw: true }),
         task.描述 ? h('div', { class: 'task-desc', text: task.描述, raw: true }) : null,
       ]),
     ];
@@ -267,11 +301,12 @@ QF.ui.components = (() => {
   }
 
   function bonusText(b) {
-    if (b.type === 'gold') return `🪙 金幣 +${b.gold}`;
-    if (b.type === 'stone') return `🪨 強化石 +${b.stones}`;
-    if (b.type === 'exp') return `⭐ EXP +${b.exp}`;
-    if (b.type === 'ticket') return `🎟 抽卡券 ×1`;
-    if (b.type === 'rare') return `💠 稀有強化石 ×1`;
+    const f = (s, v) => (QF.i18n ? QF.i18n.fmt(s, v) : s);
+    if (b.type === 'gold') return f('🪙 金幣 +{n}', { n: b.gold });
+    if (b.type === 'stone') return f('🪨 強化石 +{n}', { n: b.stones });
+    if (b.type === 'exp') return f('⭐ EXP +{n}', { n: b.exp });
+    if (b.type === 'ticket') return f('🎟 抽卡券 ×1');
+    if (b.type === 'rare') return f('💠 稀有強化石 ×1');
     return b.名稱;
   }
 
@@ -291,7 +326,7 @@ QF.ui.components = (() => {
       h('div', { class: 'rp-title', text: '任務完成' }),
       h('div', { class: 'rp-lines', text: parts.join('　') }),
     ];
-    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', text: '🍀 幸運!額外 ' + bonusText(rew.bonus) }));
+    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', raw: true, text: QF.i18n.fmt('🍀 幸運!額外 {b}', { b: bonusText(rew.bonus) }) }));
     kids.push(h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]));
     layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : '') }, kids));
     layer.onclick = (e) => { if (e.target === layer) close(); }; // 點背景遮罩也可關
@@ -496,5 +531,5 @@ QF.ui.components = (() => {
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, updateBanner, canInstall, promptInstall, isStandalone,
-    progressBar, rarityBadge, continentBanner, diffClass };
+    progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
 })();

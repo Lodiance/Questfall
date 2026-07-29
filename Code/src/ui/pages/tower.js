@@ -54,12 +54,13 @@ QF.ui.pages.tower = {
         C.h('div', { class: 'boss-row' }, [
           C.h('div', { class: 'boss-emoji', text: info.圖示 }),
           C.h('div', { class: 'boss-info' }, [
-            C.h('div', { class: 'boss-name', text: info.theme + ' 主題 · ' + info.label }),
+            C.h('div', { class: 'boss-name', raw: true,
+              text: QF.i18n.fmt('{theme} 主題 · {label}', { theme: QF.i18n.t(info.theme), label: QF.i18n.t(info.label) }) }),
             C.h('div', { class: 'muted small', text: `HP ${info.hp.toLocaleString()}` }),
           ]),
           c.tower.finalCleared ? C.h('span', { class: 'wm-status st-conq', text: '已通關' })
             : (canFight ? C.h('button', { class: 'btn danger', text: '挑戰', onClick: () => tryFight(floor) })
-              : C.h('span', { class: 'muted small', text: '探索度 ' + thr + '%' })),
+              : C.h('span', { class: 'muted small', raw: true, text: QF.i18n.fmt('探索度 {n}%', { n: thr }) })),
         ]),
       ]));
 

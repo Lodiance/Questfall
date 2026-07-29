@@ -68,8 +68,8 @@ QF.ui.pages.home = {
         leftKids.push(C.h('div', { class: 'streak-banner' }, [
           C.h('span', { class: 'streak-icon', text: '🔥' }),
           C.h('div', {}, [
-            C.h('div', { class: 'streak-title', text: '連續達成 ' + c.streak + ' 天' }),
-            C.h('div', { class: 'streak-sub', text: 'EXP · 金幣 +' + pct + '%' }),
+            C.h('div', { class: 'streak-title', text: QF.i18n.fmt('連續達成 {n} 天', { n: c.streak }), raw: true }),
+            C.h('div', { class: 'streak-sub', text: QF.i18n.fmt('EXP · 金幣 +{pct}%', { pct }), raw: true }),
           ]),
         ]));
       }
@@ -106,6 +106,8 @@ QF.ui.pages.home = {
               ])
             : C.h('span', { class: 'muted', text: done + ' / ' + list.length + ' ' + QF.i18n.t('完成') }),
         ]),
+        // 難度組成一覽(獎牌 ×N,高難度在前);另起一行以免與完成數擠在同一列
+        C.diffSummary(list),
         listEl,
       ]);
 
@@ -149,7 +151,7 @@ QF.ui.pages.home = {
       return C.h('div', { class: 'char-showcase' }, [
         doll,
         C.h('div', { class: 'sc-info' }, [
-          C.h('div', { class: 'sc-atk' }, [C.h('span', { class: 'sc-atk-v', text: String(P.totalATK()) }), C.h('span', { class: 'sc-atk-l', text: ' 總攻擊力' })]),
+          C.h('div', { class: 'sc-atk' }, [C.h('span', { class: 'sc-atk-v', text: String(P.totalATK()) }), C.h('span', { class: 'sc-atk-l', text: ' ' + QF.i18n.t('總攻擊力'), raw: true })]),
           C.h('button', { class: 'btn sc-detail-btn', text: '裝備詳情 ›', onClick: () => openDetail(c) }),
         ]),
       ]);
@@ -170,7 +172,7 @@ QF.ui.pages.home = {
       let close;
       const node = C.h('div', {}, [
         C.h('div', { class: 'drawer-head' }, [C.h('span', { text: '裝備詳情' }), C.h('button', { class: 'mini', html: '✕', onClick: () => close() })]),
-        C.h('div', { class: 'det-total' }, [C.h('span', { class: 'det-total-v', text: String(P.totalATK()) }), C.h('span', { class: 'muted', text: ' 總攻擊力' })]),
+        C.h('div', { class: 'det-total' }, [C.h('span', { class: 'det-total-v', text: String(P.totalATK()) }), C.h('span', { class: 'muted', text: ' ' + QF.i18n.t('總攻擊力'), raw: true })]),
         C.h('div', { class: 'muted small', style: { marginBottom: '12px' }, text: `基礎 ${base} + 武器 ${watk} + 防具 ${aatk}` }),
         row(wItem, wItem ? `武器 · ${wItem.子類型} · +${w.level || 0}` : '武器', wItem ? watk : null),
         armorRow('head', '頭盔'), armorRow('chest', '胸甲'), armorRow('feet', '鞋子'),
@@ -183,7 +185,7 @@ QF.ui.pages.home = {
     const handler = () => draw();
     const names = ['task:completed', 'task:changed', 'level:up', 'streak:changed', 'save:written', 'forge:changed', 'pet:changed'];
     names.forEach((e) => evs.on(e, handler));
-    const lvl = (p) => C.celebrate('level', '升級! Lv.' + p.to);
+    const lvl = (p) => C.celebrate('level', QF.i18n.fmt('升級! Lv.{lv}', { lv: p.to }));
     evs.on('level:up', lvl);
     this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); };
 

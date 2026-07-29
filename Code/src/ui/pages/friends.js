@@ -80,7 +80,7 @@ QF.ui.pages.friends = {
               catch (e) { C.toast('失敗:' + e.message, 'error'); } } }),
           ]),
         ]));
-        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '好友邀請 (' + reqs.length + ')' }), C.h('div', { class: 'req-list' }, rows)]));
+        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { raw: true, text: QF.i18n.fmt('好友邀請 ({n})', { n: reqs.length }) }), C.h('div', { class: 'req-list' }, rows)]));
       }
 
       // 好友排行榜
@@ -89,7 +89,7 @@ QF.ui.pages.friends = {
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
         C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
-        C.h('span', { class: 'lb-floor muted small', text: '塔 ' + (p.tower_floor || 0) }),
+        C.h('span', { class: 'lb-floor muted small', raw: true, text: QF.i18n.fmt('塔 {n}', { n: p.tower_floor || 0 }) }),
       ]));
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '好友排行榜' }),

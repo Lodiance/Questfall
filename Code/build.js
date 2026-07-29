@@ -48,6 +48,7 @@ const BUILD_ORDER = [
   'systems/social.js',     // 好友 + 好友排行榜
   // ui
   'ui/components.js',
+  'ui/legal.js',           // 隱私與使用須知浮窗(auth 註冊流程需用)
   'ui/pages/auth.js',      // 登入/註冊登入牆
   'ui/pages/home.js',
   'ui/pages/tasks.js',

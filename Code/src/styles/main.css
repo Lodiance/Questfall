@@ -11,6 +11,9 @@
   --text-mute: #6f6f7a;
   --accent: #7f77dd;         /* 主色(紫) */
   --accent-soft: #26314a;
+  /* 導覽列選中膠囊:分頁圖示是 emoji,color 對它無效,只能靠背景色塊表示選中 */
+  --nav-active-bg: rgba(127, 119, 221, 0.20);
+  --nav-active-fg: #c9c4ee;
   --gold: #ef9f27;           /* 金幣/重點 */
   --exp: #639922;
   --ap: #d85a30;
@@ -43,10 +46,11 @@ p { margin: 0 0 8px; }
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   max-width: 680px; margin: 0 auto;
 }
-.nav-item { flex: 1; background: none; border: 0; color: var(--text-mute); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; cursor: pointer; font: inherit; }
+.nav-item { flex: 1; background: none; border: 0; color: var(--text-mute); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; margin: 0 2px; border-radius: 10px; cursor: pointer; font: inherit; transition: background .15s, color .15s; }
 .nav-icon { font-size: 20px; line-height: 1; }
 .nav-label { font-size: 10px; }
-.nav-item.active { color: var(--accent); }
+.nav-item.active { background: var(--nav-active-bg); color: var(--nav-active-fg); }
+.nav-item.active .nav-label { font-weight: 600; }
 
 /* ---------- 按鈕 ---------- */
 .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; transition: filter .12s, transform .05s; }
@@ -119,6 +123,11 @@ p { margin: 0 0 8px; }
 .diff.d-r4 { background: #3c3489; color: #cecbf6; }  /* 史詩 */
 .diff.d-r5 { background: #4a1a12; color: #f0a678; }  /* 神話 */
 .diff-hint { color: var(--text-dim); margin-bottom: 4px; }
+/* 難度統計列(主頁今日任務):沿用 .diff 的難度配色,獎牌圖示吃 currentColor */
+.diff-stats { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 2px 8px; }
+.diff.diff-stat { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; font-variant-numeric: tabular-nums; }
+.diff-medal { display: flex; }
+.diff-medal svg { display: block; }
 .task-body { flex: 1; min-width: 0; }
 .task-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-name.done { text-decoration: line-through; color: var(--text-dim); }
@@ -490,11 +499,12 @@ p { margin: 0 0 8px; }
   .nav-brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; }
   .nav-brand-icon { font-size: 20px; }
   .nav-brand-name { font-size: 15px; font-weight: 600; }
-  .nav-item { flex: none; flex-direction: row; justify-content: flex-start; gap: 11px; padding: 9px 11px; border-radius: 9px; color: var(--text-dim); }
+  .nav-item { flex: none; flex-direction: row; justify-content: flex-start; gap: 11px; padding: 9px 11px; margin: 0; border-radius: 9px; color: var(--text-dim); }
   .nav-item:hover { background: var(--surface); }
   .nav-icon { font-size: 18px; }
   .nav-label { font-size: 13px; }
-  .nav-item.active { background: #2a2540; color: #c9c4ee; }
+  /* 需排在 :hover 之後(同特異度),否則滑過選中項會被 hover 背景蓋掉 */
+  .nav-item.active, .nav-item.active:hover { background: var(--nav-active-bg); color: var(--nav-active-fg); }
 
   #page-container { max-width: 1040px; margin: 0 auto; padding: 22px 32px 44px; flex: 1; }
   #toast-layer { bottom: 24px; }
@@ -547,6 +557,16 @@ p { margin: 0 0 8px; }
 .chk-box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; background: rgba(127, 119, 221, 0.14); font-size: 11px; line-height: 1; color: var(--accent); }
 .chk-box.on::after { content: '✓'; }
 
+/* ===== 隱私與使用須知 ===== */
+/* 註冊頁的同意列:整列可點,但內嵌的聲明連結自行 stopPropagation */
+.chk-row.agree-row { flex-wrap: wrap; gap: 4px 6px; margin: 12px 0 4px; }
+.chk-row.agree-row .link-btn { padding: 0; font-size: 12.5px; }
+.legal-doc h3 { margin: 0 0 6px; }
+.legal-sect { margin-top: 14px; }
+.legal-h { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.legal-doc p { line-height: 1.65; }
+.legal-doc .modal-actions { margin-top: 20px; }
+
 .toggle-sw { width: 44px; height: 25px; border-radius: 20px; background: var(--surface-2); border: 1px solid var(--border-strong); position: relative; flex: 0 0 auto; cursor: pointer; transition: background .15s; }
 .toggle-sw i { position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--text-mute); transition: left .15s, background .15s; }
 .toggle-sw.on { background: var(--accent); border-color: transparent; }
@@ -576,6 +596,16 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   touch-action: manipulation;      /* 移除雙擊放大(雙指縮放仍保留) */
   overscroll-behavior-y: none;     /* 防下拉誤觸重新整理 */
+}
+
+/* 觸控裝置:禁止長按選取/跳出「複製・查詢」選單(emoji 圖示被選取很怪)。
+ * 以 hover:none 判定而非螢幕寬度 —— 滑鼠使用者仍可正常選取複製文字。
+ * 輸入類元件白名單放行,否則使用者無法在輸入框內選字編輯。 */
+@media (hover: none) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, select, [contenteditable="true"] {
+    -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+  }
 }
 
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }

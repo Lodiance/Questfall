@@ -73,10 +73,27 @@ QF.ui.pages.auth = {
 
       const submitBtn = C.h('button', { class: 'btn primary block', text: mode === 'login' ? '登入' : '註冊並開始' });
 
+      /* 註冊才需要同意隱私聲明(登入代表先前已同意過)。
+       * 勾選狀態刻意不跨重繪保留 —— 切到登入再切回註冊時要重新確認一次。 */
+      let agreed = false;
+      let agreeRow = null;
+      if (mode === 'signup') {
+        const box = C.h('span', { class: 'chk-box' });
+        agreeRow = C.h('div', { class: 'chk-row agree-row' }, [
+          box,
+          C.h('span', { text: '我已閱讀並同意' }),
+          // 連結另外掛 click 並停止冒泡,否則會連帶切換勾選狀態
+          C.h('button', { class: 'link-btn', text: '隱私與使用須知',
+            onClick: (e) => { e.stopPropagation(); QF.ui.legal.open(); } }),
+        ]);
+        agreeRow.addEventListener('click', () => { agreed = !agreed; box.classList.toggle('on', agreed); });
+      }
+
       async function submit() {
         if (busy) return;
         const email = emailIn.value.trim(), pw = pwIn.value;
         if (!email || !pw) { C.toast('請輸入信箱與密碼', 'error'); return; }
+        if (mode === 'signup' && !agreed) { C.toast('請先閱讀並同意隱私與使用須知', 'error'); return; }
         busy = true; submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('處理中…');
         try {
           if (mode === 'login') {
@@ -125,6 +142,7 @@ QF.ui.pages.auth = {
           C.h('p', { class: 'auth-sub', text: mode === 'login' ? '登入以同步你的冒險進度' : '建立帳號,跨裝置同步進度與排行榜' }),
           C.h('div', { class: 'field' }, [C.h('label', { text: '電子郵件' }), emailIn]),
           C.h('div', { class: 'field' }, [C.h('label', { text: '密碼' }), pwIn]),
+          agreeRow,
           submitBtn,
           C.h('div', { class: 'auth-links' }, [toggle, mode === 'login' ? forgot : null]),
         ]),

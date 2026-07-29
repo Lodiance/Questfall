@@ -33,7 +33,9 @@ QF.ui.pages.guild = {
         ]),
         cls ? C.h('div', { class: 'class-passive' + (passiveActive ? ' on' : '') },
           [C.h('span', { text: '流派被動:' + passiveText(cls.被動) }),
-           C.h('span', { class: 'muted small', text: passiveActive ? '✓ 生效中' : '需裝備本職武器(' + cls.武器類型 + ')' })])
+           C.h('span', { class: 'muted small', raw: true,
+             text: passiveActive ? QF.i18n.t('✓ 生效中')
+               : QF.i18n.fmt('需裝備本職武器({w})', { w: QF.i18n.t(cls.武器類型) }) })])
           : C.h('div', { class: 'muted small', text: '無職業被動。Lv.5 起於此選職。' }),
       ]));
 

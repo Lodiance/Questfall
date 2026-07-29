@@ -34,9 +34,9 @@
 
     /* ---- 角色 / 成長 ---- */
     角色: 'Character', 稱號: 'Title', 公會階級: 'Guild Rank', 征服稱號: 'Conquest Titles',
-    '戰意槽 AP': 'Morale (AP)', ' 總攻擊力': ' Total ATK', 總攻擊力: 'Total ATK',
-    目前探索地: 'Currently exploring', 探索度: 'Exploration', '探索度 ': 'Exploration ',
-    連續達成: 'Streak', '連續達成 ': 'Streak ', 目前: 'Current',
+    '戰意槽 AP': 'Morale (AP)', 總攻擊力: 'Total ATK',
+    目前探索地: 'Currently exploring', 探索度: 'Exploration',
+    連續達成: 'Streak', 目前: 'Current',
 
     /* ---- 裝備 / 鍛造 ---- */
     裝備: 'Equip', 卸下: 'Unequip', 已裝備: 'Equipped', 拆解: 'Salvage', 分解: 'Salvage',
@@ -60,7 +60,7 @@
     開始挑戰: 'Start', 撤退: 'Retreat', 挑戰: 'Challenge', 收集: 'Collect',
     已通過: 'Cleared', 已擊破: 'Defeated', 已通關: 'Completed', 切換駐紮: 'Move Camp',
     駐紮中: 'Camped', 駐紮塔: 'Camp at Tower', 目前層數: 'Current floor',
-    已通過層: 'Floors cleared', 本層探索度: 'Floor exploration', '塔 ': 'Tower ',
+    已通過層: 'Floors cleared', 本層探索度: 'Floor exploration',
     'AP 不足': 'Not enough AP', 本場已用過: 'Already used this battle', '下招 ×2': 'Next ×2',
 
     /* ---- 職業 / 技能 ---- */
@@ -81,7 +81,7 @@
 
     /* ---- 設定 / 存檔 ---- */
     存檔: 'Save Data', 遊戲: 'Game', 儲存名稱: 'Save name', 重置存檔: 'Reset save',
-    存檔已匯入: 'Save imported', 匯入獎池: 'Import pool', 即將開放: 'Coming soon',
+    存檔已匯入: 'Save imported', 即將開放: 'Coming soon',
     有新版本可用: 'A new version is available', '載入中…': 'Loading…', '處理中…': 'Processing…',
     '設定中…': 'Saving…', 已儲存: 'Saved', 未登入: 'Not signed in',
     '語言 / Language': 'Language',
@@ -100,7 +100,7 @@
     '⬇ 下載離線版': '⬇ Download offline copy',
     '背包 / 鍛造': 'Bag / Forge', '技能 / 職業': 'Skills / Class',
     '沒有符合的任務。': 'No matching quests.', '今天沒有排定任務。': 'No quests scheduled today.',
-    '獎池 JSON 匯入': 'Import pool JSON', '保底進度(此分池獨立)': 'Pity progress (per banner)',
+    '保底進度(此分池獨立)': 'Pity progress (per banner)',
     '無職業被動。Lv.5 起於此選職。': 'No class passive. Choose a class from Lv.5.',
     '點配置中技能移除;點下方技能加入。': 'Tap a deployed skill to remove it; tap one below to add.',
     '抽該大陸武器;重複武器轉通用突破石。': 'Summon weapons from this continent. Duplicates convert into universal breakthrough stones.',
@@ -189,6 +189,423 @@
     白金冒險者: 'Platinum Adventurer', 秘銀冒險者: 'Mithril Adventurer',
     山銅冒險者: 'Orichalcum Adventurer', 聖銀冒險者: 'Sacred Silver Adventurer',
     龍金冒險者: 'Dragongold Adventurer', 傳說冒險者: 'Legendary Adventurer',
+
+    /* ==========================================================================
+     * 第三批:全面英文化(掃描 src/ 所有字串常值後補齊)
+     * ========================================================================== */
+
+    /* ---- 帶變數的句子(走 i18n.fmt,{} 內是佔位符,英文可自由調語序)---- */
+    '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
+    '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
+    '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
+    '🪙 金幣 +{n}': '🪙 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
+    '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
+    '攻略塔 · 第 {n} 層': 'Tower · Floor {n}', '十連抽 · {pool}': 'Ten-pull · {pool}',
+    '消耗 <b>抽卡券 ×10</b>(目前持有 {n} 張)。': 'Costs <b>10 summon tickets</b> (you have {n}).',
+    ' · 難度係數 {n}': ' · difficulty ×{n}', '{theme} 主題 · {label}': '{theme} theme · {label}',
+    '探索度 {n}%': 'Exploration {n}%', '塔 {n}': 'Tower {n}', '好友邀請 ({n})': 'Friend Requests ({n})',
+    '需裝備本職武器({w})': 'Requires a class weapon ({w})',
+    '強化「{name}」 +{from} → +{to}': 'Enhance "{name}" +{from} → +{to}',
+    '🪨 強化石 ×{s} · 🪙 金幣 ×{g}': '🪨 Enhance Stone ×{s} · 🪙 Gold ×{g}',
+    ' · 💠 稀有石 ×{r}': ' · 💠 Rare Stone ×{r}', '{name} ({n}/3) ': '{name} ({n}/3) ',
+    ' + ⛓️鐵料 ×{n}': ' + ⛓️ Iron Stock ×{n}',
+    '此靈獸與冒險者結伴同行,能{tone}。': 'This spirit beast travels at your side, and {tone}.',
+    '✓ 生效中': '✓ Active', ' · 已突破': ' · broken through', 獎池匯入已停用: 'Pool import is disabled',
+
+    /* ---- 星期(任務表單的每週指定;整串就只有一個字)---- */
+    一: 'Mon', 二: 'Tue', 三: 'Wed', 四: 'Thu', 五: 'Fri', 六: 'Sat', 日: 'Sun',
+
+    /* ---- 任務表單 / 任務操作 ---- */
+    新增任務: 'New Quest', 編輯任務: 'Edit Quest', 建立: 'Create', 仍要建立: 'Create anyway',
+    一併刪除: 'Delete both', 一併封存: 'Archive both', '母任務(里程碑)': 'Parent quest (milestone)',
+    '每週指定(空=每天)': 'Weekdays (blank = every day)', '週期間隔(天)': 'Repeat interval (days)',
+    '截止日(選填)': 'Due date (optional)', '標籤(空白分隔,免 #)': 'Tags (space-separated, no #)',
+    '標籤(空白分隔)': 'Tags (space-separated)', 全部標籤: 'All tags',
+    '請輸入任務名稱': 'Enter a quest name', '任務名稱(必填)': 'Quest name (required)',
+    '展開/收合子任務': 'Expand / collapse sub-quests', 未知之地: 'Unknown Lands',
+    '本次登入起,此類操作不再詢問': "Don't ask again this session",
+    '已有同名任務(截止日或母任務不同),仍要建立?': 'A quest with this name exists (different due date or parent). Create anyway?',
+    '已有完全相同的任務(名稱/截止日/母任務皆相同),未建立': 'An identical quest already exists (same name, due date and parent) — not created.',
+    '已解除封存,還原為待辦': 'Unarchived — restored to to-do',
+    '有子任務的任務不可設為每日/週期': 'A quest with sub-quests cannot be daily or recurring',
+    '每日/週期任務不可作為母任務': 'Daily or recurring quests cannot be a parent quest',
+    '此母任務仍有子任務,需一併刪除': 'This parent still has sub-quests — they will be deleted too',
+    '此母任務仍有子任務,需一併封存': 'This parent still has sub-quests — they will be archived too',
+    未裝備: 'Not equipped', '(雙手)': ' (two-handed)', '(副手)': ' (off-hand)',
+
+    /* ---- 帳號 / 登入 ---- */
+    '密碼(至少 6 碼)': 'Password (min. 6 characters)', '新密碼(至少 6 碼)': 'New password (min. 6 characters)',
+    再次輸入新密碼: 'Confirm new password', '密碼至少需 6 碼': 'Password must be at least 6 characters',
+    兩次輸入的密碼不一致: 'The two passwords do not match', 請輸入信箱與密碼: 'Enter your email and password',
+    請先在上方輸入信箱: 'Enter your email above first', 帳號或密碼錯誤: 'Wrong email or password',
+    '此信箱尚未驗證,請至信箱點擊驗證信': 'This email is not verified yet — check your inbox for the verification link',
+    '此信箱已註冊,請直接登入': 'This email is already registered — sign in instead',
+    '嘗試過於頻繁,請稍候再試': 'Too many attempts — try again shortly',
+    '已寄出重設密碼信,請收信': 'Password reset email sent — check your inbox',
+    '註冊成功!請至信箱點驗證信後再登入': 'Signed up! Verify your email, then sign in.',
+
+    /* ---- 隱私與使用須知 ---- */
+    隱私與使用須知: 'Privacy and Terms', 我已閱讀並同意: 'I have read and agree to the',
+    請先閱讀並同意隱私與使用須知: 'Please read and accept the Privacy and Terms first',
+    我們收集什麼: 'What we collect', 用途: 'How it is used', 資料存放: 'Where data is stored',
+    你的任務內容: 'Your quest content', 未成年使用者: 'Minors', 刪除帳號: 'Deleting your account',
+    服務性質: 'Nature of the service',
+    '本遊戲收集了哪些資料、用途、以及如何刪除帳號。': 'What data this game collects, how it is used, and how to delete your account.',
+    '🔒 查看聲明': '🔒 View notice',
+    'Questfall 是個人開發、非商業性質的小遊戲,目前僅開放親友測試使用。':
+      'Questfall is a personal, non-commercial hobby game, currently open only to friends and family for testing.',
+    '註冊時提供的 Email 與密碼(密碼由後端服務 Supabase 加密處理,開發者無法看到明文)、你設定的暱稱與好友碼,以及你的遊戲進度(任務、裝備等遊戲內資料)。':
+      'The email and password you provide at sign-up (passwords are hashed by the backend service Supabase — the developer never sees them in plain text), the nickname and friend code you set, and your game progress (quests, equipment and other in-game data).',
+    '僅用於帳號登入、跨裝置同步進度、好友排行榜功能。不會用於行銷,不會賣給第三方,也沒有廣告追蹤。':
+      'Only for signing in, syncing progress across devices, and the friend leaderboard. Never for marketing, never sold to third parties, and there is no ad tracking.',
+    '遊戲資料透過第三方雲端服務 Supabase 儲存與處理。': 'Game data is stored and processed through the third-party cloud service Supabase.',
+    '你在任務欄位自行輸入的文字(例如任務名稱、描述)會一併同步儲存,請避免填寫過於敏感的個人資訊。':
+      'Text you type into quest fields (names, notes) is synced and stored as well — please avoid putting highly sensitive personal information there.',
+    '若你未滿 18 歲,請先取得家長或監護人同意後再註冊使用本遊戲。':
+      'If you are under 18, please get a parent or guardian’s consent before signing up.',
+    '目前需聯繫開發者協助刪除帳號與相關資料,暫無自助刪除功能。聯絡信箱:':
+      'Account and data deletion is currently handled by contacting the developer; there is no self-service deletion yet. Contact: ',
+    '本遊戲為業餘開發、持續變動中的測試版本,不保證服務不中斷或資料不遺失。伺服器與存檔可能因維護或版本調整而重置,使用前請自行評估風險。':
+      'This is a hobby project and a moving test build. Uninterrupted service and data retention are not guaranteed — servers and saves may be reset for maintenance or version changes, so please judge the risk for yourself.',
+    '若對隱私權有疑慮,請直接聯繫開發者。': 'If you have any privacy concerns, contact the developer directly.',
+
+    /* ---- 設定 / 存檔 / 安裝 ---- */
+    重要操作二次確認: 'Confirm important actions', 關閉確認: 'Turn off confirmation',
+    匯入並覆蓋: 'Import and overwrite', 安裝到主畫面: 'Add to home screen',
+    '💾 下載離線版': '💾 Download offline copy', 貼上好友戰績碼: "Paste a friend's battle code",
+    塔層: 'Tower floor', 等級: 'Level', 冒險者: 'Adventurer', '擊破 Boss': 'Boss defeated',
+    '關閉後,強化 / 突破 / 合成等消耗操作不再跳確認;轉職、拆解等破壞性操作仍會確認。':
+      'When off, resource-spending actions (enhance / breakthrough / combine) run immediately. Destructive ones (class change, salvage) still ask.',
+    '關閉「重要操作二次確認」?關閉後強化 / 突破 / 合成等消耗操作將直接執行(轉職、拆解等破壞性操作仍會確認)。':
+      'Turn off "Confirm important actions"? Enhance / breakthrough / combine will then run immediately (class change and salvage still ask).',
+    '確定刪除存檔並重新開始?此動作無法復原。': 'Delete this save and start over? This cannot be undone.',
+    '確定登出?雲端進度已保存,再次登入即可繼續。': 'Sign out? Your progress is saved in the cloud — sign back in to continue.',
+    '匯入會以此檔覆蓋目前(含雲端)進度,確定?建議先「匯出存檔」備份。':
+      'Importing overwrites your current progress, cloud included. Continue? Export a backup first.',
+    '匯出你的戰績碼給朋友,或貼上好友的碼並列比較(純同樂,不防篡改)。':
+      'Share your battle code, or paste a friend’s to compare side by side. Just for fun — not tamper-proof.',
+    '進度已雲端同步。可匯出 JSON 備份,或下載「含目前進度」的離線 HTML 單檔,離線也能玩;之後再用「匯入存檔」把離線進度帶回雲端。':
+      'Progress syncs to the cloud. Export a JSON backup, or download a single offline HTML file with your current progress to play offline — then bring it back with Import save.',
+    '存檔自動保存於瀏覽器 localStorage(含單層備援)。可匯出 JSON 備份或轉移裝置。':
+      'Saves are kept in browser localStorage (with one backup layer). Export JSON to back up or move devices.',
+    '在 Safari 點下方的「分享」→「加入主畫面」,即可全螢幕遊玩(沒有網址列)。':
+      'In Safari, tap Share → Add to Home Screen to play full-screen with no address bar.',
+    '用 Chrome 開啟本站即可安裝;若沒看到安裝按鈕,請從瀏覽器選單選「安裝應用程式」。':
+      'Open this site in Chrome to install. If you don’t see the install button, choose "Install app" from the browser menu.',
+    已安裝到主畫面: 'Added to home screen', 此瀏覽器目前無法安裝: 'This browser cannot install the app',
+    '已下載離線版(含目前進度)': 'Offline copy downloaded (includes your progress)',
+    找不到離線版檔案: 'Offline build not found', 離線版缺少注入點: 'Offline build is missing its injection point',
+    已複製: 'Copied', 請手動複製: 'Please copy manually',
+
+    /* ---- 雲端同步 / 存檔錯誤 ---- */
+    進度衝突: 'Progress conflict', 發現本機進度: 'Local progress found', 空存檔: 'Empty save',
+    保留這台: 'Keep this device', 改用另一台: 'Use the other device', 併入此帳號: 'Merge into this account',
+    '捨棄、用新帳號': 'Discard and use the new account', 用本機覆蓋雲端: 'Overwrite cloud with local',
+    '用雲端(捨棄本機)': 'Use cloud (discard local)',
+    已同步較新的雲端進度: 'Synced newer cloud progress', 已載入較新的雲端進度: 'Loaded newer cloud progress',
+    已用這台裝置的進度覆蓋: 'Overwritten with this device’s progress',
+    已改用另一台裝置的進度: 'Switched to the other device’s progress',
+    已改用雲端帳號進度: 'Switched to the cloud account’s progress',
+    已將本機進度併入此帳號: 'Local progress merged into this account',
+    初次上傳失敗: 'Initial upload failed', 拉取雲端失敗: 'Could not fetch from the cloud',
+    衝突處理失敗: 'Conflict resolution failed',
+    '雲端同步失敗(稍後重試)': 'Cloud sync failed (will retry)',
+    '雲端讀取失敗,暫用本地存檔': 'Cloud read failed — using the local save for now',
+    '同步衝突處理失敗,進度僅保存在本機': 'Conflict resolution failed — progress is saved locally only',
+    雲端模組載入異常: 'Cloud module failed to load',
+    '無法載入雲端模組(Supabase),請檢查網路連線': 'Could not load the cloud module (Supabase) — check your connection',
+    '另一台裝置已更新了這個帳號的進度,兩份只能保留一個:<br>': 'Another device has newer progress for this account. Only one can be kept:<br>',
+    '本機與雲端各有一份進度,只能保留一個:<br>· 本機:<b>': 'There is progress both locally and in the cloud. Only one can be kept:<br>· This device: <b>',
+    '偵測到這台裝置有一份<b>未綁定帳號</b>的進度:<b>': 'This device has progress <b>not linked to any account</b>: <b>',
+    '</b>。<br>要把它併入目前登入的帳號嗎?': '</b>.<br>Merge it into the account you just signed in to?',
+    '</b><br>· 雲端帳號:<b>': '</b><br>· Cloud account: <b>',
+    '· 這台裝置:<b>': '· This device: <b>', '· 另一台(雲端):<b>': '· The other device (cloud): <b>',
+    存檔失敗: 'Save failed', '存檔失敗:': 'Save failed: ',
+    'JSON 格式錯誤,無法解析': 'Malformed JSON — could not parse',
+    '存檔缺少必要欄位(playerId / characters)': 'Save is missing required fields (playerId / characters)',
+
+    /* ---- 路由 / 通用提示 ---- */
+    此功能將於後續階段開放: 'This feature opens in a later stage',
+    此功能僅在線上版可用: 'This feature is only available in the online build',
+    '頁面載入錯誤:': 'Page failed to load: ', '連結無效或已過期:': 'Invalid or expired link: ',
+    '雲端連線失敗,改用本地存檔:': 'Cloud connection failed — using the local save: ',
+    'Boss 戰': 'Boss Battle',
+
+    /* ---- 好友 ---- */
+    已送出好友邀請: 'Friend request sent', '已送出過邀請,等待對方回應': 'Request already sent — waiting for a reply',
+    '對方也邀請了你,已成為好友!': 'They invited you too — you are now friends!',
+    你們已經是好友: 'You are already friends', 不能加自己為好友: 'You cannot add yourself',
+    無法邀請此玩家: 'Cannot invite this player', 找不到此好友碼: 'No such friend code', 已處理: 'Handled',
+    '輸入對方好友碼(例:QF-XXXXXX)': 'Enter their friend code (e.g. QF-XXXXXX)',
+
+    /* ---- 匯入 / 發布 ---- */
+    確認匯入: 'Confirm import', 筆: ' quests', 簡易文字: 'Plain text',
+    '貼上 CSV 或簡易文字…': 'Paste CSV or plain text…',
+    '⚠ 同名任務已存在': '⚠ A quest with this name exists', '⛔ 完全重複,不會建立': '⛔ Exact duplicate — will not be created',
+    '格式說明(CSV / 簡易文字,自動偵測)': 'Format guide (CSV / plain text, auto-detected)',
+    缺少任務名稱: 'Missing quest name', 母任務關係形成循環: 'Parent relationship forms a loop',
+    '週期任務需指定間隔天數(週期:N 或 every:N)': 'Recurring quests need an interval (週期:N or every:N)',
+    '發布任務(AI 拆解)': 'Create Quest (AI breakdown)', 產生提示詞並複製: 'Generate prompt and copy',
+    提示詞已複製: 'Prompt copied', '已產生(請手動複製)': 'Generated (copy it manually)',
+    '預估總耗時(如 3 小時 / 兩週)': 'Estimated total time (e.g. 3 hours / two weeks)',
+    ' 希望拆解成子任務': ' — break into sub-quests',
+    '填寫任務 → 產生提示詞並複製 → 貼到你自己的 Claude 對話 → 把回傳貼回「匯入」頁。不呼叫任何 API。':
+      'Fill in the quest → generate and copy the prompt → paste it into your own Claude chat → paste the reply back on the Import page. No API calls are made.',
+
+    /* ---- 背包 / 鍛造 ---- */
+    強化成功: 'Enhanced', 製作成功: 'Crafted', 已拆解為材料: 'Salvaged into materials',
+    已分解為材料: 'Broken down into materials', '套裝突破!效果升級': 'Set breakthrough! Bonus upgraded',
+    未集齊: 'Incomplete', 未整套裝備: 'Set not fully equipped', 消耗: 'Cost',
+    粗製: 'Coarse', 精製: 'Fine', 神祕: 'Mythic', 粗: 'C', 精: 'F', 神: 'M',
+    '突破石(重複武器 → 通用石,可合成類型石)': 'Breakthrough stones (duplicate weapons → universal stones, combinable into type stones)',
+    '突破石合成:通用石 → 類型石': 'Stone combining: universal → type-specific',
+    '套裝效果(集齊 3 件裝備觸發;整套可突破升級)': 'Set bonus (triggers with all 3 pieces equipped; the set can be broken through to upgrade)',
+    '尚無武器。於抽卡武器池取得,或擊破 Boss 獲得圖紙後製作。': 'No weapons yet. Summon from the weapon banner, or defeat bosses for blueprints and craft them.',
+    '尚無防具。擊破大陸 Boss 高機率掉落部件,或於抽卡防具池取得。': 'No armor yet. Continent bosses often drop pieces, or summon from the armor banner.',
+    '尚無圖紙。擊破 Boss 可獲得圖紙;拆解武器可得材料。': 'No blueprints yet. Defeat bosses for blueprints; salvage weapons for materials.',
+    '尚無寵物。抽卡傳說級有機會獲得。': 'No pets yet. Legendary summons can yield them.',
+    找不到武器資料: 'Weapon data not found', 材料或金幣不足: 'Not enough materials or gold',
+    稀有強化石不足: 'Not enough rare enhance stones', 無此合成配方: 'No such combining recipe',
+    尚未取得此圖紙: 'You do not have this blueprint', 此套裝已突破: 'This set is already broken through',
+    '需先集齊整套(3 件)': 'Complete the full set (3 pieces) first',
+    此武器類型無對應突破石: 'No breakthrough stone matches this weapon type',
+    至少保留一把武器: 'Keep at least one weapon', 裝備中的武器無法拆解: 'Cannot salvage an equipped weapon',
+    裝備中的防具無法分解: 'Cannot break down equipped armor',
+
+    /* ---- 抽卡 ---- */
+    十連抽: 'Ten-pull', 十連結果: 'Ten-pull results', 抽卡結果: 'Summon result',
+    '史詩出貨!': 'Epic drop!', '傳說出貨!': 'Legendary drop!', 史詩保底: 'Epic pity', 傳說保底: 'Legendary pity',
+    '稀有↑保底': 'Rare+ pity', 駐紮大陸池: 'Camped continent banner', 攻略塔專屬池: 'Tower-only banner',
+    '抽卡券不足(需 10 張)': 'Not enough tickets (10 required)',
+    ' · 突破資源': ' · breakthrough resources', ' · 重複→通用突破石': ' · duplicates → universal stones',
+
+    /* ---- 世界 / 戰鬥 / 攻略塔 ---- */
+    已征服: 'Conquered', 已解鎖: 'Unlocked', 未解鎖: 'Locked', '已解鎖 · 100 層': 'Unlocked · 100 floors',
+    進入: 'Enter', 進行中: 'In progress', '✓ 已習得': '✓ Learned', 已習得: 'Learned', 未達: 'Not met',
+    '⚔ 勝利!': '⚔ Victory!', 戰敗: 'Defeated', 無法出招: 'Cannot act',
+    返回大陸: 'Back to continent', 返回攻略塔: 'Back to tower',
+    '點技能格出招。無敵方攻擊,純攻略。': 'Tap a skill slot to attack. Enemies do not strike back — this is pure strategy.',
+    '大 Boss': 'Major Boss', '中 Boss': 'Mid Boss', 最終王: 'Final Boss', 層主: 'Floor Boss',
+    '找不到 Boss': 'Boss not found', '此 Boss 已擊破': 'This boss is already defeated',
+    技能不在配置: 'Skill is not in your loadout', 攻略塔尚未解鎖: 'The tower is not unlocked yet',
+    'AP 不足,先完成任務累積戰意': 'Not enough AP — complete quests to build morale',
+    完成任務累積本層探索度: 'Complete quests to build exploration on this floor',
+    需駐紮塔才能累積本層探索度: 'You must camp at the tower to build floor exploration',
+    '需擊破 6 大陸 Boss 才能進入攻略塔。': 'Defeat all six continent bosses to enter the tower.',
+    '🏆 攻略塔 100 層通關!': '🏆 Tower cleared — 100 floors!',
+    已關閉: 'Off', ' 二週目(v1 僅預留,無新內容)': ' New Game+ (reserved in v1 — no new content)',
+    '二週目開關已開(v1 僅預留)': 'New Game+ enabled (reserved in v1)',
+    '‹ 地圖': '‹ Map', '截止 ': 'Due ', '探索度 90%': 'Exploration 90%',
+    '探索度達 30% 開放': 'Unlocks at 30% exploration', '探索度達 60% 開放': 'Unlocks at 60% exploration',
+
+    /* ---- 職業 / 公會 ---- */
+    轉職: 'Change class', '轉職(不可逆)': 'Change class (irreversible)', 轉職即得: 'Granted on class change',
+    晉升: 'Promote', '晉升為 ': 'Promote to ', '晉升為「': 'Promote to "', '上位職晉升 → ': 'Advanced class → ',
+    '已轉職為 ': 'Class changed to ', 流浪者: 'Wanderer', 教官: 'Instructor',
+    教: 'I', 通: 'G', 職: 'C', 通用: 'General',
+    'Lv.5 起可選職': 'Choose a class from Lv.5', 本職大型以上任務: 'A large or bigger quest in your class',
+    '以本職擊破任一 Boss': 'Defeat any boss as your current class',
+    '擊破霧隱古森 Boss': 'Defeat the Mistveil Forest boss', '需裝備本職武器(': 'Requires your class weapon (',
+    '繼承本職技能,強化被動:': 'Inherits class skills, upgraded passive: ',
+    '隱藏職業 · 技能線待後續版本': 'Hidden class · skill line coming in a later version',
+    '將重置職業技能配置,消耗 <b>金幣 ×': 'This resets your skill loadout and costs <b>gold ×',
+    '消耗 <b>精魂 ×': 'Costs <b>essence ×',
+    '</b>。<span style="color:#f0a0a0">此動作不可逆</span>。': '</b>. <span style="color:#f0a0a0">This cannot be undone</span>.',
+    '</b>。晉升後<span style="color:#f0a0a0">無法退回基礎職</span>。': '</b>. After promoting you <span style="color:#f0a0a0">cannot return to the base class</span>.',
+    需先為其基礎職: 'You must be its base class first',
+    '需先擊破霧隱古森(c4)Boss': 'Defeat the Mistveil Forest (c4) boss first',
+
+    /* ---- 圖鑑 ---- */
+    攻擊力: 'ATK', 經驗: 'EXP', 特殊: 'Special', 特殊效果: 'Special effect', 被動: 'Passive',
+    部位: 'Slot', 護甲: 'armor', 兵刃: 'blade', 戰靴: 'Boots', 解鎖: 'Unlock',
+    強化上限: 'Enhance cap', 強化石掉率: 'Enhance stone drop rate', 突破所需: 'Breakthrough cost',
+    獲得途徑: 'How to obtain', 通過挑戰: 'Trial cleared', 達成後現蹤: 'Revealed once earned',
+    '持有 ×': 'Owned ×', 已獲得: 'Obtained', 的征服者: ' Conqueror', 隱藏職業: 'Hidden class',
+    冒險者挑戰徽章: "Adventurer's Trial Badges", ' 挑戰徽章': ' Trial Badges',
+    ' Boss 掉落': ' boss drop', 攻略塔專屬抽卡: 'Tower-exclusive summon', ' · 亦可製作': ' · also craftable',
+    '寵物 · ': 'Pet · ',
+    '武器製作材料;拆解武器取得': 'Weapon crafting material; obtained by salvaging weapons',
+    '武器/防具製作、突破消耗;拆解武器或任務掉落取得': 'Used for weapon/armor crafting and breakthroughs; from salvaging weapons or quest drops',
+    '高階製作、上位職晉升、突破消耗;Boss 與拆解取得': 'Used for advanced crafting, class promotion and breakthroughs; from bosses and salvage',
+    '重複武器 → 通用石;通用石可於背包「材料」頁合成為對應類型石,用於武器與套裝突破。階級依稀有度:粗製 < 精製 < 神祕。':
+      'Duplicate weapons become universal stones. Combine them into type stones on the Materials tab for weapon and set breakthroughs. Tiers by rarity: Coarse < Fine < Mythic.',
+
+    /* ---- 大陸描述 / 主題 ---- */
+    基礎鐵製武器: 'Basic iron weapons', '炎系/曲刃武器': 'Fire and curved-blade weapons',
+    '冰系/水晶武器': 'Ice and crystal weapons', '木靈/毒系武器': 'Woodspirit and venom weapons',
+    '熔岩/黑曜武器': 'Lava and obsidian weapons', '星辰/風系武器': 'Star and wind weapons',
+    '晨曦草海的微風拂過無盡青草,是每位冒險者啟程的起點。': 'A breeze drifts over endless grass in the Dawnlight Meadows — where every adventurer begins.',
+    '燼日沙境烈陽灼地,曲刃與炎焰在無盡熱浪中淬鍊。': 'The sun scorches the Emberwaste, where curved blades and flame are tempered in endless heat.',
+    '霜語冰原萬里冰封,寒風裡低語著結晶般的鋒芒。': 'The Frostwhisper Tundra lies frozen for a thousand miles, its winds whispering of crystalline edges.',
+    '霧隱古森終年濃霧繚繞,木靈與毒瘴潛伏於幽深小徑。': 'Mist never lifts from the Mistveil Forest, where woodspirits and venomous fog haunt the deep paths.',
+    '焚天熔嶺熔岩奔流,黑曜與烈火鑄就毀滅般的力量。': 'Lava runs through Skyburn Ridge, where obsidian and fire forge ruinous power.',
+    '星懸浮嶼漂浮於雲海之上,星辰與長風在此交會。': 'The Starhaven Isles drift above a sea of cloud, where starlight and high winds meet.',
+    '攻略塔銘刻著歷代挑戰者的足跡,愈往高層,兵刃愈是不凡。': 'The tower is etched with the steps of every challenger before you — the higher you climb, the finer the blades.',
+
+    /* ---- 難度說明(§4.1)---- */
+    '≤15 分 · 隨手完成 · 例:回一封信、倒垃圾': '≤15 min · trivial · e.g. reply to an email, take out the trash',
+    '15–45 分 · 例行小事 · 例:整理桌面、購物清單': '15–45 min · routine · e.g. tidy your desk, do the shopping',
+    '45 分–2 時 · 需專注 · 例:背 50 單字、寫一節筆記': '45 min–2 hr · needs focus · e.g. learn 50 words, write a section of notes',
+    '2–5 時 · 高負荷 · 例:寫報告草稿、除難 bug': '2–5 hr · heavy · e.g. draft a report, fix a hard bug',
+    '5–12 時 / 跨日 · 重大 · 例:完成論文一章': '5–12 hr / multi-day · major · e.g. finish a thesis chapter',
+    '數日大型 · 里程碑級 · 例:完成整份論文、辦活動': 'Several days · milestone-scale · e.g. finish a thesis, run an event',
+
+    /* ---- Bonus / 補償 ---- */
+    'EXP 暴擊': 'EXP crit', 金幣暴發: 'Gold burst', 額外強化石: 'Bonus enhance stone', 額外抽卡券: 'Bonus summon ticket',
+    'Boss 傷害': 'Boss damage', 金幣: 'Gold', '戰意 AP': 'Morale (AP)',
+    '補發起始武器 鐵製長劍': 'Reissued starter weapon: Iron Longsword',
+    補發精鋼長劍圖紙: 'Reissued Fine Steel Broadsword blueprint',
+
+    /* ---- 套裝(§config)---- */
+    晨曦套裝: 'Dawnlight Set', 燼日套裝: 'Emberwaste Set', 霜語套裝: 'Frostwhisper Set',
+    霧隱套裝: 'Mistveil Set', 焚天套裝: 'Skyburn Set', 星懸套裝: 'Starhaven Set',
+
+    /* ---- 防具(§armor)---- */
+    晨曦頭盔: 'Dawnlight Helm', 晨曦胸甲: 'Dawnlight Chestplate', 晨曦戰靴: 'Dawnlight Boots',
+    燼日頭盔: 'Emberwaste Helm', 燼日胸甲: 'Emberwaste Chestplate', 燼日戰靴: 'Emberwaste Boots',
+    霜語頭盔: 'Frostwhisper Helm', 霜語胸甲: 'Frostwhisper Chestplate', 霜語戰靴: 'Frostwhisper Boots',
+    霧隱頭盔: 'Mistveil Helm', 霧隱胸甲: 'Mistveil Chestplate', 霧隱戰靴: 'Mistveil Boots',
+    焚天頭盔: 'Skyburn Helm', 焚天胸甲: 'Skyburn Chestplate', 焚天戰靴: 'Skyburn Boots',
+    星懸頭盔: 'Starhaven Helm', 星懸胸甲: 'Starhaven Chestplate', 星懸戰靴: 'Starhaven Boots',
+
+    /* ---- Boss ---- */
+    蒼角獸王: 'Azurehorn Beast King', 烈陽巨蠍: 'Solar Scorpion', 玄冰魔像: 'Deepfrost Golem',
+    幽森古樹妖: 'Elderwood Treant', 熔岩魔君: 'Magma Overlord', 星蝕天龍: 'Star-Eclipse Dragon',
+
+    /* ---- 武器 / 寵物(抽卡池)---- */
+    見習劍: 'Apprentice Sword', 見習大劍: 'Apprentice Greatsword', 見習匕首: 'Apprentice Dagger',
+    見習雙刀: 'Apprentice Twin Blades', 見習弓: 'Apprentice Bow', 見習法杖: 'Apprentice Staff',
+    見習鎚: 'Apprentice Hammer', 見習長槍: 'Apprentice Lance', 見習鐮刀: 'Apprentice Scythe',
+    鐵製長劍: 'Iron Longsword', 鐵頭木鎚: 'Ironhead Mallet', 晨露之刃: 'Dewfall Blade',
+    破曉巨劍: 'Daybreak Greatsword', 藤蔓劍: 'Vinebrand', 翠羽弓: 'Emerald Plume Bow',
+    獵人短弓: "Hunter's Shortbow", 曦光聖劍: 'Dawnlight Holy Blade', 草原幼狼: 'Meadow Wolf Pup',
+    精鋼闊劍: 'Fine Steel Broadsword',
+    烈陽大刀: 'Sunblaze Saber', 沙鷹弓: 'Sandhawk Bow', 蠍尾匕: 'Scorpiontail Dagger',
+    熔核匕: 'Moltencore Dagger', 焰語法杖: 'Flamewhisper Staff', 炎紋長戟: 'Emberglyph Halberd',
+    赤鳳之劍: 'Crimson Phoenix Blade', 火蜥蜴: 'Fire Salamander', 燼鐵刀: 'Emberiron Blade',
+    岩漿槍: 'Magma Lance',
+    霜刃劍: 'Frostedge Sword', 冰弦弓: 'Icestring Bow', 碎冰匕: 'Icebreaker Dagger',
+    玄冰鎚: 'Deepfrost Hammer', 霜語法杖: 'Frostwhisper Staff', 冰晶槍: 'Ice Crystal Lance',
+    永凍之刃: 'Everfrost Blade', 冰狐: 'Frost Fox', 極寒巨劍: 'Hoarfrost Greatsword',
+    雙霜刀: 'Twin Frost Blades',
+    古樹巨劍: 'Elderwood Greatsword', 森靈法杖: 'Grovespirit Staff', 毒牙匕: 'Venomfang Dagger',
+    樹瘤鎚: 'Burlwood Hammer', 荊棘長槍: 'Thornspire Lance', 落葉雙刀: 'Fallingleaf Blades',
+    幽森聖劍: 'Mistveil Holy Blade', 森鹿: 'Grove Stag', 疾風弓: 'Gale Bow',
+    熔岩鎚: 'Lava Hammer', 熔渣戰鎚: 'Slag Warhammer', 黑曜劍: 'Obsidian Sword',
+    黑曜雙刀: 'Obsidian Twin Blades', 火心法杖: 'Fireheart Staff', 火山弓: 'Volcano Bow',
+    焚天巨劍: 'Skyburn Greatsword', 熔滅之劍: 'Meltdown Blade', 火岩獸: 'Magmabeast',
+    星鐵劍: 'Starsteel Sword', 星辰法杖: 'Starlight Staff', 流星匕: 'Meteor Dagger',
+    風刃雙刀: 'Windedge Blades', 天穹槍: 'Skyvault Lance', 星河巨劍: 'Galaxy Greatsword',
+    蒼穹聖劍: 'Azure Heaven Blade', 風靈鷲: 'Windspirit Eagle', 曲月雙刃: 'Crescent Moon Blades',
+    塔銘劍: 'Tower-Etched Sword', 塔銘巨劍: 'Tower-Etched Greatsword', 塔銘匕: 'Tower-Etched Dagger',
+    塔銘雙刀: 'Tower-Etched Twin Blades', 塔銘弓: 'Tower-Etched Bow', 塔銘法杖: 'Tower-Etched Staff',
+    塔銘鎚: 'Tower-Etched Hammer', 塔銘槍: 'Tower-Etched Lance', 登臨之劍: 'Ascendant Blade',
+    塔靈: 'Tower Wisp', 緋色雙星: 'Crimson Twin Stars', 隕石鎚: 'Meteorite Hammer',
+    雙生匕首: 'Twin Daggers', 長柄鐵槍: 'Iron Pike',
+
+    /* ---- 圖紙 / 材料(§recipes)---- */
+    '晨露之刃・圖紙': 'Dewfall Blade · Blueprint', '精鋼闊劍・圖紙': 'Fine Steel Broadsword · Blueprint',
+    '烈陽大刀・圖紙': 'Sunblaze Saber · Blueprint', '極寒巨劍・圖紙': 'Hoarfrost Greatsword · Blueprint',
+    '古樹巨劍・圖紙': 'Elderwood Greatsword · Blueprint', '焚天巨劍・圖紙': 'Skyburn Greatsword · Blueprint',
+    '星河巨劍・圖紙': 'Galaxy Greatsword · Blueprint', '蝕月鐮・圖紙': 'Moonshadow Scythe · Blueprint',
+    '長柄鐵槍・圖紙': 'Iron Pike · Blueprint', '雙生匕首・圖紙': 'Twin Daggers · Blueprint',
+    蝕月鐮: 'Moonshadow Scythe',
+    鐵料: 'Iron Stock', 皮革: 'Leather', 通用石: 'Universal Stone',
+    劍石: 'Sword Stone', 刃石: 'Blade Stone', 弓石: 'Bow Stone', 杖石: 'Staff Stone',
+    槍石: 'Lance Stone', 錘石: 'Hammer Stone',
+
+    /* ---- 職業(§classes)---- */
+    職業: 'Class', 獨立: 'Standalone',
+    劍士: 'Swordsman', 劍聖: 'Sword Saint', 狂戰: 'Berserker', 破軍: 'Warbreaker', 霸王: 'Overlord',
+    龍騎: 'Dragoon', 聖龍將: 'Holy Dragon General', 遊俠: 'Ranger', 神射手: 'Marksman',
+    刺客: 'Assassin', 影舞者: 'Shadow Dancer', 秘術師: 'Arcanist', 大賢者: 'Grand Sage',
+    終焉魔導: 'Archmage of the End', 死神: 'Reaper', 血劍魔: 'Blood Blade Fiend',
+    撼地者: 'Earthshaker', 破山神: 'Mountainrender',
+    狂戰士之魂: 'Soul of the Berserker', 破軍之勢: "Warbreaker's Momentum",
+    連斬: 'Combo Slash', 突刺: 'Thrust', 天翔劍: 'Skyward Blade', 秘剣一閃: 'Secret Blade Flash',
+    燕返: 'Swallow Return', 千刃亂舞: 'Thousand Blade Dance', 剛斷: 'Rigid Cleave',
+    血怒: 'Blood Rage', 嗜血: 'Bloodthirst', 血刃: 'Blood Edge', 血祭斬: 'Blood Rite Slash',
+    死亡宣告: 'Death Sentence', 狂斬: 'Frenzied Slash',
+    天崩: 'Sky Collapse', 崩山: 'Mountain Crusher', 崩地: 'Earth Crusher', 裂地斬: 'Earthrend Slash',
+    天地崩壞: 'Cataclysm', 震盪波: 'Shockwave', 錘擊: 'Hammer Blow',
+    龍牙: 'Dragon Fang', 天龍咆哮: "Dragon's Roar", 天霸絕: 'Heaven Breaker', 屠龍撃: 'Dragonslayer Strike',
+    貫穿: 'Pierce', 速射: 'Rapid Shot', 三連矢: 'Triple Shot', 貫日矢: 'Sunpiercer Arrow',
+    破魔箭: 'Banishing Arrow', 心眼: "Mind's Eye", 弱點看破: 'Weakpoint Read',
+    急襲: 'Ambush', 影分身: 'Shadow Clone', 影縫: 'Shadow Bind', 幻刃: 'Phantom Blade',
+    殘影: 'Afterimage', 絕影: 'Vanishing Shadow', 雙蝶: 'Twin Butterflies',
+    蝕月斬: 'Moonshadow Slash', 月蝕: 'Lunar Eclipse', 月蝕終焉: 'Lunar Eclipse Finale',
+    死神鐮: "Reaper's Scythe",
+    詠唱: 'Incantation', 魔彈: 'Magic Bolt', 星爆: 'Starburst', 流星群: 'Meteor Shower',
+    禁咒: 'Forbidden Spell', 萬華鏡: 'Kaleidoscope',
+    '累計擊破 6 個 Boss': 'Defeat 6 bosses in total',
+    '單日完成 10 任務且塔達 50 層': 'Complete 10 quests in one day and reach tower floor 50',
+    '收集禁忌武器「緋色雙星」': 'Obtain the Forbidden weapon "Crimson Twin Stars"',
+
+    /* ---- 技能效果(§skills)---- */
+    基本攻擊: 'Basic attack', 強力一擊: 'Power strike', 重擊: 'Heavy blow', 疾斬: 'Swift slash',
+    破甲: 'Armor break', 蓄力斬: 'Charged slash', 星隕擊: 'Starfall strike', 冰晶棘: 'Ice crystal thorns',
+    晨風步: 'Dawnwind Step', 霧隱襲: 'Mistveil Strike', 熔火怒: 'Moltenfire Fury', 燼日爆: 'Emberburst',
+    每場限用一次: 'Once per battle', '20% 機率退回 AP': '20% chance to refund AP',
+    '下一招傷害−50%(硬直)': 'Next attack −50% damage (recovery)',
+    '硬直:下一招−40%': 'Recovery: next attack −40%',
+    '其後2招傷害+30%': 'Next 2 attacks +30% damage',
+    '傷害×0.8,其後3招傷害+20%': 'Damage ×0.8, next 3 attacks +20%',
+    '若為本場第一招×2': 'Doubled if it is your first attack of the battle',
+    '對強化層主額外+25%': '+25% extra against enhanced floor bosses',
+    '教官:c1': 'Instructor: c1', '教官:c2': 'Instructor: c2', '教官:c3': 'Instructor: c3',
+    '教官:c4': 'Instructor: c4', '教官:c5': 'Instructor: c5', '教官:c6': 'Instructor: c6',
+
+    /* ---- 教官試煉條件(§instructors)---- */
+    學習: 'study', '單日完成 6 個任務': 'Complete 6 quests in one day',
+    '連續 5 天每天完成 ≥3 任務': 'Complete ≥3 quests a day for 5 days straight',
+    '7 天內完成 3 個鑽石以上任務': 'Complete 3 Diamond-or-higher quests within 7 days',
+    '完成 1 個史詩任務': 'Complete 1 Epic quest',
+    '累積 10 個含 #學習 標籤任務': 'Accumulate 10 quests tagged #study',
+    'Streak 達 14': 'Reach a 14-day streak',
+
+    /* ---- 武器傳說 / 寵物敘述(§lore)---- */
+    劍: 'sword', 刃: 'blade', 槍: 'lance', 杖: 'staff', 鎚: 'hammer', 鐮: 'scythe',
+    /* 這四句會被代入「此靈獸與冒險者結伴同行,能{tone}。」,故用小寫動詞接續 */
+    為夥伴汲取更多成長的經驗: 'draws extra growth experience for your party',
+    為旅途招來額外的財富: 'draws extra wealth to your journey',
+    嗅出藏於各地的強化石: 'sniffs out enhance stones hidden across the land',
+    在強敵之前激發夥伴的鬥志: 'stirs your party’s fighting spirit before a mighty foe',
+    在旅途中給予夥伴助力: 'lends your party its aid along the way',
+    '此{稱謂}樸實可靠,是踏上旅途的穩健起點。': 'This {稱謂} is plain and dependable — a steady start to the journey.',
+    '此{稱謂}經巧匠打磨,鋒芒已勝過尋常之作。': 'Honed by a skilled smith, this {稱謂} cuts far above the ordinary.',
+    '此{稱謂}蘊含一方大陸之力,唯強者能駕馭其威。': 'This {稱謂} holds the power of a whole continent — only the strong can wield it.',
+    '此{稱謂}乃傳說中的至寶,名號足以震懾群敵。': 'This {稱謂} is a treasure of legend; its name alone cows an army.',
+    '此{稱謂}封印著禁忌之力,駕馭它需付出相應的代價。': 'This {稱謂} seals a forbidden power — wielding it demands a price.',
+    '「曦光聖劍承接第一縷晨光而生,劍身流轉著溫暖的金輝。相傳它只在心懷希望者手中,綻放真正的光芒。」':
+      '"Born of the first ray of dawn, the Dawnlight Holy Blade carries a warm golden glow. They say it shines truly only for those who still hope."',
+    '「赤鳳之劍淬自燼日沙境的烈焰核心,揮動時彷彿有火鳳隨劍尾振翅。灼熱的劍氣,能將沙暴一併焚盡。」':
+      '"Quenched in the fiery heart of the Emberwaste, the Crimson Phoenix Blade seems to trail a phoenix in flight. Its searing edge burns away sandstorms themselves."',
+    '「永凍之刃封存著霜語冰原亙古的嚴寒,凡其所觸,時間彷彿也隨之凝結。持之者,心須如冰一般沉靜。」':
+      '"The Everfrost Blade holds the ancient cold of the Frostwhisper Tundra. Whatever it touches, time seems to freeze with it — its bearer must be as still as ice."',
+    '「幽森聖劍由古森最深處的千年樹心所鑄,劍身纏繞著低語的藤蔓。它守護迷途者,也審判闖入者。」':
+      '"Forged from a thousand-year heartwood in the forest’s depths, the Mistveil Holy Blade is wound with whispering vines. It shelters the lost and judges the intruder."',
+    '「熔滅之劍取焚天熔嶺的熔岩為芯,劍脊至今仍隱隱發燙。一劍落下,足以劃開大地與烈焰。」':
+      '"Cored with lava from Skyburn Ridge, the Meltdown Blade still runs hot along its spine. One stroke parts earth and flame alike."',
+    '「蒼穹聖劍映照著星懸浮嶼永恆的星海,劍光所至如流星劃過夜幕。唯有登頂之人,方能執此問天。」':
+      '"The Azure Heaven Blade mirrors the eternal starfield of the Starhaven Isles; its light streaks like a meteor across the night. Only those who reach the summit may raise it to the sky."',
+    '「登臨之劍是攻略塔對登頂者的獻禮,劍身刻滿無數挑戰者的名。握起它,便是站上了世界的頂端。」':
+      '"The Ascendant Blade is the tower’s gift to those who reach the top, its blade covered in the names of countless challengers. To hold it is to stand at the summit of the world."',
+    '「雙星緋落,血色的雙劍映照著背叛者的誓言。相傳唯有捨棄凡俗之名者,方能同時握起這對相剋的兵刃——而代價,是再也無法回頭的道路。」':
+      '"Twin stars falling crimson, this pair of blades reflects a traitor’s oath. Only one who abandons their ordinary name may hold both opposing weapons at once — and the price is a road with no way back."',
+    '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。」':
+      '"A wolf pup of the Dawnlight Meadows, clear-eyed and resolute. It walks at your side always, and its faint, steady company quickens every bit of growth."',
+    '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。」':
+      '"A salamander dwelling in the lava fissures of the Emberwaste, ember-red rippling across its hide. Facing a strong foe, its spirit sets the whole battlefield alight."',
+    '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。」':
+      '"The frost fox of the Frostwhisper Tundra leaves no track in snow, tiny ice crystals forming with each breath. Its nimble instinct always finds the shortcut to growth."',
+    '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。」':
+      '"Glowing vines twine the antlers of the Mistveil grove stag, and life flourishes where it walks. It draws the land’s bounty and wealth to those who travel with it."',
+    '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。」':
+      '"The magmabeast of Skyburn Ridge is armored in obsidian and hearted in molten fire. From the scorching strata it digs out rare enhance stones for your party."',
+    '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。」':
+      '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
+    '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
+      '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
   };
 
   QF.i18n.register('en', { 名稱: 'English', 英文名: 'English', dict });
