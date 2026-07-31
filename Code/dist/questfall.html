@@ -5012,13 +5012,18 @@ QF.ui.components = (() => {
 
   /* ---------- 鎖定直向(手機) ----------
    * Screen Orientation API 的 lock() 只在「已安裝的 standalone PWA」+ 支援的瀏覽器(主要 Android
-   * Chrome)才會生效,一般分頁瀏覽會拋錯,故 catch 吞掉;iOS 完全不支援此 API,實際擋橫向靠
-   * main.css 的 .orientation-lock 全頁遮罩(高度判斷、跨瀏覽器都有效)。這裡只是有機會時盡量
-   * 用原生鎖定,體驗更好(不會先閃一下橫向版面再被遮罩蓋住)。 */
+   * Chrome)才會生效,一般分頁瀏覽會拋錯,故 catch 吞掉;iOS 完全不支援此 API(WebKit 從未實作,
+   * 不論是否加到主畫面皆同),實際擋橫向靠 main.css 的 .orientation-lock 全頁遮罩(高度判斷、
+   * 跨瀏覽器都有效)。這裡只是在已安裝的 Android 上盡量用原生鎖定,體驗更好(不會先閃一下橫向
+   * 版面再被遮罩蓋住)。App 從背景切回前景時鎖定狀態偶爾會被系統重置,故 visibilitychange 時
+   * 也重試一次(失敗一樣靜默吞掉,不影響遮罩這條保底路線)。 */
   (function lockOrientation() {
     if (!window.matchMedia('(pointer: coarse)').matches) return; // 桌面不處理
     const so = screen.orientation;
-    if (so && so.lock) so.lock('portrait').catch(() => { /* 未安裝/不支援時預期會失敗 */ });
+    if (!so || !so.lock) return; // iOS / 不支援此 API
+    const tryLock = () => so.lock('portrait').catch(() => { /* 未安裝/不支援時預期會失敗 */ });
+    tryLock();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tryLock(); });
   })();
 
   /** 連線中斷常駐提示條(§手機離線提示):訂閱 systems/cloud 的 net:offline/net:online。
