@@ -86,7 +86,7 @@ QF.ui.pages.battle = {
       if (win) {
         const r = res.rewards || {};
         body.push(C.h('p', { class: 'muted', text: `擊破 ${res.boss.名稱}!` }));
-        body.push(C.h('p', { text: `獎勵:🪙 ${r.gold || 0} · 🪨 ${r.stones || 0} · 💠 ${r.rareStones || 0} · 🎟 ${r.tickets || QF.data.CONFIG.gacha.ticketRewards.continentBoss}` }));
+        body.push(C.h('p', { text: `獎勵:💰 ${r.gold || 0} · 🪨 ${r.stones || 0} · 💠 ${r.rareStones || 0} · 🎟 ${r.tickets || QF.data.CONFIG.gacha.ticketRewards.continentBoss}` }));
       } else {
         body.push(C.h('p', { class: 'muted', text: `AP 損耗 ${res.loss};其餘退回戰意槽。Boss 滿血重生,可再次挑戰。` }));
       }

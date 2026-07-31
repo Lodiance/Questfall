@@ -64,6 +64,7 @@ create table if not exists public.profiles (
   display_name    text        not null default '冒險者',
   friend_code     text        unique,               -- 分享用好友碼，insert 時自動產生
   level           int         not null default 1,
+  exp             int         not null default 0,
   title           text,
   tower_floor     int         not null default 0,
   tasks_completed int         not null default 0,
@@ -71,6 +72,9 @@ create table if not exists public.profiles (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+
+-- 既有資料庫升級用(欄位已存在則略過)
+alter table public.profiles add column if not exists exp int not null default 0;
 
 drop trigger if exists trg_profiles_touch on public.profiles;
 create trigger trg_profiles_touch
@@ -248,7 +252,7 @@ grant execute on function
 -- 完成。前端用法：
 --   讀自己存檔：   select data from saves where owner = auth.uid()
 --   寫存檔：       upsert saves 一列 + upsert profiles 攤平欄位
---   好友排行榜：   select * from profiles order by level desc  （RLS 自動只回你+好友）
+--   好友排行榜：   select * from profiles order by level desc, exp desc  （RLS 自動只回你+好友）
 --   加好友：       rpc send_friend_request(好友碼)
 --   看邀請：       rpc list_friend_requests()
 --   回應：         rpc respond_friend_request(對方uid, true/false)

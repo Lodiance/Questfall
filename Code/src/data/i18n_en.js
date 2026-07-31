@@ -199,7 +199,7 @@
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
-    '🪙 金幣 +{n}': '🪙 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
+    '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
     '攻略塔 · 第 {n} 層': 'Tower · Floor {n}', '十連抽 · {pool}': 'Ten-pull · {pool}',
     '消耗 <b>抽卡券 ×10</b>(目前持有 {n} 張)。': 'Costs <b>10 summon tickets</b> (you have {n}).',
@@ -207,7 +207,7 @@
     '探索度 {n}%': 'Exploration {n}%', '塔 {n}': 'Tower {n}', '好友邀請 ({n})': 'Friend Requests ({n})',
     '需裝備本職武器({w})': 'Requires a class weapon ({w})',
     '強化「{name}」 +{from} → +{to}': 'Enhance "{name}" +{from} → +{to}',
-    '🪨 強化石 ×{s} · 🪙 金幣 ×{g}': '🪨 Enhance Stone ×{s} · 🪙 Gold ×{g}',
+    '🪨 強化石 ×{s} · 💰 金幣 ×{g}': '🪨 Enhance Stone ×{s} · 💰 Gold ×{g}',
     ' · 💠 稀有石 ×{r}': ' · 💠 Rare Stone ×{r}', '{name} ({n}/3) ': '{name} ({n}/3) ',
     ' + ⛓️鐵料 ×{n}': ' + ⛓️ Iron Stock ×{n}',
     '此靈獸與冒險者結伴同行,能{tone}。': 'This spirit beast travels at your side, and {tone}.',
@@ -609,6 +609,12 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.1.2(data/changelog.js;每次新增版本記得補譯)---- */
+    '金幣圖示改為錢袋樣式,修正在部分裝置上顯示成銀色的問題':
+      'The gold-coin icon is now a money-bag, fixing it rendering as silver on some devices',
+    '好友排行榜同等級時改依經驗值高低排序,不再是完成任務次數':
+      'Friend leaderboard ties at the same level are now broken by EXP instead of completed-task count',
 
     /* ---- Changelog v1.1.1(data/changelog.js;每次新增版本記得補譯)---- */
     '連續達成(Streak)改為「當天完成至少一項任務」即可延續,不再要求當天所有每日任務都做完':

@@ -320,7 +320,7 @@ QF.ui.components = (() => {
 
   function bonusText(b) {
     const f = (s, v) => (QF.i18n ? QF.i18n.fmt(s, v) : s);
-    if (b.type === 'gold') return f('🪙 金幣 +{n}', { n: b.gold });
+    if (b.type === 'gold') return f('💰 金幣 +{n}', { n: b.gold });
     if (b.type === 'stone') return f('🪨 強化石 +{n}', { n: b.stones });
     if (b.type === 'exp') return f('⭐ EXP +{n}', { n: b.exp });
     if (b.type === 'ticket') return f('🎟 抽卡券 ×1');
@@ -334,7 +334,7 @@ QF.ui.components = (() => {
     const layer = openLayer();
     const parts = [];
     if (rew.exp) parts.push(`＋${rew.exp} EXP`);
-    if (rew.gold) parts.push(`🪙 ＋${rew.gold}`);
+    if (rew.gold) parts.push(`💰 ＋${rew.gold}`);
     if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
     if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
     if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
@@ -543,7 +543,7 @@ QF.ui.components = (() => {
     if (!e || !e.milestone || !e.task) return;
     const r = e.rewards || {}; const parts = [];
     if (r.exp) parts.push('＋' + r.exp + ' EXP');
-    if (r.gold) parts.push('🪙＋' + r.gold);
+    if (r.gold) parts.push('💰＋' + r.gold);
     toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
   });
 

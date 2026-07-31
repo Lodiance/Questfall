@@ -65,6 +65,7 @@ QF.systems.cloudsync = (() => {
       owner: userId,
       display_name: ch.名稱 || '冒險者',
       level: ch.level || 1,
+      exp: ch.exp || 0,
       title: title,
       tower_floor: (ch.tower && ch.tower.floor) || 0,
       tasks_completed: (ch.stats && ch.stats.tasksCompleted) || 0,

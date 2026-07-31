@@ -36,7 +36,7 @@ QF.ui.pages.inventory = {
       const page = C.h('div', { class: 'page inventory' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [
         C.h('div', { class: 'toolbar-title', text: '背包 / 鍛造' }),
-        C.h('div', { class: 'muted small', text: `🪙 ${U.fmt(c.gold)} · 🪨 ${U.fmt(c.stones)} · 💠 ${U.fmt(c.rareStones)}` }),
+        C.h('div', { class: 'muted small', text: `💰 ${U.fmt(c.gold)} · 🪨 ${U.fmt(c.stones)} · 💠 ${U.fmt(c.rareStones)}` }),
       ]));
       page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '製作', '材料'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
@@ -90,11 +90,11 @@ QF.ui.pages.inventory = {
           isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
           canEnh
-            ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 🪙${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
+            ? C.h('button', { class: 'btn primary', html: `強化 +${(w.level || 0) + 1} <span class="cost">🪨${cost.stones} 💰${cost.gold}${cost.rareStones ? ' 💠' + cost.rareStones : ''}</span>`,
                 onClick: () => C.confirmAction({
                   tier: 2, key: 'enhance',
                   title: QF.i18n.fmt('強化「{name}」 +{from} → +{to}', { name: item.名稱, from: w.level || 0, to: (w.level || 0) + 1 }),
-                  lines: [{ k: '消耗', v: QF.i18n.fmt('🪨 強化石 ×{s} · 🪙 金幣 ×{g}', { s: cost.stones, g: cost.gold })
+                  lines: [{ k: '消耗', v: QF.i18n.fmt('🪨 強化石 ×{s} · 💰 金幣 ×{g}', { s: cost.stones, g: cost.gold })
                     + (cost.rareStones ? QF.i18n.fmt(' · 💠 稀有石 ×{r}', { r: cost.rareStones }) : '') }],
                   okText: '強化',
                 }, () => { const r = F.enhance(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '強化成功'); }) })
@@ -282,7 +282,7 @@ QF.ui.pages.inventory = {
     function matReq(r) {
       const parts = [];
       for (const m in r.材料) { const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' }; parts.push(`${md.圖示}${md.名稱} ${r.材料[m]}`); }
-      if (r.金幣) parts.push('🪙' + r.金幣);
+      if (r.金幣) parts.push('💰' + r.金幣);
       return parts.join(' · ');
     }
     function drawCraft(page, c) {

@@ -19,11 +19,12 @@ QF.systems.social = (() => {
     return data;
   }
 
-  /** 好友排行榜:RLS 只回「自己 + 已成為好友」;依等級→塔層→完成任務排序 */
+  /** 好友排行榜:RLS 只回「自己 + 已成為好友」;依等級→經驗值→塔層→完成任務排序 */
   async function leaderboard() {
     const { data, error } = await c().from(P())
-      .select('owner, display_name, level, title, tower_floor, tasks_completed, bosses_killed')
+      .select('owner, display_name, level, exp, title, tower_floor, tasks_completed, bosses_killed')
       .order('level', { ascending: false })
+      .order('exp', { ascending: false })
       .order('tower_floor', { ascending: false })
       .order('tasks_completed', { ascending: false })
       .limit(100);
