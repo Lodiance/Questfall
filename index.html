@@ -758,9 +758,34 @@ body {
   .task-actions { display: none; }
 }
 
+/* ---------- 手機橫向鎖定 ----------
+ * manifest 的 orientation:portrait 只在「已安裝的 standalone PWA」+ 支援的瀏覽器(主要 Android)生效,
+ * 一般分頁瀏覽 / iOS 完全不受控。用高度判斷(而非寬度)才可靠:手機橫向時「寬度」會變大(可能超過
+ * 899px 的手機斷點,例如 iPhone Pro Max 橫向寬 932px),但「高度」仍維持在手機範圍;平板橫向高度
+ * 明顯更高(如 iPad 810px),不會被擋到。另加 pointer:coarse 避免誤擋桌面小視窗。 */
+.orientation-lock { display: none; }
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+  .orientation-lock {
+    display: flex; position: fixed; inset: 0; z-index: 9999;
+    flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--bg); color: var(--text); text-align: center; padding: 24px;
+  }
+  .orientation-lock-icon { font-size: 40px; animation: rotate-hint 1.6s ease-in-out infinite; }
+  #app { display: none; }
+}
+@keyframes rotate-hint {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
+
 </style>
 </head>
 <body>
+<!-- 手機橫向時蓋住整頁,要求轉回直向(見 main.css .orientation-lock) -->
+<div id="orientation-lock" class="orientation-lock">
+  <div class="orientation-lock-icon">📱</div>
+  <p>請將手機轉回直向以繼續遊玩</p>
+</div>
 <div id="app">
   <!-- 頁面容器:router 將各頁 render 到此(§14) -->
   <main id="page-container"></main>
@@ -1527,6 +1552,10 @@ QF.i18n = (() => {
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
 
+    /* ---- Changelog v1.1.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版':
+      'Mobile is now locked to portrait; rotating to landscape shows a prompt instead of a broken layout',
+
     /* ---- Changelog v1.1.2(data/changelog.js;每次新增版本記得補譯)---- */
     '金幣圖示改為錢袋樣式,修正在部分裝置上顯示成銀色的問題':
       'The gold-coin icon is now a money-bag, fixing it rendering as silver on some devices',
@@ -1554,7 +1583,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.1.2',
+  version: '1.1.3',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1770,6 +1799,9 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.1.3': [
+    '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版',
+  ],
   '1.1.2': [
     '金幣圖示改為錢袋樣式,修正在部分裝置上顯示成銀色的問題',
     '好友排行榜同等級時改依經驗值高低排序,不再是完成任務次數',
@@ -4976,6 +5008,17 @@ QF.ui.components = (() => {
     document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
     // 僅觸控裝置攔雙擊;桌面保留雙擊選字
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
+  })();
+
+  /* ---------- 鎖定直向(手機) ----------
+   * Screen Orientation API 的 lock() 只在「已安裝的 standalone PWA」+ 支援的瀏覽器(主要 Android
+   * Chrome)才會生效,一般分頁瀏覽會拋錯,故 catch 吞掉;iOS 完全不支援此 API,實際擋橫向靠
+   * main.css 的 .orientation-lock 全頁遮罩(高度判斷、跨瀏覽器都有效)。這裡只是有機會時盡量
+   * 用原生鎖定,體驗更好(不會先閃一下橫向版面再被遮罩蓋住)。 */
+  (function lockOrientation() {
+    if (!window.matchMedia('(pointer: coarse)').matches) return; // 桌面不處理
+    const so = screen.orientation;
+    if (so && so.lock) so.lock('portrait').catch(() => { /* 未安裝/不支援時預期會失敗 */ });
   })();
 
   /** 連線中斷常駐提示條(§手機離線提示):訂閱 systems/cloud 的 net:offline/net:online。

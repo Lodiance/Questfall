@@ -701,3 +701,23 @@ body {
   /* --- 任務卡:隱藏迷你操作鈕,把空間還給名稱(操作改在任務表單頁內)--- */
   .task-actions { display: none; }
 }
+
+/* ---------- 手機橫向鎖定 ----------
+ * manifest 的 orientation:portrait 只在「已安裝的 standalone PWA」+ 支援的瀏覽器(主要 Android)生效,
+ * 一般分頁瀏覽 / iOS 完全不受控。用高度判斷(而非寬度)才可靠:手機橫向時「寬度」會變大(可能超過
+ * 899px 的手機斷點,例如 iPhone Pro Max 橫向寬 932px),但「高度」仍維持在手機範圍;平板橫向高度
+ * 明顯更高(如 iPad 810px),不會被擋到。另加 pointer:coarse 避免誤擋桌面小視窗。 */
+.orientation-lock { display: none; }
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+  .orientation-lock {
+    display: flex; position: fixed; inset: 0; z-index: 9999;
+    flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--bg); color: var(--text); text-align: center; padding: 24px;
+  }
+  .orientation-lock-icon { font-size: 40px; animation: rotate-hint 1.6s ease-in-out infinite; }
+  #app { display: none; }
+}
+@keyframes rotate-hint {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}

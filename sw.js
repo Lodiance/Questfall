@@ -6,12 +6,12 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = '2caa0d04cc58';
+const VERSION = 'ef9697cf929f';
 const CACHE = 'questfall-' + VERSION;
 // 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
 // 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
-const APP_VERSION = '1.1.2';
-const CHANGELOG_JSON = "[\"金幣圖示改為錢袋樣式,修正在部分裝置上顯示成銀色的問題\",\"好友排行榜同等級時改依經驗值高低排序,不再是完成任務次數\"]";
+const APP_VERSION = '1.1.3';
+const CHANGELOG_JSON = "[\"手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版\"]";
 const ASSETS = [
   './',
   './index.html',

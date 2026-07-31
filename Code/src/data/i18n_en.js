@@ -610,6 +610,10 @@
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
 
+    /* ---- Changelog v1.1.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版':
+      'Mobile is now locked to portrait; rotating to landscape shows a prompt instead of a broken layout',
+
     /* ---- Changelog v1.1.2(data/changelog.js;每次新增版本記得補譯)---- */
     '金幣圖示改為錢袋樣式,修正在部分裝置上顯示成銀色的問題':
       'The gold-coin icon is now a money-bag, fixing it rendering as silver on some devices',

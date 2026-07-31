@@ -57,6 +57,17 @@ QF.ui.components = (() => {
     if (window.matchMedia('(pointer: coarse)').matches) document.addEventListener('dblclick', stop, { passive: false });
   })();
 
+  /* ---------- 鎖定直向(手機) ----------
+   * Screen Orientation API 的 lock() 只在「已安裝的 standalone PWA」+ 支援的瀏覽器(主要 Android
+   * Chrome)才會生效,一般分頁瀏覽會拋錯,故 catch 吞掉;iOS 完全不支援此 API,實際擋橫向靠
+   * main.css 的 .orientation-lock 全頁遮罩(高度判斷、跨瀏覽器都有效)。這裡只是有機會時盡量
+   * 用原生鎖定,體驗更好(不會先閃一下橫向版面再被遮罩蓋住)。 */
+  (function lockOrientation() {
+    if (!window.matchMedia('(pointer: coarse)').matches) return; // 桌面不處理
+    const so = screen.orientation;
+    if (so && so.lock) so.lock('portrait').catch(() => { /* 未安裝/不支援時預期會失敗 */ });
+  })();
+
   /** 連線中斷常駐提示條(§手機離線提示):訂閱 systems/cloud 的 net:offline/net:online。
    * 只反映「真的連不上 server」(見 cloud.isNetErr),避免和一般操作錯誤的 toast 重複打擾;
    * 只需在 app 啟動時呼叫一次(見 router.js boot() online 分支)。 */

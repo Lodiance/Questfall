@@ -14,6 +14,11 @@
 </style>
 </head>
 <body>
+<!-- 手機橫向時蓋住整頁,要求轉回直向(見 main.css .orientation-lock) -->
+<div id="orientation-lock" class="orientation-lock">
+  <div class="orientation-lock-icon">📱</div>
+  <p>請將手機轉回直向以繼續遊玩</p>
+</div>
 <div id="app">
   <!-- 頁面容器:router 將各頁 render 到此(§14) -->
   <main id="page-container"></main>
