@@ -112,6 +112,14 @@ tags: [Questfall, 存檔架構, UI設計, 響應式佈局]
 
 > **實作備註**：README.md 記錄的初版架構約定曾寫「PC 佈局為 v1 暫緩」，但 spec §14.1（本節）與後續實作（雙欄主頁、側欄導覽已完成）已將 PC 列為與手機同等優先。以 spec §14.1 與 AGENTS.md 現況為準：PC 佈局已同步到位，僅部分次要頁面（見 [[10-projects/Questfall/roadmap]] 的「未完成任務」）桌面版仍偏手機式、資訊密度可再提升。
 
+### 手機橫向鎖定（spec 未載，2026-07-31 實作新增）
+
+手機端佈局是照直向設計的，橫向會破版，故需擋橫向。manifest 的 `orientation: portrait` 只在**已安裝的 standalone PWA**（主要 Android）生效，一般分頁瀏覽或 iOS 完全不受控，因此採雙保險：
+
+- **CSS 全頁遮罩（保底，跨瀏覽器都有效）**：`main.css` 的 `.orientation-lock`，以 `@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse)` 判斷手機橫向。**用「高度」而非「寬度」判斷**——手機橫向時寬度可能超過 900px 斷點（如 iPhone Pro Max 橫向寬 932px），但高度仍維持在手機範圍；用高度可正確排除平板橫向（如 iPad 810px 不誤擋）。命中時顯示遮罩（`template.html` 的 `#orientation-lock`），`#app` 設 `display:none`。
+- **Screen Orientation API 原生鎖定（體驗加分，非必要）**：`ui/components.js` 的 `lockOrientation()`，僅在 `pointer:coarse` 呼叫 `screen.orientation.lock('portrait')`；只有已安裝為 standalone PWA 的 Android Chrome 會生效，iOS 因 WebKit 未實作此 API 完全不受影響（純靠上述 CSS 遮罩擋）。失敗一律靜默吞掉（`.catch(() => {})`），不影響遮罩這條保底路線。**App 從背景切回前景時鎖定狀態偶爾會被系統重置**，故加了 `visibilitychange` 監聽，回到前景時重試一次。
+- **已驗證**：遮罩機制是單純 CSS `display:none/''` 切換，不會清空正在輸入中欄位的內容，也不會觸發 router 重繪（無 resize/orientationchange 觸發的重繪邏輯）。
+
 ## Sources
 
 - `Dev/Questfall/questfall-spec.md`（v1.2，§13–§14）
