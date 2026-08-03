@@ -6,12 +6,12 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = 'c13ae4d66aa0';
+const VERSION = '9639686fa068';
 const CACHE = 'questfall-' + VERSION;
 // 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
 // 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
-const APP_VERSION = '1.1.3';
-const CHANGELOG_JSON = "[\"手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版\"]";
+const APP_VERSION = '1.1.4';
+const CHANGELOG_JSON = "[\"新增「意見回饋」功能(設定頁):可直接回報 Bug 或提出建議\",\"母任務(有子任務的任務)自動結算的獎勵,改成跟子任務的完成獎勵顯示在同一個彈窗,並同樣有機會觸發幸運 Bonus\",\"修正巢狀子任務清單摺疊/展開時,箭頭方向顯示錯誤的問題\",\"已完成的任務不會再出現在「母任務」的選單中\"]";
 const ASSETS = [
   './',
   './index.html',

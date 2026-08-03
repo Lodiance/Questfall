@@ -38,6 +38,7 @@
 - `forge.js` — 武器 ATK/強化/**突破(新制:類型突破石+基礎材料)**/裝備/製作/拆解 + **突破石合成**(`btInfo`/`breakthrough`/`convertStone`)+ **防具裝備/ATK**。`pets.js` — 出戰/EXP/被動。
 - `classes.js` — 轉職/上位職晉升/逐技能保留/技能線/配置/被動。`importer.js` — CSV+文字匯入。
 - `ai_prompt.js` — §12.2 提示詞。`battlecode.js` — 戰績碼。
+- `feedback.js` — 意見回饋(`submit(category, message)`,insert-only 寫入 Supabase `feedback` 表,僅 online 模式)。
 
 ### UI `Code/src/ui/`(只透過 systems + events)
 - `components.js` — h()/toast/confirmModal/**drawer**/modal/celebrate/taskCard/rarityBadge/continentBanner/diffClass/rewardPopup。
@@ -47,10 +48,17 @@
 
 ### 其他
 - `Code/build.js`(合併 src→dist + 同步根目錄入口,含 `BUILD_ORDER`)、`Code/README.md`(架構+階段)、`Code/dist/questfall.html`(**建置產物,勿手改**)、`Doc/questfall-spec.md`(§18 已知問題)、`index.html` / `questfall-offline.html` / `sw.js`(Vercel 部署入口,**皆為建置產物,勿手改**)。
+- `supabase/functions/feedback-notify/index.ts` — Edge Function:`feedback` 表 INSERT 的 Database Webhook 目標,收到 payload 後打 Resend API 寄信通知,不落地額外資料;需另外在 Supabase 專案手動部署 + 設定 webhook(不在 `node build.js` 流程內)。
 
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**新增意見回饋(v1.1.4)**
+- **設定頁「意見回饋」卡片**(僅 online 模式,跟「帳號」卡片同一個 `QF.systems.cloud.isOnline()` guard;離線版 `questfall-offline.html` 完全不出現):按鈕開 `components.feedbackModal()`,分類下拉(`CONFIG.feedbackCategories`:bug/feature/balance/other)+ 內容 textarea(必填,trim 後至少 2 字,上限 500 字)。
+- **`systems/feedback.js` 的 `submit(category, message)`**:自動帶入登入信箱、角色名稱(`c.名稱`)、目前版本號(`CONFIG.version`),insert 進 Supabase `feedback` 表(`CONFIG.cloud.feedbackTable`)。資料庫端 RLS 只允許已登入使用者 insert 自己 `owner` 的資料,不開放 select/update/delete——玩家彼此看不到、也看不到自己送出的內容。
+- **不落地成後台可查表 + 純用 Table Editor 看的取捨**:改用 Database Webhook(`feedback` 表 INSERT)觸發 `supabase/functions/feedback-notify` 這個 Edge Function,打 Resend API 直接寄信通知,同時保留資料庫紀錄當備援(信件寄丟/被歸類垃圾信時還查得到)。Edge Function 部署與 webhook 設定屬一次性後端串接,不在 `node build.js`/`node test/run.js` 的自動化流程內,需另外手動操作(SQL 建表、`supabase functions deploy`、Dashboard 設 webhook)。
+- 分類存英文 code(`bug`/`feature`/`balance`/`other`),顯示走 i18n(`CONFIG.feedbackCategories` 的 `名稱` 欄位經 `h()` 翻譯),不受語系影響資料庫值。
+
 **母任務摺疊箭頭 / 結算浮窗 / 母任務選單修正**
 - **巢狀摺疊箭頭方向錯亂(修 bug)**:[main.css](Code/src/styles/main.css) 的 `.milestone-group:not(.collapsed) .ms-toggle` 用的是後代選擇器,母→子→孫多層巢狀時,只要**外層**母任務展開,連**內層仍收合**的子群組箭頭也會被一併轉向(用瀏覽器建三層任務樹重現確認)。改為 `.milestone-group:not(.collapsed) > .milestone-head .ms-toggle`,限定只認自己這層的頭,各層箭頭方向互不干擾。
 - **母任務結算併入子任務獎勵浮窗**:原本 `settleMilestoneIfDone`([tasks.js](Code/src/systems/tasks.js))只發 toast、不擲 Bonus,跟子任務的獎勵彈窗是兩套分開的 UI。改為母任務結算也呼叫 `rollBonus`(比照一般任務,基礎值仍依 `milestoneParentRewardRatio` 打折),並把每次結算(含多層連鎖)的結果收集進 `complete()` 回傳值的 `milestones` 陣列;`components.rewardPopup` 改成 `.rp-scroll` 捲動清單,子任務本身與各層母任務結算依序顯示於同一浮窗,移除原本獨立的 toast。

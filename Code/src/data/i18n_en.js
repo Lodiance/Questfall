@@ -86,6 +86,16 @@
     '設定中…': 'Saving…', 已儲存: 'Saved', 未登入: 'Not signed in',
     '語言 / Language': 'Language',
 
+    /* ---- 意見回饋 ---- */
+    意見回饋: 'Feedback', 寫意見回饋: 'Write feedback',
+    'Bug 回報、功能建議或其他想法,直接告訴我們。': 'Bug reports, feature requests, or any other thoughts — send them our way.',
+    分類: 'Category', 內容: 'Message', '請描述你遇到的問題或建議…': 'Describe the issue or suggestion…',
+    送出: 'Submit', '送出中…': 'Sending…', 請輸入具體內容: 'Please enter some details',
+    '感謝回饋!': 'Thanks for the feedback!',
+    '網路異常,請稍後再試': 'Network issue, please try again later',
+    '送出失敗,請稍後再試': 'Failed to send, please try again later',
+    'Bug 回報': 'Bug report', 功能建議: 'Feature request', 平衡調整: 'Balance', 其他: 'Other',
+
     /* ---- 錯誤 / 提示 ---- */
     '失敗:': 'Failed: ', '送出失敗:': 'Send failed: ', '匯入失敗:': 'Import failed: ',
     '下載失敗:': 'Download failed: ', '載入失敗:': 'Load failed: ',
@@ -610,6 +620,16 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.1.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '新增「意見回饋」功能(設定頁):可直接回報 Bug 或提出建議':
+      'Added a Feedback feature (Settings page): report bugs or share suggestions directly',
+    '母任務(有子任務的任務)自動結算的獎勵,改成跟子任務的完成獎勵顯示在同一個彈窗,並同樣有機會觸發幸運 Bonus':
+      'Parent-quest auto-settlement rewards now appear in the same popup as the sub-quest reward, and can trigger a Lucky Bonus too',
+    '修正巢狀子任務清單摺疊/展開時,箭頭方向顯示錯誤的問題':
+      'Fixed the collapse arrow pointing the wrong way for nested sub-quests',
+    '已完成的任務不會再出現在「母任務」的選單中':
+      'Completed quests no longer appear in the parent-quest selector',
 
     /* ---- Changelog v1.1.3(data/changelog.js;每次新增版本記得補譯)---- */
     '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版':
