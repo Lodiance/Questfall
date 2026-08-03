@@ -1,7 +1,7 @@
 # Questfall — 開發現況板(AGENTS.md)
 
 > 這份是「工地現況板」:專案**現在做到哪、怎麼接手**。設計規則的真相在 [`Doc/questfall-spec.md`](Doc/questfall-spec.md)(spec v1.2)。兩者互補:改功能查 spec,接手/找檔案/看待辦查這裡。
-> 最後更新對應 commit:`51e1122`(裝備詳情側邊抽屜)。
+> 最後更新對應 commit:`341acb2`(母任務摺疊/結算浮窗修正)。
 
 ---
 
@@ -51,6 +51,12 @@
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**母任務摺疊箭頭 / 結算浮窗 / 母任務選單修正**
+- **巢狀摺疊箭頭方向錯亂(修 bug)**:[main.css](Code/src/styles/main.css) 的 `.milestone-group:not(.collapsed) .ms-toggle` 用的是後代選擇器,母→子→孫多層巢狀時,只要**外層**母任務展開,連**內層仍收合**的子群組箭頭也會被一併轉向(用瀏覽器建三層任務樹重現確認)。改為 `.milestone-group:not(.collapsed) > .milestone-head .ms-toggle`,限定只認自己這層的頭,各層箭頭方向互不干擾。
+- **母任務結算併入子任務獎勵浮窗**:原本 `settleMilestoneIfDone`([tasks.js](Code/src/systems/tasks.js))只發 toast、不擲 Bonus,跟子任務的獎勵彈窗是兩套分開的 UI。改為母任務結算也呼叫 `rollBonus`(比照一般任務,基礎值仍依 `milestoneParentRewardRatio` 打折),並把每次結算(含多層連鎖)的結果收集進 `complete()` 回傳值的 `milestones` 陣列;`components.rewardPopup` 改成 `.rp-scroll` 捲動清單,子任務本身與各層母任務結算依序顯示於同一浮窗,移除原本獨立的 toast。
+- **已完成任務不可再被設為母任務(修 bug)**:`taskForm` 母任務下拉原本只排除封存/每日/週期/自身後代,沒排除**已完成**任務,會讓已結算的母任務或已完成的獨立任務被選為新母任務,違反「母任務不可早於子任務結束」的既有規則。下拉選單與 `tasks.relationViolation` 雙重加上「已完成任務不可作為母任務」檢查。
+- **設定頁版本號**:移除內部開發階段用的 `· P1` 字樣(玩家不需要知道)。
+
 **v1.1.1(Streak 判定改為任一任務完成)**
 - **Streak 不再要求「當天每日任務全做完」**:[tasks.js](Code/src/systems/tasks.js) `recomputeStreakOnComplete` 原本要求 `requiredDailies(today)` 全數 `lastCompletedDate === today` 才計入,玩家反映「明明有做任務,Streak 卻沒動」——因為只要有一項每日任務漏做,或當天根本沒排每日任務,就永遠不計。改為**當天完成任一任務(不限一次性/每日/週期/里程碑)即計入 +1**;`dailyCheck` 的斷線判定同步改為「與上次計入日相隔 > 1 天(整天沒完成任何任務)才歸零」,移除舊有的「當日無應完成每日任務則凍結」特例(新邏輯下不再需要,任何一天只要有完成任何任務就不會斷)。連帶移除已死的 `dayHasRequirement`(§4.4、spec 已同步更新)。
 
@@ -70,8 +76,8 @@
 
 **任務管理修正(v1.2)**
 - **任務清單改遞迴巢狀樹**([tasks.js](Code/src/ui/pages/tasks.js) `renderNode`/`parentHeader`;**主頁今日任務**同機制 [home.js](Code/src/ui/pages/home.js) `homeNode`):**任何有子任務的母任務**(不限里程碑)皆為可摺疊群組,母→子→孫**多層巢狀**、預設收合、循環保護。篩選以 `passesDeep`/`passDeep` 讓被篩到的子任務其祖先鏈一併顯示;`狀態=封存` 檢視走平鋪;切換收合會重繪(`expanded`/`homeExpanded` Set 保留狀態)。⚠ 測試 shim 需 `insertBefore/firstChild`(已補於 `test/harness.js`)。
-- **母任務完成相依(修 bug)**:原本只擋里程碑手動完成,非里程碑母任務可被提早完成 → 不合理。改為 `tasks.hasChildren` 判定,**任何有子任務的母任務都不可手動完成**(`complete` 回 null、`taskCard` 不顯示完成鈕),只由子任務全完成後 `settleMilestoneIfDone` **自動結算**(獎勵 **×0.8**,`CONFIG.milestoneParentRewardRatio`;子任務已各自發獎);該結算**往上層層遞迴**,並在完成時以 **toast** 告知(components 監聽 `task:completed` 的 `milestone` 旗標)。
-- **母子關係規則** `tasks.relationViolation`(表單 + 匯入預覽共用):母任務級別不可低於子任務、每日/週期不可作母任務;母任務下拉排除每日/週期與自身後代;匯入預覽另擋**批次內循環**。違規在表單以 toast、在匯入以該列標錯。
+- **母任務完成相依(修 bug)**:原本只擋里程碑手動完成,非里程碑母任務可被提早完成 → 不合理。改為 `tasks.hasChildren` 判定,**任何有子任務的母任務都不可手動完成**(`complete` 回 null、`taskCard` 不顯示完成鈕),只由子任務全完成後 `settleMilestoneIfDone` **自動結算**(獎勵 **×0.8**,`CONFIG.milestoneParentRewardRatio`;子任務已各自發獎,同樣可擲 Bonus);該結算**往上層層遞迴**,結算結果併入觸發它的子任務獎勵彈窗(`rewardPopup` 的 `.rp-scroll` 捲動清單)一起顯示,不再另外跳 toast。
+- **母子關係規則** `tasks.relationViolation`(表單 + 匯入預覽共用):母任務級別不可低於子任務、每日/週期不可作母任務、**已完成任務不可作母任務**;母任務下拉排除每日/週期、已完成任務與自身後代;匯入預覽另擋**批次內循環**。違規在表單以 toast、在匯入以該列標錯。
 - **cascade 刪除/封存**:`remove`/`archive` 皆以 `descendantIds` **遞迴含孫層**(避免孤兒);母任務有子任務時 UI 跳「含 N 個子孫任務」確認再一併處理。`settleMilestoneIfDone` 加「封存母任務不結算」守衛。
 - **母子同批匯入**:`importer.commit` 改工作佇列拓樸建立(母任務先於子任務,順序不限、每列建一次、循環保護);`preview` 只要母任務名在本批次或既有即通過,並以固定點迭代處理連鎖失效(母列失效→子列一併失效,預覽=實際)。
 - **匯入 `// 描述` 語法**:簡易文字行尾 `// …`(需先於 `>母任務`/`#標籤` 抽取)存進任務 `描述`;CSV 備註扣除 `every:N` 亦視為描述。
