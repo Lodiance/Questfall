@@ -987,6 +987,16 @@ QF.i18n = (() => {
     '設定中…': 'Saving…', 已儲存: 'Saved', 未登入: 'Not signed in',
     '語言 / Language': 'Language',
 
+    /* ---- 意見回饋 ---- */
+    意見回饋: 'Feedback', 寫意見回饋: 'Write feedback',
+    'Bug 回報、功能建議或其他想法,直接告訴我們。': 'Bug reports, feature requests, or any other thoughts — send them our way.',
+    分類: 'Category', 內容: 'Message', '請描述你遇到的問題或建議…': 'Describe the issue or suggestion…',
+    送出: 'Submit', '送出中…': 'Sending…', 請輸入具體內容: 'Please enter some details',
+    '感謝回饋!': 'Thanks for the feedback!',
+    '網路異常,請稍後再試': 'Network issue, please try again later',
+    '送出失敗,請稍後再試': 'Failed to send, please try again later',
+    'Bug 回報': 'Bug report', 功能建議: 'Feature request', 平衡調整: 'Balance', 其他: 'Other',
+
     /* ---- 錯誤 / 提示 ---- */
     '失敗:': 'Failed: ', '送出失敗:': 'Send failed: ', '匯入失敗:': 'Import failed: ',
     '下載失敗:': 'Download failed: ', '載入失敗:': 'Load failed: ',
@@ -1512,6 +1522,16 @@ QF.i18n = (() => {
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
 
+    /* ---- Changelog v1.1.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '新增「意見回饋」功能(設定頁):可直接回報 Bug 或提出建議':
+      'Added a Feedback feature (Settings page): report bugs or share suggestions directly',
+    '母任務(有子任務的任務)自動結算的獎勵,改成跟子任務的完成獎勵顯示在同一個彈窗,並同樣有機會觸發幸運 Bonus':
+      'Parent-quest auto-settlement rewards now appear in the same popup as the sub-quest reward, and can trigger a Lucky Bonus too',
+    '修正巢狀子任務清單摺疊/展開時,箭頭方向顯示錯誤的問題':
+      'Fixed the collapse arrow pointing the wrong way for nested sub-quests',
+    '已完成的任務不會再出現在「母任務」的選單中':
+      'Completed quests no longer appear in the parent-quest selector',
+
     /* ---- Changelog v1.1.3(data/changelog.js;每次新增版本記得補譯)---- */
     '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版':
       'Mobile is now locked to portrait; rotating to landscape shows a prompt instead of a broken layout',
@@ -1543,7 +1563,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.1.3',
+  version: '1.1.4',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1561,8 +1581,17 @@ QF.data.CONFIG = {
     mode: 'online',
     saveTable: 'saves',        // 私人完整存檔
     profileTable: 'profiles',  // 公開身分卡 + 好友排行榜來源(RLS 只回自己+好友)
+    feedbackTable: 'feedback', // 意見回饋(insert-only,RLS 擋 select/update/delete)
     syncDebounceMs: 1500,      // persist 後延遲多久才推雲端(合併連續存檔)
   },
+
+  /* 意見回饋分類(存 code,顯示走 i18n;見 systems/feedback.js、ui/components.feedbackModal) */
+  feedbackCategories: [
+    { id: 'bug', 名稱: 'Bug 回報' },
+    { id: 'feature', 名稱: '功能建議' },
+    { id: 'balance', 名稱: '平衡調整' },
+    { id: 'other', 名稱: '其他' },
+  ],
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
@@ -1759,6 +1788,12 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.1.4': [
+    '新增「意見回饋」功能(設定頁):可直接回報 Bug 或提出建議',
+    '母任務(有子任務的任務)自動結算的獎勵,改成跟子任務的完成獎勵顯示在同一個彈窗,並同樣有機會觸發幸運 Bonus',
+    '修正巢狀子任務清單摺疊/展開時,箭頭方向顯示錯誤的問題',
+    '已完成的任務不會再出現在「母任務」的選單中',
+  ],
   '1.1.3': [
     '手機版鎖定直向,轉為橫向時會顯示提示畫面,避免版面跑版',
   ],
@@ -4916,6 +4951,42 @@ QF.systems.social = (() => {
   return { myProfile, leaderboard, addFriend, requests, respond, removeFriend };
 })();
 
+/* ===== systems/feedback.js ===== */
+/**
+ * systems/feedback — 意見回饋(Supabase feedback 表,insert-only)。
+ * 僅 online 模式使用;RLS 只允許已登入者新增自己 owner 的資料,無 select/update/delete。
+ */
+QF.systems.feedback = (() => {
+  const c = () => QF.systems.cloud.getClient();
+  const T = () => QF.data.CONFIG.cloud.feedbackTable;
+
+  /** 分類 id 合法性檢查(對照 CONFIG.feedbackCategories,避免亂塞未定義分類) */
+  function isValidCategory(id) {
+    return QF.data.CONFIG.feedbackCategories.some((x) => x.id === id);
+  }
+
+  /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
+   *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。 */
+  async function submit(category, message) {
+    const msg = (message || '').trim();
+    if (!isValidCategory(category)) throw new Error('未知的回饋分類');
+    if (msg.length < 2) throw new Error('請輸入具體內容');
+    const s = await QF.systems.cloud.getSession();
+    const uid = s && s.user && s.user.id;
+    if (!uid) throw new Error('尚未登入');
+    return QF.systems.cloud.withNet(c().from(T()).insert({
+      owner: uid,
+      email: s.user.email || null,
+      character_name: (QF.core.state.char() || {}).名稱 || null,
+      category,
+      message: msg,
+      app_version: QF.data.CONFIG.version,
+    }).then(({ error }) => { if (error) throw error; }));
+  }
+
+  return { submit, isValidCategory };
+})();
+
 /* ===== ui/components.js ===== */
 /**
  * ui/components — 共用 UI 元件與動效
@@ -5494,8 +5565,41 @@ QF.ui.components = (() => {
       () => { QF.systems.tasks.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
   }
 
+  /** 意見回饋表單(設定頁「意見回饋」卡片觸發,僅 online 模式);分類 + 內容,送出到 systems/feedback */
+  function feedbackModal() {
+    const cats = QF.data.CONFIG.feedbackCategories;
+    const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
+    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500', placeholder: '請描述你遇到的問題或建議…' });
+    const submitBtn = h('button', {
+      class: 'btn primary', text: '送出',
+      onClick: async () => {
+        const msg = msgIn.value.trim();
+        if (msg.length < 2) { toast('請輸入具體內容', 'error'); return; }
+        submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('送出中…');
+        try {
+          await QF.systems.feedback.submit(catSel.value, msg);
+          toast('感謝回饋!', 'success');
+          close();
+        } catch (e) {
+          toast(QF.systems.cloud.isNetErr(e) ? '網路異常,請稍後再試' : '送出失敗,請稍後再試', 'error');
+          submitBtn.disabled = false; submitBtn.textContent = QF.i18n.t('送出');
+        }
+      },
+    });
+    const form = h('div', { class: 'form' }, [
+      h('h3', { text: '意見回饋' }),
+      h('div', { class: 'field' }, [h('label', { text: '分類' }), catSel]),
+      h('div', { class: 'field' }, [h('label', { text: '內容' }), msgIn]),
+      h('div', { class: 'form-actions' }, [
+        h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
+        submitBtn,
+      ]),
+    ]);
+    const close = modal(form, { fullPage: true, title: '意見回饋' });
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
+    confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
     progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
 })();
 
@@ -7664,6 +7768,15 @@ QF.ui.pages.settings = {
               try { QF.systems.cloudsync.clearLocalSave(); } catch (e) { /* ignore */ }
               location.reload();
             }, { okText: '登出' }) }),
+          ]),
+        ]));
+
+        // 意見回饋(僅 online 模式:需要登入信箱才帶得出去)
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '意見回饋' }),
+          C.h('p', { class: 'muted small', text: 'Bug 回報、功能建議或其他想法,直接告訴我們。' }),
+          C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn', text: '寫意見回饋', onClick: () => C.feedbackModal() }),
           ]),
         ]));
       }

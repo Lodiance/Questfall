@@ -50,6 +50,7 @@ const BUILD_ORDER = [
   'systems/cloud.js',      // Supabase client + Auth
   'systems/cloudsync.js',  // 存檔雲端拉/推 + profiles
   'systems/social.js',     // 好友 + 好友排行榜
+  'systems/feedback.js',   // 意見回饋(insert-only)
   // ui
   'ui/components.js',
   'ui/legal.js',           // 隱私與使用須知浮窗(auth 註冊流程需用)

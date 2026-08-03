@@ -28,6 +28,15 @@ QF.ui.pages.settings = {
             }, { okText: '登出' }) }),
           ]),
         ]));
+
+        // 意見回饋(僅 online 模式:需要登入信箱才帶得出去)
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('h3', { text: '意見回饋' }),
+          C.h('p', { class: 'muted small', text: 'Bug 回報、功能建議或其他想法,直接告訴我們。' }),
+          C.h('div', { class: 'form-actions left' }, [
+            C.h('button', { class: 'btn', text: '寫意見回饋', onClick: () => C.feedbackModal() }),
+          ]),
+        ]));
       }
 
       // 角色

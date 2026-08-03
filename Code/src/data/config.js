@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.1.3',
+  version: '1.1.4',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -21,8 +21,17 @@ QF.data.CONFIG = {
     mode: 'online',
     saveTable: 'saves',        // 私人完整存檔
     profileTable: 'profiles',  // 公開身分卡 + 好友排行榜來源(RLS 只回自己+好友)
+    feedbackTable: 'feedback', // 意見回饋(insert-only,RLS 擋 select/update/delete)
     syncDebounceMs: 1500,      // persist 後延遲多久才推雲端(合併連續存檔)
   },
+
+  /* 意見回饋分類(存 code,顯示走 i18n;見 systems/feedback.js、ui/components.feedbackModal) */
+  feedbackCategories: [
+    { id: 'bug', 名稱: 'Bug 回報' },
+    { id: 'feature', 名稱: '功能建議' },
+    { id: 'balance', 名稱: '平衡調整' },
+    { id: 'other', 名稱: '其他' },
+  ],
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。

@@ -575,7 +575,40 @@ QF.ui.components = (() => {
       () => { QF.systems.tasks.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
   }
 
+  /** 意見回饋表單(設定頁「意見回饋」卡片觸發,僅 online 模式);分類 + 內容,送出到 systems/feedback */
+  function feedbackModal() {
+    const cats = QF.data.CONFIG.feedbackCategories;
+    const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
+    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500', placeholder: '請描述你遇到的問題或建議…' });
+    const submitBtn = h('button', {
+      class: 'btn primary', text: '送出',
+      onClick: async () => {
+        const msg = msgIn.value.trim();
+        if (msg.length < 2) { toast('請輸入具體內容', 'error'); return; }
+        submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('送出中…');
+        try {
+          await QF.systems.feedback.submit(catSel.value, msg);
+          toast('感謝回饋!', 'success');
+          close();
+        } catch (e) {
+          toast(QF.systems.cloud.isNetErr(e) ? '網路異常,請稍後再試' : '送出失敗,請稍後再試', 'error');
+          submitBtn.disabled = false; submitBtn.textContent = QF.i18n.t('送出');
+        }
+      },
+    });
+    const form = h('div', { class: 'form' }, [
+      h('h3', { text: '意見回饋' }),
+      h('div', { class: 'field' }, [h('label', { text: '分類' }), catSel]),
+      h('div', { class: 'field' }, [h('label', { text: '內容' }), msgIn]),
+      h('div', { class: 'form-actions' }, [
+        h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
+        submitBtn,
+      ]),
+    ]);
+    const close = modal(form, { fullPage: true, title: '意見回饋' });
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
-    confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
+    confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
     progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
 })();
