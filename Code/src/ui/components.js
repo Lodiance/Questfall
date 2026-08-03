@@ -344,25 +344,46 @@ QF.ui.components = (() => {
     return b.名稱;
   }
 
-  /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉) */
+  function rewardLineParts(r) {
+    const parts = [];
+    if (r.exp) parts.push(`＋${r.exp} EXP`);
+    if (r.gold) parts.push(`💰 ＋${r.gold}`);
+    if (r.ap) parts.push(`⚔ AP ＋${r.ap}`);
+    if (r.stonesGained) parts.push(`🪨 ＋${r.stonesGained}`);
+    if (r.rareGained) parts.push(`💠 ＋${r.rareGained}`);
+    return parts;
+  }
+
+  /** 一段獎勵區塊(任務本身,或母任務自動結算);多段時併入 rewardPopup 的捲動清單一起顯示。
+   *  titleRaw:標題是否已含使用者輸入內容(任務名稱)並經 fmt() 翻譯過,略過 h() 的 i18n 查表以免重複處理。 */
+  function rewardSection(title, r, bonus, titleRaw) {
+    const kids = [
+      h('div', { class: 'rp-title', text: title, raw: !!titleRaw }),
+      h('div', { class: 'rp-lines', text: rewardLineParts(r).join('　') }),
+    ];
+    if (bonus) kids.push(h('div', { class: 'rp-bonus', raw: true, text: QF.i18n.fmt('🍀 幸運!額外 {b}', { b: bonusText(bonus) }) }));
+    return h('div', { class: 'rp-section' }, kids);
+  }
+
+  /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉)。
+   *  rew.milestones(若有,§4.2 母任務自動結算連鎖)與子任務獎勵併在同一浮窗,以捲動清單呈現,避免多段內容放不下。 */
   function rewardPopup(rew) {
     if (!document.getElementById('modal-layer')) return;
     const layer = openLayer();
-    const parts = [];
-    if (rew.exp) parts.push(`＋${rew.exp} EXP`);
-    if (rew.gold) parts.push(`💰 ＋${rew.gold}`);
-    if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
-    if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
-    if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
     const close = () => closeLayer(layer);
+    const milestones = rew.milestones || [];
+    const sections = [rewardSection('任務完成', rew, rew.bonus)];
+    milestones.forEach((m) => sections.push(
+      rewardSection(QF.i18n.fmt('母任務「{n}」自動結算', { n: m.task.名稱 }), m.rewards, m.bonus, true)));
+    const hasBonus = !!rew.bonus || milestones.some((m) => m.bonus);
     const kids = [
       h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
-      h('div', { class: 'rp-title', text: '任務完成' }),
-      h('div', { class: 'rp-lines', text: parts.join('　') }),
+      h('div', { class: 'rp-scroll' }, sections),
+      h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]),
     ];
-    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', raw: true, text: QF.i18n.fmt('🍀 幸運!額外 {b}', { b: bonusText(rew.bonus) }) }));
-    kids.push(h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]));
-    layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : '') }, kids));
+    layer.appendChild(h('div', {
+      class: 'modal reward-pop' + (hasBonus ? ' has-bonus' : '') + (milestones.length ? ' has-milestones' : ''),
+    }, kids));
     layer.onclick = (e) => { if (e.target === layer) close(); }; // 點背景遮罩也可關
   }
 
@@ -432,13 +453,13 @@ QF.ui.components = (() => {
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
-    // 母任務可為「任何未封存任務」(不再限里程碑);編輯時排除自己與自己的後代以防循環
+    // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
       const seen = new Set(); let cur = c.tasks.find((x) => x.id === candId);
       while (cur && cur.母任務id && !seen.has(cur.id)) { seen.add(cur.id); if (cur.母任務id === ancId) return true; cur = c.tasks.find((x) => x.id === cur.母任務id); }
       return false;
     };
-    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.類型 !== '每日' && x.類型 !== '週期'
+    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.狀態 !== '完成' && x.類型 !== '每日' && x.類型 !== '週期'
       && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
     const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
@@ -553,15 +574,6 @@ QF.ui.components = (() => {
     confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
       () => { QF.systems.tasks.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
   }
-
-  // 母任務自動結算 → 以 toast 告知(與子任務獎勵彈窗共存,不搶 modal;§4.2)
-  QF.core.events.on('task:completed', (e) => {
-    if (!e || !e.milestone || !e.task) return;
-    const r = e.rewards || {}; const parts = [];
-    if (r.exp) parts.push('＋' + r.exp + ' EXP');
-    if (r.gold) parts.push('💰＋' + r.gold);
-    toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
-  });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,

@@ -92,6 +92,7 @@ QF.systems.tasks = (() => {
     if (fields.母任務id) {
       const p = c.tasks.find((x) => x.id === fields.母任務id);
       if (p) {
+        if (p.狀態 === '完成') return '已完成的任務不可作為母任務';
         if (p.類型 === '每日' || p.類型 === '週期') return '每日/週期任務不可作為母任務';
         if (rank(fields.難度) > rank(p.難度)) return `子任務級別(${fields.難度})不可高於母任務(${p.難度})`;
       }
@@ -271,7 +272,7 @@ QF.systems.tasks = (() => {
     if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
     bumpDailyCount(c, today);
 
-    if (t.母任務id) settleMilestoneIfDone(t.母任務id);
+    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
     if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
@@ -281,24 +282,29 @@ QF.systems.tasks = (() => {
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
     state().persist();
     events().emit('task:completed', { task: t, rewards, bonus });
-    return Object.assign({}, rewards, { bonus });
+    return Object.assign({}, rewards, { bonus, milestones });
   }
 
-  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.5 向下取整)§4.2 */
-  function settleMilestoneIfDone(parentId) {
+  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.8 向下取整,同樣可觸發 Bonus)§4.2
+   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
+  function settleMilestoneIfDone(parentId, acc) {
+    acc = acc || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
-    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return; // 封存的母任務不自動結算
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
     const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
-    if (children.length === 0) return;
+    if (children.length === 0) return acc;
     const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
-    if (!allDone) return;
+    if (!allDone) return acc;
     parent.狀態 = '完成';
     parent.完成時間 = new Date().toISOString();
     const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
+    const bonus = rollBonus(parent, rew);
     c.stats.tasksCompleted++;
-    events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id); // 多層:往上層層結算
+    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
+    acc.push({ task: parent, rewards: rew, bonus });
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    return acc;
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */

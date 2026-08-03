@@ -198,6 +198,7 @@
     '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
+    '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',

@@ -305,6 +305,9 @@ p { margin: 0 0 8px; }
 .toast.error { border-color: var(--danger); }
 .reward-pop { position: relative; text-align: center; max-width: 300px; animation: popIn .2s ease-out; }
 .reward-pop.has-bonus { border-color: var(--gold); }
+.reward-pop.has-milestones { max-width: 340px; }
+.rp-scroll { max-height: 56vh; overflow-y: auto; }
+.rp-section + .rp-section { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 @media (hover: hover) { .rp-close:hover { color: var(--text); } }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
@@ -369,7 +372,7 @@ p { margin: 0 0 8px; }
 /* ---------- 里程碑摺疊群組 ---------- */
 .milestone-head { cursor: pointer; }
 .ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
-.milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
+.milestone-group:not(.collapsed) > .milestone-head .ms-toggle { transform: rotate(90deg); }
 .ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
 .ms-count.full { color: var(--success); }
 .ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; margin-left: 14px; padding-left: 8px; border-left: 2px solid var(--accent-soft); }
@@ -1140,6 +1143,7 @@ QF.i18n = (() => {
     '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
+    '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
@@ -2745,6 +2749,7 @@ QF.systems.tasks = (() => {
     if (fields.母任務id) {
       const p = c.tasks.find((x) => x.id === fields.母任務id);
       if (p) {
+        if (p.狀態 === '完成') return '已完成的任務不可作為母任務';
         if (p.類型 === '每日' || p.類型 === '週期') return '每日/週期任務不可作為母任務';
         if (rank(fields.難度) > rank(p.難度)) return `子任務級別(${fields.難度})不可高於母任務(${p.難度})`;
       }
@@ -2924,7 +2929,7 @@ QF.systems.tasks = (() => {
     if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
     bumpDailyCount(c, today);
 
-    if (t.母任務id) settleMilestoneIfDone(t.母任務id);
+    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
     recomputeStreakOnComplete();
     if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
     if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
@@ -2934,24 +2939,29 @@ QF.systems.tasks = (() => {
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
     state().persist();
     events().emit('task:completed', { task: t, rewards, bonus });
-    return Object.assign({}, rewards, { bonus });
+    return Object.assign({}, rewards, { bonus, milestones });
   }
 
-  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.5 向下取整)§4.2 */
-  function settleMilestoneIfDone(parentId) {
+  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.8 向下取整,同樣可觸發 Bonus)§4.2
+   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
+  function settleMilestoneIfDone(parentId, acc) {
+    acc = acc || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
-    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return; // 封存的母任務不自動結算
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
     const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
-    if (children.length === 0) return;
+    if (children.length === 0) return acc;
     const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
-    if (!allDone) return;
+    if (!allDone) return acc;
     parent.狀態 = '完成';
     parent.完成時間 = new Date().toISOString();
     const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
+    const bonus = rollBonus(parent, rew);
     c.stats.tasksCompleted++;
-    events().emit('task:completed', { task: parent, rewards: rew, milestone: true });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id); // 多層:往上層層結算
+    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
+    acc.push({ task: parent, rewards: rew, bonus });
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    return acc;
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
@@ -5297,25 +5307,46 @@ QF.ui.components = (() => {
     return b.名稱;
   }
 
-  /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉) */
+  function rewardLineParts(r) {
+    const parts = [];
+    if (r.exp) parts.push(`＋${r.exp} EXP`);
+    if (r.gold) parts.push(`💰 ＋${r.gold}`);
+    if (r.ap) parts.push(`⚔ AP ＋${r.ap}`);
+    if (r.stonesGained) parts.push(`🪨 ＋${r.stonesGained}`);
+    if (r.rareGained) parts.push(`💠 ＋${r.rareGained}`);
+    return parts;
+  }
+
+  /** 一段獎勵區塊(任務本身,或母任務自動結算);多段時併入 rewardPopup 的捲動清單一起顯示。
+   *  titleRaw:標題是否已含使用者輸入內容(任務名稱)並經 fmt() 翻譯過,略過 h() 的 i18n 查表以免重複處理。 */
+  function rewardSection(title, r, bonus, titleRaw) {
+    const kids = [
+      h('div', { class: 'rp-title', text: title, raw: !!titleRaw }),
+      h('div', { class: 'rp-lines', text: rewardLineParts(r).join('　') }),
+    ];
+    if (bonus) kids.push(h('div', { class: 'rp-bonus', raw: true, text: QF.i18n.fmt('🍀 幸運!額外 {b}', { b: bonusText(bonus) }) }));
+    return h('div', { class: 'rp-section' }, kids);
+  }
+
+  /** 完成任務揭曉獎勵彈窗(§4.7;需玩家點 ✕ 或「確認」關閉)。
+   *  rew.milestones(若有,§4.2 母任務自動結算連鎖)與子任務獎勵併在同一浮窗,以捲動清單呈現,避免多段內容放不下。 */
   function rewardPopup(rew) {
     if (!document.getElementById('modal-layer')) return;
     const layer = openLayer();
-    const parts = [];
-    if (rew.exp) parts.push(`＋${rew.exp} EXP`);
-    if (rew.gold) parts.push(`💰 ＋${rew.gold}`);
-    if (rew.ap) parts.push(`⚔ AP ＋${rew.ap}`);
-    if (rew.stonesGained) parts.push(`🪨 ＋${rew.stonesGained}`);
-    if (rew.rareGained) parts.push(`💠 ＋${rew.rareGained}`);
     const close = () => closeLayer(layer);
+    const milestones = rew.milestones || [];
+    const sections = [rewardSection('任務完成', rew, rew.bonus)];
+    milestones.forEach((m) => sections.push(
+      rewardSection(QF.i18n.fmt('母任務「{n}」自動結算', { n: m.task.名稱 }), m.rewards, m.bonus, true)));
+    const hasBonus = !!rew.bonus || milestones.some((m) => m.bonus);
     const kids = [
       h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
-      h('div', { class: 'rp-title', text: '任務完成' }),
-      h('div', { class: 'rp-lines', text: parts.join('　') }),
+      h('div', { class: 'rp-scroll' }, sections),
+      h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]),
     ];
-    if (rew.bonus) kids.push(h('div', { class: 'rp-bonus', raw: true, text: QF.i18n.fmt('🍀 幸運!額外 {b}', { b: bonusText(rew.bonus) }) }));
-    kids.push(h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '確認', onClick: close })]));
-    layer.appendChild(h('div', { class: 'modal reward-pop' + (rew.bonus ? ' has-bonus' : '') }, kids));
+    layer.appendChild(h('div', {
+      class: 'modal reward-pop' + (hasBonus ? ' has-bonus' : '') + (milestones.length ? ' has-milestones' : ''),
+    }, kids));
     layer.onclick = (e) => { if (e.target === layer) close(); }; // 點背景遮罩也可關
   }
 
@@ -5385,13 +5416,13 @@ QF.ui.components = (() => {
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
     };
-    // 母任務可為「任何未封存任務」(不再限里程碑);編輯時排除自己與自己的後代以防循環
+    // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
       const seen = new Set(); let cur = c.tasks.find((x) => x.id === candId);
       while (cur && cur.母任務id && !seen.has(cur.id)) { seen.add(cur.id); if (cur.母任務id === ancId) return true; cur = c.tasks.find((x) => x.id === cur.母任務id); }
       return false;
     };
-    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.類型 !== '每日' && x.類型 !== '週期'
+    const parents = c.tasks.filter((x) => x.狀態 !== '封存' && x.狀態 !== '完成' && x.類型 !== '每日' && x.類型 !== '週期'
       && (!task || (x.id !== task.id && !isDescendantOf(x.id, task.id))));
     const nameIn = h('input', { class: 'in', value: f.名稱, placeholder: '任務名稱' });
     const descIn = h('textarea', { class: 'in', rows: '2', placeholder: '描述(選填)' }); descIn.value = f.描述;
@@ -5506,15 +5537,6 @@ QF.ui.components = (() => {
     confirmModal(`「${t.名稱}」含 ${r.descendantCount} 個子孫任務,將一併封存?`,
       () => { QF.systems.tasks.archive(t.id, { cascade: true }); }, { danger: true, okText: '一併封存' });
   }
-
-  // 母任務自動結算 → 以 toast 告知(與子任務獎勵彈窗共存,不搶 modal;§4.2)
-  QF.core.events.on('task:completed', (e) => {
-    if (!e || !e.milestone || !e.task) return;
-    const r = e.rewards || {}; const parts = [];
-    if (r.exp) parts.push('＋' + r.exp + ' EXP');
-    if (r.gold) parts.push('💰＋' + r.gold);
-    toast(`母任務「${e.task.名稱}」完成 ${parts.join(' ')}`, 'success');
-  });
 
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
@@ -7876,7 +7898,7 @@ QF.ui.pages.settings = {
         C.h('p', { class: 'muted small', text: '多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
-      page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));
+      page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version }));
       container.appendChild(page);
     }
 
