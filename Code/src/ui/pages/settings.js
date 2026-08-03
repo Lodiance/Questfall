@@ -216,7 +216,7 @@ QF.ui.pages.settings = {
         C.h('p', { class: 'muted small', text: '多角色槽 / 顯示稱號切換(P4)。' }),
       ]));
 
-      page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version + ' · P1' }));
+      page.appendChild(C.h('div', { class: 'ver', text: 'Questfall v' + save.version }));
       container.appendChild(page);
     }
 

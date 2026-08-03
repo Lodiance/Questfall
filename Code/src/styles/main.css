@@ -249,6 +249,9 @@ p { margin: 0 0 8px; }
 .toast.error { border-color: var(--danger); }
 .reward-pop { position: relative; text-align: center; max-width: 300px; animation: popIn .2s ease-out; }
 .reward-pop.has-bonus { border-color: var(--gold); }
+.reward-pop.has-milestones { max-width: 340px; }
+.rp-scroll { max-height: 56vh; overflow-y: auto; }
+.rp-section + .rp-section { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 @media (hover: hover) { .rp-close:hover { color: var(--text); } }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
@@ -313,7 +316,7 @@ p { margin: 0 0 8px; }
 /* ---------- 里程碑摺疊群組 ---------- */
 .milestone-head { cursor: pointer; }
 .ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
-.milestone-group:not(.collapsed) .ms-toggle { transform: rotate(90deg); }
+.milestone-group:not(.collapsed) > .milestone-head .ms-toggle { transform: rotate(90deg); }
 .ms-count { flex-shrink: 0; font-size: 11px; color: var(--text-dim); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
 .ms-count.full { color: var(--success); }
 .ms-children { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; margin-left: 14px; padding-left: 8px; border-left: 2px solid var(--accent-soft); }

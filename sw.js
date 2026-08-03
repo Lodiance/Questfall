@@ -6,7 +6,7 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = '7a75c102227a';
+const VERSION = 'c13ae4d66aa0';
 const CACHE = 'questfall-' + VERSION;
 // 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
 // 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
