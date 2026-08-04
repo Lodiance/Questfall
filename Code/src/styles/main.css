@@ -439,7 +439,9 @@ p { margin: 0 0 8px; }
 .battle-log .dmg { color: var(--ap); }
 .battle-status { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 10px; }
 .skill-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 12px; }
-.skill-slot { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 6px; text-align: center; cursor: pointer; font: inherit; color: var(--text); }
+.skill-slot { position: relative; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 6px; text-align: center; cursor: pointer; font: inherit; color: var(--text); }
+.sk-info { position: absolute; top: 2px; right: 4px; background: none; border: none; padding: 0; font-size: 10px; line-height: 1; color: var(--text-mute); cursor: pointer; }
+.sk-chip .sk-info { position: static; margin-left: 2px; opacity: 0.7; }
 @media (hover: hover) { .skill-slot:hover { border-color: var(--accent); } }
 .skill-slot.disabled { opacity: 0.4; }
 .sk-name { font-size: 12.5px; }

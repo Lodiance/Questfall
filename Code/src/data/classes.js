@@ -11,7 +11,7 @@ QF.data.CLASSES = [
       { id: 'sk_sword_2', 名稱: '燕返',     AP消耗: 4, 倍率: 2.2, 效果: { type: 'debuff_amp', value: 0.3, duration: 1 } },
       { id: 'sk_sword_3', 名稱: '秘剣一閃', AP消耗: 7, 倍率: 4.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.5 } },
     ] },
-  { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 2 },
+  { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.20 },
     skills: [
       { id: 'sk_great_1', 名稱: '裂地斬',   AP消耗: 5,  倍率: 3.0, 效果: { type: 'none' } },
       { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
@@ -63,7 +63,7 @@ QF.data.UPGRADE_CLASSES = [
       { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'debuff_amp', value: 0.25, duration: 3 } },
       { id: 'sk_saint_2', 名稱: '天翔劍', 來源: '職業', AP消耗: 9, 倍率: 5.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.6 } },
     ] },
-  { id: 'up_overlord', 名稱: '霸王', parent: 'cls_great', 武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 4 },
+  { id: 'up_overlord', 名稱: '霸王', parent: 'cls_great', 武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.35 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
       { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.2, duration: 1 } },
@@ -128,7 +128,7 @@ QF.data.HIDDEN_CLASSES = [
     ] },
   { id: 'cls_berserker',  名稱: '狂戰',   武器類型: '雙手大劍', 來源: '破軍',
     條件: { type: 'bosses_killed', count: 6, 描述: '累計擊破 6 個 Boss' },
-    被動: { type: 'epic_ap_bonus', value: 2 },
+    被動: { type: 'epic_ap_bonus', value: 0.25 },
     skills: [
       { id: 'sk_ber_1', 名稱: '狂斬',       AP消耗: 3,  倍率: 2.0, 效果: { type: 'none' } },
       { id: 'sk_ber_2', 名稱: '血怒',       AP消耗: 5,  倍率: 3.0, 效果: { type: 'debuff_amp', value: 0.35, duration: 1 } },

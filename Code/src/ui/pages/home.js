@@ -8,6 +8,11 @@ QF.ui.pages.home = {
     const C = QF.ui.components, S = QF.core.state, P = QF.systems.progression,
       T = QF.systems.tasks, U = QF.core.utils, cfg = QF.data.CONFIG, evs = QF.core.events;
     const homeExpanded = new Set(); // 主頁今日任務:展開中的母任務(跨重繪保留)
+    function contName(id) {
+      if (id === 'tower') return '攻略塔';
+      const ct = (QF.data.CONTINENTS || []).find((x) => x.id === id);
+      return ct ? ct.名稱 : (id || '');
+    }
 
     /** 今日任務遞迴巢狀渲染(與任務管理頁同機制;母任務可摺疊,預設收合)*/
     function homeNode(t, kidsOf, passDeep, seen) {
@@ -59,6 +64,13 @@ QF.ui.pages.home = {
         C.h('div', { class: 'bar-row' }, [
           C.h('div', { class: 'bar-label' }, [C.h('span', { text: '戰意槽 AP' }), C.h('span', { class: 'ap-val', text: String(c.ap) })]),
           C.progressBar(Math.min(c.ap, cfg.apMax), cfg.apMax, 'ap'),
+        ]),
+        C.h('div', { class: 'bar-row' }, [
+          C.h('div', { class: 'bar-label' }, [
+            C.h('span', { text: '探索值(下一張券)' }),
+            C.h('span', { class: 'muted small', raw: true, text: QF.i18n.fmt('{a} / {b} · 綁{name}', { a: c.explorePoints, b: cfg.gacha.explorePerTicket, name: QF.i18n.t(contName(c.currentContinent)) }) }),
+          ]),
+          C.progressBar(c.explorePoints, cfg.gacha.explorePerTicket, 'exp'),
         ]),
       ]);
 

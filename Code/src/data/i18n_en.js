@@ -224,6 +224,45 @@
     '此靈獸與冒險者結伴同行,能{tone}。': 'This spirit beast travels at your side, and {tone}.',
     '✓ 生效中': '✓ Active', ' · 已突破': ' · broken through', 獎池匯入已停用: 'Pool import is disabled',
 
+    /* ---- 技能/被動範圍說明彈窗 + 探索值/抽卡券進度(v1.2.0 新增,§guild.js/home.js)---- */
+    '{a} / {b} · 綁{name}': '{a} / {b} · goes to {name}',
+    '流派被動:{t} ⓘ': 'Class passive: {t} ⓘ', '繼承本職技能,強化被動:{t} ⓘ': 'Inherits your class skills, stronger passive: {t} ⓘ',
+    '{name} · 流派被動': '{name} · Class Passive', '詳見數值說明。': 'See the numbers above.',
+    '來源:{src} · AP{ap} · 倍率 ×{mult}{hits}': 'Source: {src} · AP{ap} · ×{mult}{hits}', ' × {n}段': ' × {n} hits',
+    '全任務 EXP +{v}%': 'All quests EXP +{v}%', '史詩以上任務 AP +{v}%': 'Epic+ quests AP +{v}%',
+    '連段效果 +{v}%': 'Combo effect +{v}%', 'Boss 戰全傷害 +{v}%': 'Boss fight damage +{v}%',
+    '每日任務金幣 +{v}%': 'Daily quests Gold +{v}%', '小型任務 EXP ×{v}': 'Small quests EXP ×{v}',
+    '強化石掉率 +{v}%': 'Enhance Stone drop rate +{v}%', '教官技能 AP −{v}(最低可減至1AP)': 'Instructor skills AP −{v} (floor 1 AP)',
+    '任何難度、任何類型的任務結算時都會加成,不限任務種類。': 'Applies on any quest, any difficulty, any type — no restriction.',
+    '只有難度=史詩或神話的任務,結算時的 AP 才會加成;其餘難度不受影響。': 'Only quests at Epic or Mythic difficulty get the AP bonus on completion; other difficulties are unaffected.',
+    '只加成技能效果類型為「連段(combo_stack)」的疊加幅度,對其他效果類型的技能無影響。': 'Only boosts the stacking amount of "Combo (combo_stack)" type skills; skills with other effect types are unaffected.',
+    '只影響 Boss 戰中每一招的傷害,不影響任務結算的獎勵。': 'Only affects per-hit damage in boss fights; does not affect quest completion rewards.',
+    '只有類型=每日的任務,結算時的金幣才會加成;一次性/週期/里程碑任務不受影響。': 'Only Daily-type quests get the Gold bonus on completion; one-time/recurring/milestone quests are unaffected.',
+    '只有難度=青銅或白銀的任務,結算時的 EXP 才會套用倍率;黃金以上不受影響。': 'Only quests at Bronze or Silver difficulty get the EXP multiplier on completion; Gold and above are unaffected.',
+    '任何難度、任何類型的任務都會加成強化石掉率(上限 100%)。': 'Boosts Enhance Stone drop rate on any quest, any difficulty, any type (capped at 100%).',
+    '只對「來源=教官」的技能生效,且有下限保護(最低仍需 1 AP),已經是 1 AP 的教官技能不會再變便宜。': 'Only applies to skills sourced from Instructors, with a floor of 1 AP — an instructor skill already at 1 AP won’t get any cheaper.',
+    '純傷害,無額外效果。': 'Pure damage, no extra effect.',
+    '不影響本招自身,只對你「接下來 {d} 招」生效,傷害 +{p}%。': 'Does not affect this hit itself — only boosts your next {d} hits, damage +{p}%.',
+    '每次使用會疊加連段值,本招按目前疊加量加成;疊加會在你使用非連段技能時中斷歸零。': 'Each use stacks the combo value, and this hit scales with the current stack; using a non-combo skill breaks the combo and resets it to zero.',
+    '會吃掉目前已疊加的連段值換算成本招加成,使用後疊加歸零(打斷連段)。': 'Consumes the current combo stack and converts it into a bonus for this hit; the stack resets to zero after use (ends the combo).',
+    '只影響「本招之後的下一招」,傷害 −{p}%;若連續使用本技能,每一招都會吃到硬直。': 'Only affects the single hit right after this one, damage −{p}%; if you use this skill back-to-back, every hit will eat the stun.',
+    '下一招傷害 ×2,整場戰鬥限觸發一次。': 'Next hit damage ×2, once per battle.',
+    '施放時有 {p}% 機率退回本招消耗的 AP,其餘機率正常扣除。': 'On cast, {p}% chance to refund this hit’s AP cost; otherwise it’s spent normally.',
+    '整場戰鬥只能使用一次,用過後本場無法再選它。': 'Usable once per battle — once used, it can’t be selected again this fight.',
+    '只有在「上一招是{name}」時才生效,傷害 +{p}%;上一招是其他技能則無加成。': 'Only triggers if your previous hit was "{name}", damage +{p}%; no bonus if the previous hit was any other skill.',
+    '只有本場戰鬥的第一次出招才生效,傷害 ×{v};之後使用回到原本倍率。': 'Only triggers on the very first hit of the battle, damage ×{v}; later casts use the normal multiplier.',
+    '依「本場已消耗的 AP」計算,每滿 {per} 點,傷害額外 +{p}%。': 'Scales with total AP spent this battle — for every {per} points spent, damage gets an extra +{p}%.',
+    '只有當「本場剩餘可用 AP < {th}」時才生效,傷害 ×{v};AP 充足時無加成。': 'Only triggers when your remaining usable AP this battle is below {th}, damage ×{v}; no bonus while AP is plentiful.',
+    '只有場上還有其他增益效果進行中(如破甲/詠唱的加成)才生效,額外加成疊加在原本傷害上。': 'Only triggers while another buff effect is active (e.g. Armor Break/Chant’s bonus); the extra bonus stacks on top of the base damage.',
+    '只對攻略塔層主生效,額外 +{p}%;大陸 Boss 無此加成。': 'Only applies against Tower floor bosses, extra +{p}%; continent bosses get no bonus.',
+    '只對塔強化層主(每 10 層)/最終王生效,額外 +{p}%;一般層主無此加成。': 'Only applies against Tower elite bosses (every 10th floor) / the final boss, extra +{p}%; regular floor bosses get no bonus.',
+    '特殊效果,詳見技能敘述。': 'Special effect — see the skill description.',
+    技能說明: 'Skill Info', 被動說明: 'Passive Info',
+    '探索度(里程碑)': 'Exploration (milestones)', 抽卡券進度: 'Summon ticket progress', 未駐紮於此: 'Not stationed here',
+    '探索度達 100% 封頂,只用於解鎖教官/挑戰/Boss;抽卡券進度不封頂,滿了會持續轉券給「目前駐紮」的大陸,和探索度是分開算的兩件事。':
+      'Exploration caps at 100% and is only used to unlock the Instructor/Challenge/Boss milestones. Summon ticket progress has no cap — it keeps converting into tickets for whichever continent you’re currently stationed at. The two are tracked completely separately.',
+    '探索值(下一張券)': 'Expedition (next ticket)',
+
     /* ---- 星期(任務表單的每週指定;整串就只有一個字)---- */
     一: 'Mon', 二: 'Tue', 三: 'Wed', 四: 'Thu', 五: 'Fri', 六: 'Sat', 日: 'Sun',
 
@@ -620,6 +659,20 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.2.0(data/changelog.js;每次新增版本記得補譯)---- */
+    '職業被動平衡調整:破軍/霸王/狂戰的「史詩以上任務 AP 加成」改為百分比計算;已轉職玩家補發 1 張免費轉職券,下次轉職時可選擇要用免費券還是花金幣':
+      'Class-passive rebalance: the Great Sword line (Warbreaker/Overlord/Berserker) "AP bonus on Epic+ quests" is now percentage-based; players who already picked a class get 1 free class-change ticket — choose to use it or pay gold next time you change class',
+    '秘術師「教官技能省 AP」被動,現在對晨曦草海的教官技能也能生效(同步強化了晨風步)':
+      'The Mage’s "reduced Instructor-skill AP cost" passive now actually applies on Dawnmere’s instructor skill too (Dawnwind Step was strengthened to match)',
+    '通用技能調整:疾斬傷害小幅下修、蓄力斬硬直減輕,讓破甲等連段技能更值得使用':
+      'Common skill tuning: Swift Slash damage trimmed slightly, Charge Slash’s self-stun eased, making combo skills like Armor Break more worth using',
+    '技能與職業被動旁新增「說明」,點擊可查看實際生效範圍,不用再自己猜':
+      'Added an info button next to skills and class passives — tap it to see exactly what it affects instead of guessing',
+    '主頁與大陸頁新增「抽卡券進度」顯示,不再只看得到探索度,滿了會持續轉券,不會卡住':
+      'Added a gacha-ticket progress meter to the home page and continent page — it keeps converting into tickets even after exploration hits 100%, no more guessing',
+    '製作頁的配方材料清單改顯示「已有／需要」的數量,一眼看出還缺多少':
+      'The crafting recipe list now shows "have / need" quantities so you can see what you’re still missing at a glance',
 
     /* ---- Changelog v1.1.4(data/changelog.js;每次新增版本記得補譯)---- */
     '新增「意見回饋」功能(設定頁):可直接回報 Bug 或提出建議':

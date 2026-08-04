@@ -23,14 +23,24 @@ QF.ui.pages.continent = {
 
       // 探索度 + 里程碑
       const M = QF.data.CONFIG.exploreMilestones;
+      const gc = QF.data.CONFIG.gacha;
+      const isHere = c.currentContinent === id;
       page.appendChild(C.h('div', { class: 'card sect' }, [
-        C.h('div', { class: 'bar-label' }, [C.h('span', { text: '探索度' }), C.h('span', { text: Math.floor(st.explore) + '%' })]),
+        C.h('div', { class: 'bar-label' }, [C.h('span', { text: '探索度(里程碑)' }), C.h('span', { text: Math.floor(st.explore) + '%' })]),
         C.progressBar(st.explore, 100, 'exp'),
         C.h('div', { class: 'milestones' }, [
           mstone('教官', M.instructor, st.explore, st.instructorDone),
           mstone('挑戰', M.challenge, st.explore, st.challenge && st.challenge.passed),
           mstone('Boss', M.boss, st.explore, st.bossDefeated),
         ]),
+        C.h('div', { class: 'bar-row', style: { marginTop: '10px' } }, [
+          C.h('div', { class: 'bar-label' }, [
+            C.h('span', { text: '抽卡券進度' }),
+            C.h('span', { class: 'muted small', text: isHere ? `${c.explorePoints} / ${gc.explorePerTicket}` : '未駐紮於此' }),
+          ]),
+          C.progressBar(isHere ? c.explorePoints : 0, gc.explorePerTicket, 'exp'),
+        ]),
+        C.h('div', { class: 'muted small', text: '探索度達 100% 封頂,只用於解鎖教官/挑戰/Boss;抽卡券進度不封頂,滿了會持續轉券給「目前駐紮」的大陸,和探索度是分開算的兩件事。' }),
         C.h('div', { class: 'muted small', raw: true,
           text: QF.i18n.t(ct.主題) + QF.i18n.fmt(' · 難度係數 {n}', { n: ct.難度係數 }) }),
       ]));

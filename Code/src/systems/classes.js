@@ -60,16 +60,21 @@ QF.systems.classes = (() => {
    * - 逐技能保留:目標職業技能線含有才保留(基礎職互不共享 → 全清)。
    * - 技1 轉職即得;classTaskCounter 歸零;缺本職武器發見習武器。
    */
-  function changeClass(classId) {
+  function changeClass(classId, opts) {
     const c = char(); const cls = classById(classId);
     if (!cls) return { ok: false, msg: '無此職業' };
     if (c.level < C().classChange.minLevel) return { ok: false, msg: `Lv.${C().classChange.minLevel} 起可轉職` };
     if (c.class === classId) return { ok: false, msg: '已是該職業' };
     const first = c.class === null;
     if (!first) {
-      const price = scrollPrice();
-      if (c.gold < price) return { ok: false, msg: `轉職卷軸需 ${price.toLocaleString()} 金幣` };
-      c.gold -= price; c.classChangeCount++;
+      const useFree = !!(opts && opts.useFreeTicket) && (c.freeClassChangeTickets || 0) > 0;
+      if (useFree) {
+        c.freeClassChangeTickets -= 1; // 免費券:不計入 classChangeCount,不影響後續卷軸計價
+      } else {
+        const price = scrollPrice();
+        if (c.gold < price) return { ok: false, msg: `轉職卷軸需 ${price.toLocaleString()} 金幣` };
+        c.gold -= price; c.classChangeCount++;
+      }
     }
     const targetIds = new Set((cls.skills || []).map((s) => s.id));
     c.skillsOwned.class = (c.skillsOwned.class || []).filter((id) => targetIds.has(id)); // §7.4 逐技能保留

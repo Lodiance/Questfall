@@ -25,10 +25,10 @@ K.start({ kind: 'tower', floor: 10 });
 const eliteDmg = K.estimate('sk_ins_c2');
 assert(Math.abs(eliteDmg / normalDmg - 1.25) < 0.02, `vs_elite_bonus:大 Boss 為層主的 1.25 倍(得 ${(eliteDmg / normalDmg).toFixed(3)})`);
 
-// vs_elite_bonus 在大陸戰不生效:兩技能傷害比 = 純倍率比(3.0 / 0.9)
+// vs_elite_bonus 在大陸戰不生效:兩技能傷害比 = 純倍率比(3.0 / 1.8,晨風步 v1.2 調整為 AP2·倍率1.8)
 c.continents.c3.bossDefeated = false;
 K.start({ kind: 'continent', id: boss('c3').id });
 const rEliteVsBase = K.estimate('sk_ins_c2') / K.estimate('sk_ins_c1');
-assert(Math.abs(rEliteVsBase - 3.0 / 0.9) < 0.03, 'vs_elite_bonus 在大陸戰不生效(僅吃基礎倍率)');
+assert(Math.abs(rEliteVsBase - 3.0 / 1.8) < 0.03, 'vs_elite_bonus 在大陸戰不生效(僅吃基礎倍率)');
 
 console.log('\n技能特效冒煙完成。');
