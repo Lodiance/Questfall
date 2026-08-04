@@ -11,11 +11,11 @@ assert(Math.round(c.continents.c1.explore)===10,'完成中任務 → 探索度 +
 c.ap=10; c.continents.c1.explore=90;
 assert(K.start({kind:'continent',id:'boss_c1'}).ok,'開戰成功');
 const d1=K.useSkill('sk_swift');
-assert(d1.dmg===22,'疾斬傷害 22');
+assert(d1.dmg===17,'疾斬傷害 17(v1.2 倍率降為0.8)');
 const d2=K.useSkill('sk_break');
 assert(d2.dmg===17,'破甲傷害 17(×0.8)');
 const d3=K.useSkill('sk_swift');
-assert(d3.dmg===26,'破甲增益後疾斬 26(×1.2)');
+assert(d3.dmg===21,'破甲增益後疾斬 21(×0.8×1.2)');
 K.retreat();
 
 // 失敗結算:AP 耗盡

@@ -279,10 +279,19 @@ QF.ui.pages.inventory = {
     }
 
     // ---------- 製作 ----------
-    function matReq(r) {
+    function matReq(r, c) {
+      const mats = c.inventory.materials || {};
       const parts = [];
-      for (const m in r.材料) { const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' }; parts.push(`${md.圖示}${md.名稱} ${r.材料[m]}`); }
-      if (r.金幣) parts.push('💰' + r.金幣);
+      for (const m in r.材料) {
+        const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' };
+        const need = r.材料[m]; const have = mats[m] || 0;
+        const short = have < need;
+        parts.push(`<span${short ? ' style="color:#f0a0a0"' : ''}>${md.圖示}${QF.i18n.t(md.名稱)} ${have}/${need}</span>`);
+      }
+      if (r.金幣) {
+        const short = c.gold < r.金幣;
+        parts.push(`<span${short ? ' style="color:#f0a0a0"' : ''}>💰 ${QF.core.utils.fmt(c.gold)}/${QF.core.utils.fmt(r.金幣)}</span>`);
+      }
       return parts.join(' · ');
     }
     function drawCraft(page, c) {
@@ -296,7 +305,7 @@ QF.ui.pages.inventory = {
           C.h('div', { class: 'wp-icon', text: item.圖示 }),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
-            C.h('div', { class: 'muted small', text: matReq(r) }),
+            C.h('div', { class: 'muted small', raw: true, html: matReq(r, c) }),
           ]),
           C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),
         ]));

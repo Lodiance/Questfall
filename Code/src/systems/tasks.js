@@ -206,7 +206,7 @@ QF.systems.tasks = (() => {
       if (pv.type === 'exp_all') exp *= (1 + pv.value);
       else if (pv.type === 'small_exp_mult' && rank <= 1) exp *= pv.value;       // 小型 = 青銅/白銀
       if (pv.type === 'daily_gold' && task.類型 === '每日') gold *= (1 + pv.value);
-      if (pv.type === 'epic_ap_bonus' && rank >= 4) ap += pv.value;              // 史詩以上 = 史詩/神話
+      if (pv.type === 'epic_ap_bonus' && rank >= 4) ap *= (1 + pv.value);        // 史詩以上 = 史詩/神話,百分比加成
       if (pv.type === 'stone_rate_add') stoneRate = Math.min(1, stoneRate + pv.value);
     }
     const pet = QF.systems.pets; // §10 寵物被動

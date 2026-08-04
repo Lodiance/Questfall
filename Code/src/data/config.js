@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.1.4',
+  version: '1.2.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -43,6 +43,8 @@ QF.data.CONFIG = {
     { id: 'bp_steel_sword_v1', 說明: '補發精鋼長劍圖紙', blueprints: ['bp_steel_sword'] },
     // 起始武器安全網:任何原因導致身上沒有鐵製長劍(舊存檔、匯入的檔、資料異常)就補一把
     { id: 'wp_iron_sword_v1', 說明: '補發起始武器 鐵製長劍', weaponsIfMissing: ['wp_iron_sword'] },
+    // 職業被動平衡調整補償:已轉職角色各發 1 張免費轉職券(不計入 classChangeCount、免金幣)
+    { id: 'free_class_change_v1.2', 說明: '職業平衡調整補償:免費轉職券 ×1(已轉職角色)', freeClassChangeIfClassed: 1 },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */

@@ -23,6 +23,7 @@ QF.core.state = (() => {
       skillsOwned: { common: commonSkills, class: [], instructor: [] },
       skillLoadout: commonSkills.slice(0, 6),
       classTaskCounter: 0,
+      freeClassChangeTickets: 0,
       ap: 0,
       gold: 0, stones: 0, rareStones: 0,
       explorePoints: 0, tickets: {},
@@ -137,6 +138,10 @@ QF.core.state = (() => {
           for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
         }
         if (g.gold) ch.gold = (ch.gold || 0) + g.gold;
+        // 職業被動平衡調整補償:僅發給「已經有職業」的角色
+        if (g.freeClassChangeIfClassed && ch.class) {
+          ch.freeClassChangeTickets = (ch.freeClassChangeTickets || 0) + g.freeClassChangeIfClassed;
+        }
       });
       save.grants[g.id] = new Date().toISOString();
     });
