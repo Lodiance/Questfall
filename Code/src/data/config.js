@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.2.0',
+  version: '1.3.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -32,6 +32,23 @@ QF.data.CONFIG = {
     { id: 'balance', 名稱: '平衡調整' },
     { id: 'other', 名稱: '其他' },
   ],
+  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
+  feedbackGate: {
+    dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
+    cooldownMs: 5 * 60 * 1000,   // 單則冷卻 5 分鐘
+    minLength: 30,               // 內容至少 30 字
+    maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
+    minLevel: 5,                 // 帳號門檻,擋小號農場
+  },
+  /* §21.2 參與制徽章:三類各自累積,達門檻給銅/銀/金(拿到就停,超額無意義 → 灌水動機消失)。
+   * 刻意不發任何遊戲資源:沒有資源獎勵才是防灌水的主力,閘門只是補強。 */
+  feedbackBadges: [
+    { id: 'bronze', 名稱: '銅', count: 5, 圖示: '🥉' },
+    { id: 'silver', 名稱: '銀', count: 20, 圖示: '🥈' },
+    { id: 'gold', 名稱: '金', count: 50, 圖示: '🥇' },
+  ],
+  /* §21.4 好友列表展示:玩家從「已擁有」的稱號/徽章中挑選(無自由文字 → 零內容審核風險) */
+  displayBadgeMax: 3,
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
@@ -59,7 +76,12 @@ QF.data.CONFIG = {
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
   diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
-  milestoneParentRewardRatio: 0.8, // §4.2 母任務自動結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
+  milestoneParentRewardRatio: 0.8, // §4.2.1 母任務結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
+  /* §4.2.1 母任務獎勵封頂:上限 = 子任務 EXP 總和 × 此比例。
+   * 規則只擋「子任務難度 > 母任務難度」而不擋反向,否則可用「神話母任務 + 一個青銅子任務」灌水。 */
+  parentRewardCapRatio: 0.5,
+  parentGoalTicket: 1,             // §4.2.1 大目標達成額外抽卡券(每個母任務限一次)
+  homeGoalLimit: 3,                // §14.2 主頁「進行中的大目標」最多顯示幾張
 
   /* §4.7 區間獎勵 + 完成 Bonus(EXP/金幣:等級縮放 + ±區間;建立時鎖定隱藏、完成揭曉) */
   reward: {
@@ -95,6 +117,20 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §6.8 Boss 防禦力(v1.3.0):百分比減傷 defK/(defK+DEF)。
+   * 不用減法(傷害−DEF)是因為多段技能每段都會被扣一次,會直接廢掉影舞者/幻刃/遊俠整條技能線。
+   * 減傷率與玩家 ATK 無關,所以同一組 DEF 值在各大陸都成立。
+   * 玩家沒有防禦力:Boss 不出手(§6.4),玩家 DEF 沒有作用對象。 */
+  combat: {
+    defK: 400,
+    /** DEF → 減傷率;穿透後的有效 DEF 代入 */
+    mitigation: (def) => { const K = QF.data.CONFIG.combat.defK; const d = Math.max(0, def || 0); return d / (d + K); },
+    /** 對應的 HP 補償係數:引入 DEF 等於輸出下降,HP 要同比下修才維持 §6.7「單場可擊殺」 */
+    hpAdjust: (def) => 1 - QF.data.CONFIG.combat.mitigation(def),
+  },
+  /* 塔各階層主的 DEF(§6.8 分層:減防/穿透在精英戰才有戰術價值) */
+  towerBossDef: { normal: 100, mid: 150, big: 200, final: 250 },
   /* 武器持握(人物圖裝備欄位):one=單手(右手) · dual=雙持(左右各一) · two=雙手(佔雙手) */
   weaponHands: { 單手劍: 'one', 匕首: 'one', 法杖: 'one', 雙刀: 'dual', 雙持單手劍: 'dual', 雙手大劍: 'two', 長槍: 'two', 弓: 'two', 戰錘: 'two', 鐮刀: 'two' },
   /* 人物圖裝備欄位(v1 僅武器有物品;頭盔/胸甲/鞋為未來裝備類型的空欄)*/
@@ -149,13 +185,39 @@ QF.data.CONFIG = {
 
   /* §9.6 武器強化 */
   forge: {
-    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06),
+    /* §9.6.1 每級 ATK 係數「分段遞增」:每 5 級 +0.01,起始 0.06。
+     * 舊制每級固定 round(base×0.06) 有兩個問題:(1) 成本線性上升但收益恆定 → 純邊際遞減,
+     * 後期強化毫無推進感;(2) 每級各自取整,base 較大時每級固定吃掉小數(base 105 時每級少 0.34)。
+     * 🚫 鐵則:係數只看強化等級,絕不隨稀有度改變 —— ATK 與 base 嚴格成正比,
+     *    「同等級同突破下稀有度越高越強」才會自動成立(§9.6.1)。 */
+    atkLevelStep: 5, atkLevelBase: 0.06, atkLevelStepBonus: 0.01,
+    /** 強化 L 級的累計係數 M(L)(先累加、最後才取整,不逐級取整) */
+    atkMultAtLevel: (level) => {
+      const F = QF.data.CONFIG.forge; let m = 0;
+      for (let i = 1; i <= (level || 0); i++) m += F.atkLevelBase + Math.floor((i - 1) / F.atkLevelStep) * F.atkLevelStepBonus;
+      return m;
+    },
+    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06), // 相容舊呼叫;新邏輯請用 atkMultAtLevel
     stoneCost: (n) => n * 2,
     goldCost: (n) => n * 30,
-    rareStoneFromLevel: 10, // +10 以上每級另需稀有強化石 1
+    /* §9.6.1 稀有強化石門檻改「相對該稀有度原始上限」:突破會把普通武器上限拉到 +20,
+     * 舊制寫死的絕對等級 10 會讓普通武器從 +11 起就要吃稀有強化石,不合理。 */
+    rareStoneCapRatio: 0.6,
+    rareStoneFromLevel: 10, // 相容舊呼叫;新邏輯見 systems/forge.rareStoneFrom()
     enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
     breakthroughMax: 5,
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+    /* §9.6.2 突破的三層意義:天花板(強化上限 +2 級)、數值(base +10%)、質變(詞條槽)。
+     * 舊制只有 base +10%,連 enhanceCap 都沒動 —— 名字叫「ATK 上限 +10%」其實有誤導。 */
+    breakthroughCapBonus: 2,        // 每次突破 enhanceCap +2 級
+    affixPerBreakthrough: 2,        // 每 2 次突破解一個詞條槽(突破 2 / 4 各一)
+    affixPool: [                    // 沿用防具套裝的效果型別,資料結構現成
+      { id: 'af_atk', 名稱: '銳利', type: 'atk_pct', value: 0.04, 說明: '總攻擊力 +4%' },
+      { id: 'af_boss', 名稱: '屠戮', type: 'boss_dmg', value: 0.05, 說明: 'Boss 傷害 +5%' },
+      { id: 'af_pierce', 名稱: '破防', type: 'pierce', value: 0.15, 說明: '無視目標 15% 防禦力' },
+      { id: 'af_exp', 名稱: '睿智', type: 'exp', value: 0.05, 說明: '任務 EXP +5%' },
+      { id: 'af_gold', 名稱: '貪婪', type: 'gold', value: 0.06, 說明: '任務金幣 +6%' },
+    ],
 
     /* §9.5 突破材料(新制:少數特殊突破石 + 基礎材料;不再需要同款重複武器)
      * 突破石分兩軸:類別(通用/劍/刃/弓/杖/錘/槍)× 階級(coarse 粗製 / fine 精製 / myth 神祕)。
@@ -185,12 +247,19 @@ QF.data.CONFIG = {
     btDupeStone: { 普通: 1, 稀有: 2, 史詩: 2, 傳說: 3, 禁忌: 5 },
   },
 
-  /* §9.8 拆解武器產出材料(依稀有度) */
+  /* §9.8 拆解武器產出材料(依稀有度;此為「基礎」部分,另加投入返還) */
   dismantle: {
     普通: { mat_iron: 2 }, 稀有: { mat_iron: 4, mat_leather: 1 },
     史詩: { mat_iron: 6, mat_leather: 2, mat_essence: 1 },
     傳說: { mat_iron: 10, mat_leather: 4, mat_essence: 2 },
     禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
+  },
+  /* §9.8.2 拆解:依「實際投入帳本 spent」返還。
+   * 金幣 0% —— 金幣是轉職卷軸的唯一門檻資源,不開回收通道;
+   * 其餘一律 <100%,確保「強化 → 拆解 → 再強化」是淨虧損,無循環套利。 */
+  dismantleRefund: {
+    stones: 0.60, rareStones: 0.50, breakStones: 0.40, mats: 0.50, gold: 0,
+    floor: { stones: 1, mat_iron: 1 }, // 保底:+0 的低階武器拆解也不會空手
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
   armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)

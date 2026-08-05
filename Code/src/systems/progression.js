@@ -17,6 +17,7 @@ QF.systems.progression = (() => {
     while (c.exp >= C().expToNext(c.level)) { c.exp -= C().expToNext(c.level); c.level++; }
     if (QF.systems.pets) QF.systems.pets.gainExp(amount); // §10 寵物 EXP ×0.65
     if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
+    if (c.level > from && QF.systems.achievements) QF.systems.achievements.refresh(); // §20
   }
 
   function titleForLevel(level) {
@@ -33,7 +34,8 @@ QF.systems.progression = (() => {
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
     atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
-    atk = Math.round(atk * (1 + armorSetBonus('atk_pct'))); // 套裝總攻擊加成
+    // 套裝 + 武器詞條(§9.6.2)的總攻擊加成
+    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct')));
     return atk;
   }
 
@@ -109,6 +111,7 @@ QF.systems.progression = (() => {
       c.gold += C().challengeReward.gold;
       c.tickets[id] = (c.tickets[id] || 0) + C().gacha.ticketRewards.challenge;
       const s = QF.core.state.save; if (!s.codex.badges.includes(id)) s.codex.badges.push(id);
+      if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
       QF.core.events.emit('challenge:changed', { id, result: 'pass' });
     }
   }
@@ -153,16 +156,18 @@ QF.systems.progression = (() => {
     const c = char(); const st = c.continents[id];
     st.instructorDone = true;
     if (!c.skillsOwned.instructor.includes(ins.skillId)) c.skillsOwned.instructor.push(ins.skillId);
+    if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
     QF.core.events.emit('instructor:done', { continent: id, skillId: ins.skillId });
   }
   /** 相容舊介面 */
   function checkInstructorTrial() { /* 由 onTaskCompleted 觸發 */ }
 
-  /** 任務完成後的世界進度 hook(tasks.complete 呼叫)§2 */
-  function onTaskCompleted(task) {
+  /** 任務完成後的世界進度 hook(tasks 完成/母任務結算皆呼叫)§2、§4.2.1
+   *  ratio:母任務結算的打折比例(只作用於探索度這類「資源」;挑戰/試煉的件數一律計 1)。 */
+  function onTaskCompleted(task, ratio) {
     const c = char(); const id = c.currentContinent;
     if (!id) return;
-    const base = C().diffOf(task.難度).exploreGain || 0;
+    const base = (C().diffOf(task.難度).exploreGain || 0) * (ratio == null ? 1 : ratio);
     if (id === 'tower') { // §2.4 塔層探索度
       if (c.tower.unlocked) c.tower.floorExplore = Math.min(100, (c.tower.floorExplore || 0) + base);
       return;
@@ -191,6 +196,7 @@ QF.systems.progression = (() => {
       const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
       if (all && !c.tower.unlocked) { c.tower.unlocked = true; c.tower.floor = c.tower.floor || 1; QF.core.events.emit('tower:unlocked'); }
       if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); } // 職業技3(§7.5)
+      if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
       QF.core.events.emit('boss:defeated', { continent: id });
     }
   }

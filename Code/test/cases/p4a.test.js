@@ -4,8 +4,10 @@ S.newSave('登塔者'); let c=S.char();
 // 塔 Boss 階級與 HP
 const f1=K.towerBossInfo(1), f5=K.towerBossInfo(5), f10=K.towerBossInfo(10), f100=K.towerBossInfo(100);
 assert(f1.tier==='normal' && f5.tier==='mid' && f10.tier==='big' && f100.tier==='final','層 1/5/10/100 = 層主/中/大/最終王');
-assert(f10.hp===Math.round(QF.data.CONFIG.tower.bossHp(10)*1.6),'大 Boss HP ×1.6');
-assert(f5.hp===Math.round(QF.data.CONFIG.tower.bossHp(5)*1.3),'中 Boss HP ×1.3');
+const HPADJ = (tier) => QF.data.CONFIG.combat.hpAdjust(QF.data.CONFIG.towerBossDef[tier]);
+assert(f10.hp===Math.round(QF.data.CONFIG.tower.bossHp(10)*1.6*HPADJ('big')),'大 Boss HP ×1.6 × DEF 補償係數');
+assert(f5.hp===Math.round(QF.data.CONFIG.tower.bossHp(5)*1.3*HPADJ('mid')),'中 Boss HP ×1.3 × DEF 補償係數');
+assert(f10.def>f5.def && f5.def>f1.def,'§6.8 DEF 依階級遞增');
 assert(f1.tickets===1 && f5.tickets===2 && f10.tickets===3 && f100.tickets===10,'塔券獎勵分階');
 // 未解鎖不可駐紮/挑戰
 assert(!P.setContinent('tower').ok,'塔未解鎖不可駐紮');

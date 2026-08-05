@@ -1,13 +1,13 @@
 /**
  * 任務管理(§14):全部任務(篩選:類型/標籤/狀態)、新增/編輯表單、
- * 里程碑樹狀顯示、逾期標紅、封存。
+ * 母任務樹狀顯示、逾期標紅、封存。
  * 編輯難度時顯示「難度與獎勵連動,無法單獨調整獎勵」(§12.3)。
  */
 QF.ui.pages.tasks = {
   render(container, params) {
     const C = QF.ui.components, S = QF.core.state, T = QF.systems.tasks, evs = QF.core.events;
     const filter = { 狀態: '待辦', 類型: '全部', 標籤: '全部' };
-    const expanded = new Set(); // 展開中的里程碑母任務 id(跨重繪保留)
+    const expanded = new Set(); // 展開中的母任務 id(跨重繪保留)
 
     function draw() {
       const c = S.char();
@@ -33,7 +33,7 @@ QF.ui.pages.tasks = {
         ['全部', ...tags].map((v) => C.h('option', { value: v, text: v === '全部' ? '全部標籤' : '#' + v, selected: filter.標籤 === v ? 'selected' : null })));
       page.appendChild(C.h('div', { class: 'filters' }, [statusChips, typeSel, tagSel]));
 
-      // 清單:遞迴巢狀樹 —— 任何「有子任務」的母任務(不限里程碑)皆可摺疊,預設收合。
+      // 清單:遞迴巢狀樹 —— 任何「有子任務」的母任務皆可摺疊,預設收合。
       const rows = T.query(filter);
       const list = C.h('div', { class: 'task-list' });
       if (!rows.length) {
@@ -82,7 +82,7 @@ QF.ui.pages.tasks = {
     /** 母任務標頭:完整任務卡(可完成/編輯/封存/刪除)+ 摺疊鈕 + 子任務完成數 */
     function parentHeader(t, kids) {
       const doneKids = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
-      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' && t.類型 !== '里程碑' });
+      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' });
       card.classList.add('milestone-head');
       const toggle = C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸',
         onClick: (e) => { e.stopPropagation(); if (expanded.has(t.id)) expanded.delete(t.id); else expanded.add(t.id); draw(); } });

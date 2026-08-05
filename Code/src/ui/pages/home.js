@@ -34,6 +34,63 @@ QF.ui.pages.home = {
       return group;
     }
 
+    /** §14.3 角色卡職業列:職業 + 本職武器類型。
+     *  裝備非本職武器時轉為警示色 —— 流派被動與 Boss +10% 都不會生效,
+     *  而這個資訊過去只藏在背包裡,玩家常常不知道自己白白少吃兩個加成(§8.2)。 */
+    function classChips(c) {
+      const cls = c.class ? QF.systems.classes.classById(c.class) : null;
+      if (!cls) return C.h('div', { class: 'char-chips' }, [C.h('span', { class: 'chip chip-dim', text: '流浪者' })]);
+      const main = QF.systems.forge.isMainClassWeapon();
+      const pct = Math.round(cfg.mainClassWeaponBossBonus * 100);
+      return C.h('div', { class: 'char-chips' }, [
+        C.h('span', { class: 'chip chip-class', text: '⚔ ' + QF.i18n.t(cls.名稱) }),
+        C.h('span', {
+          class: 'chip ' + (main ? 'chip-dim' : 'chip-warn'),
+          title: main ? QF.i18n.t('本職武器 · 流派被動生效') : QF.i18n.fmt('未裝備本職武器:流派被動未生效 · Boss 傷害 −{pct}%', { pct }),
+          text: (main ? '' : '⚠ ') + QF.i18n.t(cls.武器類型),
+        }),
+      ]);
+    }
+
+    /** §14.2 進行中的大目標:大目標最大的心理阻力是「不知道從哪繼續」,
+     *  所以每張卡都直接把最近的待辦子任務(下一步)撈出來。 */
+    function goalBlock() {
+      const goals = T.goalList();
+      if (!goals.length) return null;
+      const box = C.h('div', { class: 'goal-box' }, [
+        C.h('div', { class: 'section-head' }, [
+          C.h('span', { text: '🏁 進行中的大目標' }),
+          C.h('button', { class: 'btn mini-btn ghost', text: '查看全部 ›', onClick: () => QF.ui.router.goto('tasks') }),
+        ]),
+      ]);
+      goals.slice(0, cfg.homeGoalLimit).forEach((g) => {
+        const pct = g.total ? Math.round(g.done / g.total * 100) : 0;
+        const state = g.ready ? 'ready' : (g.overdue ? 'late' : '');
+        const card = C.h('div', { class: 'goal-card ' + state, onClick: () => QF.ui.router.goto('tasks') }, [
+          C.h('div', { class: 'goal-head' }, [
+            C.h('span', { class: 'goal-name', text: g.task.名稱, raw: true }),
+            C.h('span', { class: 'goal-count', text: g.ready ? `${g.done} / ${g.total} ✓` : `${g.done} / ${g.total}` }),
+          ]),
+          C.h('div', { class: 'bar goal-bar' }, [C.h('div', { class: 'bar-fill', style: { width: pct + '%' } })]),
+        ]);
+        if (g.ready) {
+          card.appendChild(C.h('button', { class: 'btn primary goal-btn', text: '完成大目標 · 領取結算',
+            onClick: (e) => { e.stopPropagation(); completeGoal(g.task); } }));
+        } else if (g.next) {
+          const due = g.next.截止日 ? ' · ' + QF.i18n.t('截止') + ' ' + g.next.截止日.slice(5) : '';
+          card.appendChild(C.h('div', { class: 'goal-next muted small', raw: true,
+            text: QF.i18n.t('下一步') + ':' + g.next.名稱 + due }));
+        }
+        box.appendChild(card);
+      });
+      return box;
+    }
+    function completeGoal(t) {
+      const r = T.complete(t.id);
+      if (r) { C.celebrate('task', QF.i18n.t('大目標達成!')); C.defaultComplete && QF.core.events.emit('task:changed'); }
+      draw();
+    }
+
     function draw() {
       const c = S.char();
       container.innerHTML = '';
@@ -50,6 +107,7 @@ QF.ui.pages.home = {
           C.h('div', { class: 'char-id' }, [
             C.h('div', { class: 'char-name', text: c.名稱, raw: true }),
             C.h('div', { class: 'char-title', text: QF.i18n.t(P.currentTitle()) + ' · Lv.' + c.level }),
+            classChips(c), // §14.3 職業 + 本職武器類型
           ]),
           C.h('div', { class: 'char-res' }, [
             C.h('div', { class: 'res', text: '💰 ' + U.fmt(c.gold) }),
@@ -85,6 +143,8 @@ QF.ui.pages.home = {
           ]),
         ]));
       }
+      const goals = goalBlock(); // §14.2 進行中的大目標
+      if (goals) leftKids.push(goals);
       leftKids.push(showcase(c));
       const leftCol = C.h('div', { class: 'home-left' }, leftKids);
 

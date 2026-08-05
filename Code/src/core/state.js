@@ -40,6 +40,7 @@ QF.core.state = (() => {
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
       todayCompletedCount: 0,
       stats: { tasksCompleted: 0, bossesKilled: 0, maxDayTasks: 0 },
+      achievements: {},          // §20.3 成就進度/達成時間
     };
   }
 
@@ -81,6 +82,52 @@ QF.core.state = (() => {
   function migrateDifficulties(ch) {
     const names = C().diffNames();
     (ch.tasks || []).forEach((t) => { if (!names.includes(t.難度)) t.難度 = DIFF_MIGRATE[t.難度] || '白銀'; });
+  }
+
+  /** 舊「里程碑」類型 → 一次性(§4.2 v1.3;母任務身分改由有無子任務判定),並補 autoSettle 預設 */
+  function migrateTaskTypes(ch) {
+    (ch.tasks || []).forEach((t) => {
+      if (t.類型 === '里程碑') t.類型 = '一次性';
+      if (t.autoSettle === undefined) t.autoSettle = true;   // 既有存檔維持自動結算,行為不變
+      if (t.parentReady === undefined) t.parentReady = false;
+    });
+  }
+
+  /**
+   * §9.8.2 補記「投入帳本」spent(v1.3)。
+   * 這就是對既有強化武器的補償:不是額外發東西,而是把玩家的歷史投入登記進帳,
+   * 讓他們拆解時拿得回應得的比例。刻意用 **v1.2.0 當時的舊公式** 回推 ——
+   * 用的是他們當初真正付的價,既不吃虧也不會產生套利。日後成本曲線再怎麼調都不影響已記帳的實例。
+   */
+  const V12_STONE = (n) => n * 2;          // v1.2 forge.stoneCost
+  const V12_GOLD = (n) => n * 30;          // v1.2 forge.goldCost
+  const V12_RARE_FROM = 10;                // v1.2 rareStoneFromLevel
+  function backfillSpent(inst) {
+    if (!inst || inst.spent) return;
+    const s = { stones: 0, rareStones: 0, gold: 0, mats: {} };
+    for (let n = 1; n <= (inst.level || 0); n++) {
+      s.stones += V12_STONE(n); s.gold += V12_GOLD(n);
+      if (n > V12_RARE_FROM) s.rareStones += 1;
+    }
+    const bt = inst.breakthrough || 0;
+    if (bt > 0) {
+      const gacha = QF.systems && QF.systems.gacha;
+      const it = gacha ? gacha.itemRef(inst.ref) : null;
+      const F = C().forge;
+      const tier = (it && F.btTierByRarity[it.稀有度]) || 'coarse';
+      const cat = (it && F.btCatBySubtype[it.子類型]) || null;
+      for (let n = 1; n <= bt; n++) {
+        const cost = F.btCost(n, tier);
+        if (cat) { const sid = 'bt_' + cat + '_' + tier; s.mats[sid] = (s.mats[sid] || 0) + cost.stone; }
+        for (const m in (cost.mats || {})) s.mats[m] = (s.mats[m] || 0) + cost.mats[m];
+      }
+    }
+    inst.spent = s;
+  }
+  function migrateSpent(ch) {
+    const inv = ch.inventory || (ch.inventory = {});
+    (inv.weapons || []).forEach(backfillSpent);
+    (inv.armorBag || []).forEach(backfillSpent);
   }
 
   /** 舊突破素材(重複武器)→ 新制通用突破石(§9.5 v1.2)。依武器稀有度換對應階級通用石。 */
@@ -163,7 +210,7 @@ QF.core.state = (() => {
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
-      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateBreakMats(ch); return ch; })
+      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateTaskTypes(ch); migrateBreakMats(ch); migrateSpent(ch); return ch; })
       : [newCharacter('冒險者')];
     return applyGrants({
       version: C().version,
@@ -174,6 +221,8 @@ QF.core.state = (() => {
         ? raw.activeCharacter : 0,
       characters: chars,
       codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
+      // §13.2 稱號/徽章的取得時間等中繼資料(舊存檔為空 → 詳情頁顯示「未記錄」,不造假資料)
+      codexMeta: (raw.codexMeta && typeof raw.codexMeta === 'object') ? raw.codexMeta : {},
       // guideSeen 預設 'migrated':既有存檔不再自動彈新手指南(仍可從設定頁開啟);
       // 全新角色的 settings 不含此鍵,因此只有新玩家會被自動帶一次。
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated' }, raw.settings),

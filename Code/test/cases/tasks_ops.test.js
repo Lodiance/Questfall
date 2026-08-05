@@ -11,7 +11,9 @@ I.commit(pv.rows);
 let c = S.char();
 const parent = c.tasks.find((t) => t.名稱 === '論文');
 const kids = c.tasks.filter((t) => parent && t.母任務id === parent.id);
-assert(parent && parent.類型 === '里程碑', '母任務已建立');
+// v1.3.0 §4.2:[里程碑] 已成為相容別名 → 解析為一次性;母任務身分由「有子任務」決定
+assert(parent && parent.類型 === '一次性', '母任務已建立(里程碑別名 → 一次性)');
+assert(T.hasChildren(parent), '有子任務 → 即為母任務');
 assert(kids.length === 2, '兩個子任務都正確關聯母任務(依母任務優先建立)');
 
 // preview:母任務不存在也不在批次 → 該列標錯

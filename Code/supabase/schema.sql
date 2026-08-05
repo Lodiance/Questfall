@@ -72,6 +72,8 @@ create table if not exists public.profiles (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+-- §21.4 展示徽章(玩家從已擁有的徽章中挑選,最多 3 枚;純 id 陣列,無自由文字)
+alter table public.profiles add column if not exists badges jsonb not null default '[]'::jsonb;
 
 -- 既有資料庫升級用(欄位已存在則略過)
 alter table public.profiles add column if not exists exp int not null default 0;

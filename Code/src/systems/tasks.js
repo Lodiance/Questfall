@@ -9,7 +9,12 @@ QF.systems.tasks = (() => {
   const events = () => QF.core.events;
   const char = () => QF.core.state.char();
 
-  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  /* §4.2 v1.3.0:「里程碑」類型已廢除 —— 自動結算早就擴大到「任何有子任務的任務」,
+   * 該類型不再有獨佔功能,且沒有子任務時會變成永遠無法完成的殭屍任務。
+   * 母任務身分改由「有沒有未封存的子任務」即時判定;舊資料與匯入格式仍接受此字面值。 */
+  const TYPES = ['一次性', '每日', '週期'];
+  const LEGACY_TYPE = { 里程碑: '一次性' };
+  const normType = (v) => (TYPES.includes(v) ? v : (LEGACY_TYPE[v] || '一次性'));
   const DIFFS = C().diffNames();
 
   function find(id) { return char().tasks.find((t) => t.id === id); }
@@ -49,7 +54,7 @@ QF.systems.tasks = (() => {
       id: utils().uuid(),
       名稱: String(fields.名稱 || '').trim(),
       描述: fields.描述 || '',
-      類型: TYPES.includes(fields.類型) ? fields.類型 : '一次性',
+      類型: normType(fields.類型),
       難度: DIFFS.includes(fields.難度) ? fields.難度 : DIFFS[1],
       截止日: fields.截止日 || null,
       標籤: Array.isArray(fields.標籤) ? fields.標籤 : [],
@@ -57,6 +62,8 @@ QF.systems.tasks = (() => {
       intervalDays: fields.intervalDays || null,
       weekdays: Array.isArray(fields.weekdays) ? fields.weekdays : [],
       lastCompletedDate: null,
+      autoSettle: fields.autoSettle !== false, // §4.2.1 子任務全完成後:true=自動結算 / false=解鎖手動結算
+      parentReady: false,
       建立時間: new Date().toISOString(),
       完成時間: null,
       狀態: '待辦',
@@ -113,9 +120,9 @@ QF.systems.tasks = (() => {
   function update(id, fields) {
     const t = find(id);
     if (!t) return;
-    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays'];
+    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays', 'autoSettle'];
     for (const k of allow) if (k in fields) t[k] = fields[k];
-    if (!TYPES.includes(t.類型)) t.類型 = '一次性';
+    t.類型 = normType(t.類型);
     if (!DIFFS.includes(t.難度)) t.難度 = DIFFS[1];
     if ('難度' in fields) rollLockedReward(t); // 改難度 → 重擲區間獎勵(§4.6、§4.7)
     state().persist();
@@ -214,8 +221,8 @@ QF.systems.tasks = (() => {
     gold *= (1 + pet.passiveBonus('gold'));
     stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
     const P = QF.systems.progression; // 防具套裝加成
-    exp *= (1 + P.armorSetBonus('exp'));
-    gold *= (1 + P.armorSetBonus('gold'));
+    exp *= (1 + P.armorSetBonus('exp') + QF.systems.forge.affixBonus('exp'));   // 套裝 + 武器詞條(§9.6.2)
+    gold *= (1 + P.armorSetBonus('gold') + QF.systems.forge.affixBonus('gold'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
       explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
@@ -246,14 +253,40 @@ QF.systems.tasks = (() => {
   }
 
   /**
+   * 完成任務後的世界進度與計數(§4.2.1)。
+   * v1.3.0 前母任務結算只加了 stats.tasksCompleted,以下全部漏算 ——
+   * 職業技能線計數、上位職晉升計數、單日完成數(影響教官試煉與隱藏職)、
+   * 探索度、冒險者挑戰計數、教官試煉進度、技能/隱藏職解鎖判定。
+   * ratio 只作用於「資源類」(探索度);件數類一律計 1,件數打折沒有意義。
+   */
+  function applyCompletionCounters(t, ratio) {
+    const c = char(); const today = utils().todayStr();
+    c.stats.tasksCompleted++;
+    c.classTaskCounter++;           // §7.5 職業技能線
+    if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
+    bumpDailyCount(c, today);
+    if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t, ratio); // 探索度/挑戰/教官(§2)
+    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
+    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
+    if (QF.systems.achievements) QF.systems.achievements.onTaskCompleted(t); // §20 成就
+  }
+
+  /**
    * 完成任務 — 核心結算(§4)。
-   * 母任務(里程碑或任何有子任務者)不可手動完成 → 由子任務全部完成後自動結算(§4.2)。
+   * 母任務不可直接完成:子任務全完成前按不動;全完成後依 autoSettle 自動結算或解鎖手動結算(§4.2.1)。
    */
   function complete(id) {
     const c = char();
     const t = find(id);
-    if (!t || t.狀態 === '封存' || t.類型 === '里程碑') return null;
-    if (hasChildren(t)) return null; // 母任務不可手動完成;需子任務全完成後自動結算
+    if (!t || t.狀態 === '封存') return null;
+    if (hasChildren(t)) {
+      // 已解鎖的母任務:玩家手動按下 → 立刻結算(仍走同一套打折與封頂)
+      if (t.parentReady && t.狀態 !== '完成') {
+        const list = settleParent(t.id);
+        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list }); }
+      }
+      return null;
+    }
     const today = utils().todayStr();
     if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
 
@@ -267,16 +300,9 @@ QF.systems.tasks = (() => {
       t.完成時間 = new Date().toISOString();
     }
 
-    c.stats.tasksCompleted++;
-    c.classTaskCounter++;           // §7.5 職業技能線
-    if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
-    bumpDailyCount(c, today);
-
+    applyCompletionCounters(t, 1);
     const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
     recomputeStreakOnComplete();
-    if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
-    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
-    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
 
     const bonus = rollBonus(t, rewards);            // §4.7 完成 Bonus
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
@@ -285,26 +311,65 @@ QF.systems.tasks = (() => {
     return Object.assign({}, rewards, { bonus, milestones });
   }
 
-  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.8 向下取整,同樣可觸發 Bonus)§4.2
+  /** 母任務是否「子任務全部完成」(§4.2.1) */
+  function childrenAllDone(parentId) {
+    const kids = char().tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
+    if (!kids.length) return false;
+    return kids.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
+  }
+  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用) */
+  function isParentReady(t) { return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady; }
+
+  /**
+   * §4.2.1 母任務獎勵封頂:防「神話母任務 + 一個青銅子任務」灌水。
+   * 規則只擋「子任務難度 > 母任務難度」而不擋反向,故必須以子任務的實際獎勵總和設上限。
+   */
+  function capParentRewards(parent, rew) {
+    const kids = char().tasks.filter((x) => x.母任務id === parent.id && x.狀態 !== '封存');
+    let sumExp = 0;
+    kids.forEach((k) => { const r = computeRewards(k, 1); sumExp += r.exp; });
+    const cap = Math.floor(sumExp * C().parentRewardCapRatio);
+    if (!rew.exp || rew.exp <= cap) return rew;
+    const f = cap / rew.exp;                       // 以 EXP 為基準等比縮放所有資源,維持獎勵組成比例
+    ['exp', 'gold', 'ap', 'explore', 'stoneCount'].forEach((k) => { rew[k] = Math.floor((rew[k] || 0) * f); });
+    rew.rareStoneRate = (rew.rareStoneRate || 0) * f;
+    rew.capped = true;
+    return rew;
+  }
+
+  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖 */
+  function settleParent(parentId, acc) {
+    acc = acc || [];
+    const c = char();
+    const parent = c.tasks.find((x) => x.id === parentId);
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc;
+    parent.狀態 = '完成';
+    parent.完成時間 = new Date().toISOString();
+    parent.parentReady = false;
+    const rew = applyRewards(capParentRewards(parent, computeRewards(parent, C().milestoneParentRewardRatio)));
+    const bonus = rollBonus(parent, rew);
+    applyCompletionCounters(parent, C().milestoneParentRewardRatio);
+    // 大目標達成:額外一張抽卡券(每個母任務限一次,必須真的做完所有子任務,天然防刷)
+    const cid = c.currentContinent || 'c1';
+    c.tickets[cid] = (c.tickets[cid] || 0) + C().parentGoalTicket;
+    rew.goalTicket = C().parentGoalTicket;
+    c.stats.parentGoalsCompleted = (c.stats.parentGoalsCompleted || 0) + 1;
+    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
+    acc.push({ task: parent, rewards: rew, bonus });
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    return acc;
+  }
+
+  /** 子步驟全部完成 → 依 autoSettle 自動結算或解鎖手動結算(§4.2.1)
    *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
   function settleMilestoneIfDone(parentId, acc) {
     acc = acc || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
-    const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
-    if (children.length === 0) return acc;
-    const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
-    if (!allDone) return acc;
-    parent.狀態 = '完成';
-    parent.完成時間 = new Date().toISOString();
-    const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
-    const bonus = rollBonus(parent, rew);
-    c.stats.tasksCompleted++;
-    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
-    acc.push({ task: parent, rewards: rew, bonus });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
-    return acc;
+    if (!childrenAllDone(parentId)) { if (parent.parentReady) parent.parentReady = false; return acc; }
+    if (parent.autoSettle === false) { parent.parentReady = true; return acc; } // 解鎖,等玩家按下
+    return settleParent(parentId, acc);
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
@@ -359,19 +424,60 @@ QF.systems.tasks = (() => {
   /** 今日應完成的每日任務清單 */
   function todayDailies() { return requiredDailies(utils().todayStr()); }
 
-  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者 */
+  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者
+   *  + **已解鎖待結算的母任務**(§14.2:那天最該被看見的就是它)。 */
   function todayList() {
     const today = utils().todayStr();
     const wd = utils().weekdayOf(today);
     return char().tasks.filter((t) => {
       if (t.狀態 === '封存') return false;
-      if (t.類型 === '里程碑') return false;
+      if (isParentReady(t)) return true;
       if (t.類型 === '每日') return withinDeadline(t, today)
         && ((t.weekdays || []).length === 0 || t.weekdays.includes(wd));
       if (t.類型 === '週期') return withinDeadline(t, today) && (isDue(t) || t.lastCompletedDate === today);
       if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
       return !!t.截止日 && t.截止日 <= today;
     });
+  }
+
+  // ---------- §14.2 主頁「進行中的大目標」 ----------
+  const isDone = (t) => (isRecurring(t) ? !!t.lastCompletedDate : t.狀態 === '完成');
+  /** 某任務底下的所有葉節點(真正要做的事);自己沒有子任務時就是自己 */
+  function leavesOf(id, seen) {
+    seen = seen || new Set(); if (seen.has(id)) return [];
+    seen.add(id);
+    const kids = char().tasks.filter((x) => x.母任務id === id && x.狀態 !== '封存');
+    if (!kids.length) { const self = find(id); return self ? [self] : []; }
+    return kids.reduce((acc, k) => acc.concat(leavesOf(k.id, seen)), []);
+  }
+  /** 下一步:最近一個未完成的葉子(有截止日的優先、其次建立順序)*/
+  function nextStepOf(t) {
+    const pend = leavesOf(t.id).filter((x) => !isDone(x));
+    if (!pend.length) return null;
+    return pend.slice().sort((a, b) => {
+      const da = a.截止日 || '9999-12-31', db = b.截止日 || '9999-12-31';
+      return da === db ? String(a.建立時間).localeCompare(String(b.建立時間)) : da.localeCompare(db);
+    })[0];
+  }
+  /** 進行中的大目標(根母任務);done/total 以葉節點計,多層巢狀才不會失真 */
+  function goalList() {
+    const c = char();
+    const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
+    return c.tasks.filter((t) => {
+      if (t.狀態 === '封存' || t.狀態 === '完成') return false;
+      if (t.母任務id && byId[t.母任務id] && byId[t.母任務id].狀態 !== '封存') return false; // 只取根
+      return hasChildren(t);
+    }).map((t) => {
+      const leaves = leavesOf(t.id);
+      const done = leaves.filter(isDone).length;
+      const next = nextStepOf(t);
+      return {
+        task: t, done, total: leaves.length,
+        ready: isParentReady(t),
+        overdue: leaves.some((x) => isOverdue(x)),
+        next,
+      };
+    }).sort((a, b) => (b.ready - a.ready) || (b.done / (b.total || 1) - a.done / (a.total || 1)));
   }
 
   /** 所有使用中的標籤(篩選器用) */
@@ -385,6 +491,7 @@ QF.systems.tasks = (() => {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
     exactDuplicate, sameNameActive, taskParentName, hasChildren, relationViolation,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
+    childrenAllDone, isParentReady, goalList, nextStepOf,
     TYPES, DIFFS,
   };
 })();

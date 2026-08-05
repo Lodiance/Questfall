@@ -4,7 +4,9 @@
  */
 QF.systems.importer = (() => {
   const DIFFS = QF.data.CONFIG.diffNames();
-  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  // §4.2 v1.3:「里程碑」類型已廢除,保留為匯入相容別名 → 解析為一次性
+  const TYPES = ['一次性', '每日', '週期'];
+  const TYPE_ALIAS = { 里程碑: '一次性' };
 
   const char = () => QF.core.state.char();
 
@@ -74,7 +76,7 @@ QF.systems.importer = (() => {
       let 難度 = '', 類型 = '一次性', intervalDays = null;
       for (const b of brackets) {
         if (DIFFS.includes(b)) 難度 = b;
-        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = b;
+        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = TYPE_ALIAS[b] || b;
         else if (/^週期[:：]?\s*(\d+)$/.test(b)) { 類型 = '週期'; intervalDays = parseInt(b.match(/(\d+)/)[1], 10); }
         else if (b === '週期') 類型 = '週期';
       }

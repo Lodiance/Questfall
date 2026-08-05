@@ -59,8 +59,14 @@ QF.systems.cloudsync = (() => {
   async function pushProfile() {
     const save = S().save;
     const ch = (save.characters || [])[save.activeCharacter] || {};
-    const title = (QF.systems.progression && QF.systems.progression.currentTitle)
-      ? QF.systems.progression.currentTitle() : null;
+    // §21.4 展示設定：玩家從「已擁有」的稱號/徽章中挑選（無自由文字）
+    const st = save.settings || {};
+    const title = (QF.systems.social && QF.systems.social.titleText)
+      ? QF.systems.social.titleText(st.displayTitle)
+      : ((QF.systems.progression && QF.systems.progression.currentTitle) ? QF.systems.progression.currentTitle() : null);
+    const owned = (save.codex && save.codex.badges) || [];
+    const badges = (st.displayBadges || []).filter((b) => owned.includes(b))
+      .slice(0, QF.data.CONFIG.displayBadgeMax);
     const { error } = await cloud().getClient().from(CFG().profileTable).upsert({
       owner: userId,
       display_name: ch.名稱 || '冒險者',
@@ -70,6 +76,7 @@ QF.systems.cloudsync = (() => {
       tower_floor: (ch.tower && ch.tower.floor) || 0,
       tasks_completed: (ch.stats && ch.stats.tasksCompleted) || 0,
       bosses_killed: (ch.stats && ch.stats.bossesKilled) || 0,
+      badges: badges,
     }, { onConflict: 'owner' });
     if (error) throw error;
   }

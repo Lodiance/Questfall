@@ -6,6 +6,7 @@ QF.ui.pages.codex = {
   render(container) {
     const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
     let tab = '武器';
+    let achCat = '全部';
 
     function allItems(type) {
       const out = [];
@@ -19,7 +20,7 @@ QF.ui.pages.codex = {
       const codex = S.save.codex;
       const page = C.h('div', { class: 'page codex' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '圖鑑' })]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '材料', '稱號', '徽章'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '材料', '稱號', '徽章', '成就'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawCollectibles(page, allItems('武器'), codex.weapons, true);
@@ -27,7 +28,8 @@ QF.ui.pages.codex = {
       else if (tab === '寵物') drawCollectibles(page, allItems('寵物'), codex.pets, false);
       else if (tab === '材料') drawMaterialsRef(page);
       else if (tab === '稱號') drawTitles(page, codex);
-      else drawBadges(page, codex);
+      else if (tab === '徽章') drawBadges(page, codex);
+      else drawAchievements(page);
 
       container.appendChild(page);
     }
@@ -83,120 +85,170 @@ QF.ui.pages.codex = {
       page.appendChild(scard);
     }
 
-    // ---------- 物品說明彈窗(§14)----------
-    const COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
-    const CONT_NAME = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
-    const PET_DESC = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
-    const PART_NAME = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
-
-    function describeFlavor(it) {
-      const L = QF.data.LORE || {};
-      if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
-      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
-      /* 每段先各自翻譯再組合。若先組合再翻,拼出來的整句永遠查不到字典 key;
-       * {稱謂} 也必須等 tone 翻完才代入,否則英文句子裡會留下中文詞。 */
-      const T = (s) => QF.i18n.t(s);
-      const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
-      if (it.類型 === '寵物') {
-        const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
-        return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
-      }
-      const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
-      const tone = T((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
-      return `「${base}${tone}」`;
-    }
-    function effectText(it) {
-      if (!it.效果) return '—';
-      if (it.效果.unlockClass) {
-        const cls = QF.systems.classes.classById(it.效果.unlockClass);
-        return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
-      }
-      return '特殊';
-    }
-    function sourceText(it) {
-      if (it.稀有度 === '禁忌') return '達成後現蹤';
-      if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
-      const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
-      return CONT_NAME(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
-    }
-    function statRows(it) {
-      const F = QF.systems.forge;
-      if (it.類型 === '防具') {
-        return [
-          ['部位', PART_NAME[it.部位] || it.部位],
-          ['攻擊力', String(Math.round(it.基礎ATK * COEFF(it.所屬大陸))), 'atk'],
-          ['特殊效果', effectText(it)],
-          ['獲得途徑', CONT_NAME(it.所屬大陸) + ' Boss 掉落'],
-        ];
-      }
-      if (it.類型 === '寵物') {
-        const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
-        return [
-          ['被動', `${PET_DESC[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
-          ['獲得途徑', sourceText(it)],
-        ];
-      }
-      const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * COEFF(it.所屬大陸)));
-      return [
-        ['攻擊力', atk, 'atk'],
-        ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
-        ['突破所需', F.btStoneNameForItem(it) || '—'],
-        ['特殊效果', effectText(it)],
-        ['獲得途徑', sourceText(it)],
-      ];
-    }
-    function openItemPopup(it) {
-      if (!document.getElementById('modal-layer')) return;
-      let close = () => {};
-      const rc = 'r-' + rarClass(it.稀有度);
-      const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
-        : it.類型 === '防具' ? ((PART_NAME[it.部位] || '防具') + ' · ' + CONT_NAME(it.所屬大陸))
-        : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CONT_NAME(it.所屬大陸)));
-      const table = C.h('table', { class: 'cx-table' });
-      statRows(it).forEach(([k, v, cls]) => table.appendChild(
-        C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
-      const box = [
-        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
-        C.h('div', { class: 'cx-icon', text: it.圖示 }),
-        C.h('div', { class: 'cx-name', text: it.名稱 }),
-        C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
-        C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
-        table,
-        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
-      ];
-      close = C.modal(box, { fullPage: true, title: '圖鑑', className: 'codex-pop ' + rc });
-    }
+    // ---------- 物品說明彈窗(§14):共用實作在 components.itemPopup ----------
+    const openItemPopup = (it) => C.itemPopup(it);
 
     function drawTitles(page, codex) {
       const c = S.char();
       const guild = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '公會階級' })]);
-      QF.data.CONFIG.titles.forEach(([min, name]) => {
-        const reached = c.level >= min;
-        guild.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: reached ? '' : 'muted', text: (reached ? '✓ ' : '🔒 ') + name }), C.h('span', { class: 'muted small', text: 'Lv.' + min })]));
+      QF.data.CONFIG.titles.forEach((row) => {
+        const min = row[0], name = row[1];
+        guild.appendChild(detailRow({ id: 'guild:' + min, kind: 'title', has: c.level >= min, 圖示: '✓',
+          名稱: name, 類別: '公會階級', 描述: '達到指定等級後自動獲得。',
+          條件文字: 'Lv.' + min, 短條件: 'Lv.' + min }));
       });
       page.appendChild(guild);
+
       const conq = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '征服稱號' })]);
       (QF.data.CONTINENTS || []).forEach((ct) => {
-        const has = codex.titles.includes('conquer:' + ct.id);
-        conq.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '✓ ' : '🔒 ') + ct.名稱 + '的征服者' }), C.h('span', { class: 'muted small', text: has ? '已獲得' : '擊破 Boss' })]));
+        conq.appendChild(detailRow({ id: 'conquer:' + ct.id, kind: 'title', has: codex.titles.includes('conquer:' + ct.id), 圖示: '✓',
+          名稱: ct.名稱 + '的征服者', 類別: '征服稱號', 描述: '擊破該大陸的關主後獲得。',
+          條件文字: '擊破 ' + ct.名稱 + ' Boss', 短條件: '擊破 Boss' }));
       });
       page.appendChild(conq);
+
+      const achT = (QF.data.ACHIEVEMENTS || []).filter((a) => (a.獎勵 || {}).title);
+      if (achT.length) {
+        const box = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '成就稱號' })]);
+        achT.forEach((a) => box.appendChild(detailRow({ id: 'ach:' + a.id, kind: 'title', has: codex.titles.includes('ach:' + a.id), 圖示: '⭐',
+          名稱: a.獎勵.title, 類別: '成就稱號', 描述: a.描述,
+          條件文字: '達成成就「' + a.名稱 + '」', 短條件: a.名稱 })));
+        page.appendChild(box);
+      }
     }
 
     function drawBadges(page, codex) {
       const card = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '冒險者挑戰徽章' })]);
       (QF.data.CONTINENTS || []).forEach((ct) => {
-        const has = codex.badges.includes(ct.id);
-        card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '🏅 ' : '🔒 ') + ct.名稱 + ' 挑戰徽章' }), C.h('span', { class: 'muted small', text: has ? '已通過' : '通過挑戰' })]));
+        card.appendChild(detailRow({ id: ct.id, kind: 'badge', has: codex.badges.includes(ct.id), 圖示: '\ud83c\udfc5',
+          名稱: ct.名稱 + ' 挑戰徽章', 類別: '冒險者挑戰', 描述: '在期限內完成該大陸的任務門檻。',
+          條件文字: '通過 ' + ct.名稱 + ' 的冒險者挑戰', 短條件: '通過挑戰' }));
       });
       page.appendChild(card);
+
+      const achB = (QF.data.ACHIEVEMENTS || []).filter((a) => (a.獎勵 || {}).badge);
+      const box = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '成就徽章' })]);
+      achB.forEach((a) => {
+        const has = codex.badges.includes('ach:' + a.id);
+        if (a.隱藏 && !has) return; // 隱藏成就未達成前不列於此（成就頁已有佔位）
+        box.appendChild(detailRow({ id: 'ach:' + a.id, kind: 'badge', has, 圖示: '\ud83c\udfc6',
+          名稱: a.名稱, 類別: '成就 · ' + a.類別, 描述: a.描述,
+          條件文字: a.描述, 短條件: a.類別 }));
+      });
+      page.appendChild(box);
+
+      // §21.2 回饋徽章（參與制：三類各自累積，拿到就停）
+      const fbBox = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '回饋徽章' })]);
+      (QF.data.CONFIG.feedbackCategories || []).forEach((cat) => {
+        if (cat.id === 'other') return; // 「其他」不計入徽章
+        (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
+          const id = 'fb:' + cat.id + ':' + tier.id;
+          fbBox.appendChild(detailRow({ id, kind: 'badge', has: codex.badges.includes(id), 圖示: tier.圖示,
+            名稱: cat.名稱 + ' · ' + tier.名稱, 類別: '意見回饋',
+            描述: '回饋不發任何遊戲資源，只給榮譽徽章。',
+            條件文字: QF.i18n.fmt('累積 {n} 則有效回饋', { n: tier.count }),
+            短條件: QF.i18n.fmt('{n} 則', { n: tier.count }) }));
+        });
+      });
+      page.appendChild(fbBox);
+    }
+
+    // ---------- §14.4 稱號/徽章詳情彈窗 ----------
+    /** codexMeta 記的取得時間；舊存檔沒有 → 誠實顯示「未記錄」而不是造假資料 */
+    function gotAt(id) {
+      const meta = (S.save.codexMeta || {})[id];
+      return meta && meta.at ? meta.at.slice(0, 10) : null;
+    }
+    function openBadgePopup(o) {
+      let close = () => {};
+      const at = gotAt(o.id);
+      const rows = [
+        ['類別', o.類別],
+        ['取得條件', o.條件文字],
+        ['達成時間', o.has ? (at || '未記錄（版本更新前取得）') : '尚未取得'],
+      ];
+      const table = C.h('table', { class: 'cx-table' });
+      rows.forEach(([k, v]) => table.appendChild(C.h('tr', {}, [
+        C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v', text: v })])));
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+        C.h('div', { class: 'cx-icon', text: o.has ? o.圖示 : '\ud83d\udd12' }),
+        C.h('div', { class: 'cx-name', text: o.名稱 }),
+        C.h('div', { class: 'cx-flavor', text: o.描述 || '' }),
+        table,
+      ];
+      if (o.has && o.kind === 'title') {
+        box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '設為顯示稱號',
+          onClick: () => { S.save.settings.displayTitle = o.id; S.persist(); C.toast('已設為顯示稱號', 'success'); close(); } })]));
+      }
+      box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn', text: '關閉', onClick: () => close() })]));
+      close = C.modal(box, { fullPage: true, title: o.kind === 'title' ? '稱號' : '徽章', className: 'codex-pop' });
+    }
+    /** 可點開的一列（稱號/徽章共用） */
+    function detailRow(o) {
+      return C.h('div', { class: 'kv kv-click', onClick: () => openBadgePopup(o) }, [
+        C.h('span', { class: o.has ? '' : 'muted', text: (o.has ? o.圖示 + ' ' : '\ud83d\udd12 ') + o.名稱 }),
+        C.h('span', { class: 'muted small', text: o.has ? (gotAt(o.id) || '已獲得') : o.短條件 }),
+      ]);
+    }
+
+    // ---------- §20.5 成就子頁 ----------
+    function drawAchievements(page) {
+      const A = QF.systems.achievements;
+      const sum = A.summary();
+      page.appendChild(C.h('div', { class: 'section-head' }, [
+        C.h('span', { text: '成就' }), C.h('span', { class: 'muted', text: sum.done + ' / ' + sum.total })]));
+      page.appendChild(C.progressBar(sum.done, sum.total || 1, 'exp'));
+      const cats = ['全部'].concat(A.categories());
+      page.appendChild(C.h('div', { class: 'chip-row' }, cats.map((k) =>
+        C.h('button', { class: 'tab mini' + (achCat === k ? ' on' : ''), text: k, onClick: () => { achCat = k; draw(); } }))));
+
+      const list = A.visibleList().filter((a) => achCat === '全部' || a.類別 === achCat);
+      // 排序：未完成且進度高的排最前面 —— 玩家一打開就看到「再做 2 個就達成」
+      const rows = list.map((a) => ({ a, p: A.progressOf(a) }))
+        .sort((x, y) => (x.p.done - y.p.done) || (y.p.pct - x.p.pct));
+      const box = C.h('div', { class: 'ach-list' });
+      rows.forEach((row) => {
+        const a = row.a, p = row.p;
+        const hidden = a.隱藏 && !p.done;
+        const pct = Math.round(p.pct * 100);
+        box.appendChild(C.h('div', { class: 'ach-card' + (p.done ? ' done' : '') + (hidden ? ' secret' : ''),
+          onClick: () => openAchPopup(a, p, hidden) }, [
+          C.h('div', { class: 'ach-head' }, [
+            C.h('span', { class: 'ach-name', text: hidden ? '？？？' : a.名稱 }),
+            C.h('span', { class: 'ach-state', text: p.done ? '✓' : (p.cur + '/' + p.target + (p.unit || '')) }),
+          ]),
+          C.h('div', { class: 'muted small', text: hidden ? QF.i18n.fmt('隱藏成就 · {c}', { c: a.類別 }) : a.描述 }),
+          p.done ? null : C.h('div', { class: 'bar ach-bar' }, [C.h('div', { class: 'bar-fill', style: { width: pct + '%' } })]),
+        ]));
+      });
+      page.appendChild(box);
+      page.appendChild(C.h('p', { class: 'muted small', style: { marginTop: '10px' },
+        text: '註：累計型成就（任務數、等級、圖鑑…）會回溯既有進度；需要時間區間的成就（N 天內完成 M 個、連續 N 天）自本版起算。' }));
+    }
+    function openAchPopup(a, p, hidden) {
+      const A = QF.systems.achievements;
+      const rew = a.獎勵 || {};
+      const parts = [];
+      if (rew.badge) parts.push(QF.i18n.t('徽章') + '「' + a.名稱 + '」');
+      if (rew.title) parts.push(QF.i18n.t('稱號') + '「' + rew.title + '」');
+      if (rew.tickets) parts.push(QF.i18n.fmt('\ud83c\udf9f 抽卡券 ×{n}', { n: rew.tickets }));
+      openBadgePopup({
+        id: 'ach:' + a.id, kind: 'badge', has: p.done, 圖示: '\ud83c\udfc6',
+        名稱: hidden ? '？？？' : a.名稱,
+        描述: hidden ? QF.i18n.t('達成後揭曉') : a.描述,
+        類別: a.類別 + (A.isRetroactive(a) ? QF.i18n.t('（可回溯）') : QF.i18n.t('（自本版起算）')),
+        條件文字: hidden ? '？？？' : (a.描述 + (p.done ? '' : ' · ' + p.cur + '/' + p.target + (p.unit || ''))),
+        短條件: '',
+        獎勵文字: parts.join(' · '),
+      });
     }
 
     function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
 
     const handler = () => draw();
-    ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.on(e, handler));
-    this._off = () => ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.off(e, handler));
+    ['gacha:result', 'save:written', 'boss:defeated', 'achievement:done'].forEach((e) => evs.on(e, handler));
+    this._off = () => ['gacha:result', 'save:written', 'boss:defeated', 'achievement:done'].forEach((e) => evs.off(e, handler));
     draw();
   },
 };
