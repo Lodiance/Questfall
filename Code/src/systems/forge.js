@@ -18,26 +18,49 @@ QF.systems.forge = (() => {
     return Math.round(base * (1 + (breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
   }
 
-  /** 武器實體目前 ATK = 有效基礎 + 強化等級 × round(有效基礎×0.06) */
+  /** §9.6.1 武器實體目前 ATK = round( base × [ (1 + 0.10×突破數) + M(強化等級) ] )
+   *  ——「累積後才取整」,不再每級各自取整;M(L) 對所有稀有度相同,故 ATK 與 base 嚴格成正比。 */
   function weaponATK(inst) {
     const item = itemRef(inst.ref);
     if (!item) return 0;
     const scale = item.所屬大陸 === 'tower' ? C().tower.atkScale(inst.towerFloor || 1) : coeff(item.所屬大陸);
     const base = Math.round(item.基礎ATK * scale);
-    const per = Math.max(1, Math.round(base * 0.06));
-    const btBase = Math.round(base * (1 + (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
-    return btBase + (inst.level || 0) * per;
+    const bt = (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus;
+    return Math.round(base * (1 + bt + C().forge.atkMultAtLevel(inst.level || 0)));
+  }
+
+  /** 池條目在「還沒入手」時的 ATK(製作預覽用,§9.8.1):等同 level 0 / 突破 0 的實例 */
+  function previewATK(item) {
+    if (!item) return 0;
+    const scale = item.所屬大陸 === 'tower' ? C().tower.atkScale(char().tower.floor || 1) : coeff(item.所屬大陸);
+    return Math.round(item.基礎ATK * scale);
   }
 
   function findW(id) { return (char().inventory.weapons || []).find((w) => w.iid === id); }
-  function enhanceCap(inst) {
-    const item = itemRef(inst.ref);
-    return (C().forge.enhanceCap[item.稀有度]) || 10;
+  /** 該稀有度的「原始」強化上限(不含突破加成) */
+  function baseCap(inst) { const item = itemRef(inst.ref); return (item && C().forge.enhanceCap[item.稀有度]) || 10; }
+  /** §9.6.2 每次突破 enhanceCap +2 —— 突破真的打開天花板,而不只是加數值 */
+  function enhanceCap(inst) { return baseCap(inst) + (inst.breakthrough || 0) * C().forge.breakthroughCapBonus; }
+  /** §9.6.1 從第幾級起需要稀有強化石(相對該稀有度原始上限,不再是寫死的絕對等級) */
+  function rareStoneFrom(inst) { return Math.ceil(baseCap(inst) * C().forge.rareStoneCapRatio); }
+
+  /** §9.8.2 投入帳本:每次強化/突破把「實際扣掉的量」記進實例。
+   *  不用公式回推的理由:成本曲線之後還會調,回推會讓返還與當初投入對不上(過貴→套利、過便宜→老玩家吃虧)。 */
+  function spentOf(inst) {
+    if (!inst.spent) inst.spent = { stones: 0, rareStones: 0, gold: 0, mats: {} };
+    if (!inst.spent.mats) inst.spent.mats = {};
+    return inst.spent;
   }
+  function addSpent(inst, cost) {
+    const s = spentOf(inst);
+    s.stones += cost.stones || 0; s.rareStones += cost.rareStones || 0; s.gold += cost.gold || 0;
+    for (const m in (cost.mats || {})) s.mats[m] = (s.mats[m] || 0) + cost.mats[m];
+  }
+
   /** 強化 L→L+1 成本(§9.6:n=目標等級)*/
   function enhanceCost(inst) {
     const n = (inst.level || 0) + 1;
-    return { stones: C().forge.stoneCost(n), gold: C().forge.goldCost(n), rareStones: n > C().forge.rareStoneFromLevel ? 1 : 0 };
+    return { stones: C().forge.stoneCost(n), gold: C().forge.goldCost(n), rareStones: n > rareStoneFrom(inst) ? 1 : 0 };
   }
 
   function enhance(instanceId) {
@@ -50,7 +73,8 @@ QF.systems.forge = (() => {
     if (cost.rareStones > 0 && c.rareStones < cost.rareStones) return { ok: false, msg: '稀有強化石不足' };
     c.stones -= cost.stones; c.gold -= cost.gold; c.rareStones -= cost.rareStones;
     inst.level = (inst.level || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    addSpent(inst, cost);
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true };
   }
 
@@ -89,10 +113,31 @@ QF.systems.forge = (() => {
     if (!info.stoneId) return { ok: false, msg: '此武器類型無對應突破石' };
     const mats = c.inventory.materials || (c.inventory.materials = {});
     for (const x of info.need) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足(需 ${x.need})` };
-    for (const x of info.need) mats[x.id] -= x.need;
+    const spentMats = {};
+    for (const x of info.need) { mats[x.id] -= x.need; spentMats[x.id] = (spentMats[x.id] || 0) + x.need; }
+    addSpent(inst, { mats: spentMats });
     inst.breakthrough = (inst.breakthrough || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true };
+    const affix = grantAffixIfDue(inst); // §9.6.2 每 2 次突破解一個詞條槽
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, affix };
+  }
+
+  // ----- §9.6.2 詞條(突破的「質變」層)-----
+  function affixSlots(inst) { return Math.floor((inst.breakthrough || 0) / C().forge.affixPerBreakthrough); }
+  function affixById(id) { return C().forge.affixPool.find((a) => a.id === id) || null; }
+  function affixesOf(inst) { return (inst && inst.affixes ? inst.affixes : []).map(affixById).filter(Boolean); }
+  function grantAffixIfDue(inst) {
+    const list = inst.affixes || (inst.affixes = []);
+    if (list.length >= affixSlots(inst)) return null;
+    const pool = C().forge.affixPool.filter((a) => !list.includes(a.id)); // 同一把不重複同詞條
+    if (!pool.length) return null;
+    const pick = pool[(Math.random() * pool.length) | 0];
+    list.push(pick.id);
+    return pick;
+  }
+  /** 目前裝備武器的詞條加成(依 type 累加;與寵物/套裝被動同套用方式) */
+  function affixBonus(type) {
+    return affixesOf(equippedInstance()).reduce((s, a) => s + (a.type === type ? a.value : 0), 0);
   }
 
   /** 通用石 → 類型石 合成(§9.5)。cat=劍/刃/…(非 uni),tier=coarse/fine/myth */
@@ -114,7 +159,7 @@ QF.systems.forge = (() => {
     for (const x of cost) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足` };
     for (const x of cost) mats[x.id] -= x.need;
     mats[outId] = (mats[outId] || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: outId };
   }
 
@@ -123,14 +168,14 @@ QF.systems.forge = (() => {
     const c = char(); const inst = findW(instanceId);
     if (!inst) return;
     c.equippedWeapon = inst.iid;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
 
   /** 卸下武器(可赤手;總攻擊力只剩基礎值 + 防具) */
   function unequip() {
     const c = char();
     c.equippedWeapon = null;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
 
   function equippedInstance() {
@@ -167,23 +212,55 @@ QF.systems.forge = (() => {
     const iid = QF.core.utils.uuid();
     c.inventory.weapons.push({ iid, ref: r.產出武器, level: 0, breakthrough: 0 });
     const s = QF.core.state.save; if (!s.codex.weapons.includes(r.產出武器)) s.codex.weapons.push(r.產出武器);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: r.產出武器 };
   }
-  /** 依稀有度預覽拆解/分解可得材料(UI 拆解前顯示明細用;結果本身是固定值,非抽選) */
+  /** 依稀有度預覽拆解「基礎」部分(不含投入返還) */
   function dismantlePreview(rarity) { return (C().dismantle[rarity]) || {}; }
+
+  /**
+   * §9.8.2 拆解返還 = 稀有度基礎表 + 投入帳本 × 回收率(全部向下取整)。
+   * 舊制只查稀有度表,完全忽略 level 與 breakthrough —— +15 的傳說拆出來跟剛抽到的 +0 一模一樣。
+   * 回傳 { base:{}, refund:{ mats:{}, stones, rareStones, gold }, total:{} } 供 UI 分兩段顯示。
+   */
+  function dismantleYield(inst) {
+    const item = itemRef(inst.ref) || {};
+    const R = C().dismantleRefund;
+    const base = Object.assign({}, (C().dismantle[item.稀有度]) || {});
+    const s = inst.spent || {};
+    const refund = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    refund.stones = Math.floor((s.stones || 0) * R.stones);
+    refund.rareStones = Math.floor((s.rareStones || 0) * R.rareStones);
+    refund.gold = Math.floor((s.gold || 0) * R.gold);
+    for (const m in (s.mats || {})) {
+      const rate = m.indexOf('bt_') === 0 ? R.breakStones : R.mats; // 突破石回收率較低(重投資,拆解應該痛)
+      const n = Math.floor(s.mats[m] * rate);
+      if (n > 0) refund.mats[m] = n;
+    }
+    const total = Object.assign({}, base);
+    for (const m in refund.mats) total[m] = (total[m] || 0) + refund.mats[m];
+    // 保底:+0 的低階武器拆解也不該完全空手
+    for (const m in (R.floor || {})) {
+      if (m === 'stones') continue;
+      if (!total[m]) total[m] = R.floor[m];
+    }
+    const stones = Math.max(refund.stones, (R.floor && R.floor.stones) || 0);
+    return { base, refund, total, stones, rareStones: refund.rareStones, gold: refund.gold };
+  }
+
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
     if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
     if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
     const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
-    const item = itemRef(list[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const y = dismantleYield(list[i]);
     const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
     list.splice(i, 1);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true, got };
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
   }
 
   // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
@@ -194,14 +271,14 @@ QF.systems.forge = (() => {
     const item = itemRef(a.ref); if (!item || !item.部位) return;
     if (!c.armor) c.armor = { head: null, chest: null, feet: null };
     c.armor[item.部位] = iid;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
-  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed'); }
   /** 依 iid 卸下(UI 由防具卡片操作時用,不需先知道部位) */
   function unequipArmorByIid(iid) {
     const c = char(); if (!c.armor) return;
     Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
   /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
   function dismantleArmor(iid) {
@@ -209,12 +286,13 @@ QF.systems.forge = (() => {
     const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
     if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
     const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
-    const item = itemRef(bag[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
     const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
     bag.splice(i, 1);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true, got };
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
   }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
@@ -243,7 +321,7 @@ QF.systems.forge = (() => {
     for (const id in cost) if ((mats[id] || 0) < cost[id]) return { ok: false, msg: `${matMeta(id).名稱}不足(需 ${cost[id]})` };
     for (const id in cost) mats[id] -= cost[id];
     (c.armorSetBreakthrough || (c.armorSetBreakthrough = {}))[cid] = true;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true };
   }
 
@@ -259,7 +337,8 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview,
+  return { weaponATK, previewATK, enhance, enhanceCost, enhanceCap, baseCap, rareStoneFrom, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview, dismantleYield,
+           affixSlots, affixById, affixesOf, affixBonus,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();

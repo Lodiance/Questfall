@@ -10,12 +10,18 @@ assert(Math.round(c.continents.c1.explore)===10,'完成中任務 → 探索度 +
 // 戰鬥機制:傷害與破甲增益
 c.ap=10; c.continents.c1.explore=90;
 assert(K.start({kind:'continent',id:'boss_c1'}).ok,'開戰成功');
+// v1.3.0 §6.3 單次四捨五入 + §6.8 Boss DEF 減傷
+const MIT = 1 - QF.data.CONFIG.combat.mitigation(QF.data.BOSSES.find((b) => b.id === 'boss_c1').def);
+const dmgOf = (mult, amp) => Math.max(1, Math.round(22 * mult * (amp || 1) * MIT));
 const d1=K.useSkill('sk_swift');
-assert(d1.dmg===17,'疾斬傷害 17(v1.2 倍率降為0.8)');
+assert(d1.dmg===dmgOf(0.8),'疾斬傷害 = round(22×0.8×減傷)');
 const d2=K.useSkill('sk_break');
-assert(d2.dmg===17,'破甲傷害 17(×0.8)');
+assert(d2.dmg===dmgOf(0.8),'破甲傷害 = round(22×0.8×減傷)');
+// v1.3.0 §19.5:破甲改為「降低目標 DEF」—— 不再是自我增益,而是真正削弱敵方
+const MIT2 = 1 - QF.data.CONFIG.combat.mitigation(QF.data.BOSSES.find((b) => b.id === 'boss_c1').def - 40);
 const d3=K.useSkill('sk_swift');
-assert(d3.dmg===21,'破甲增益後疾斬 21(×0.8×1.2)');
+assert(d3.dmg===Math.max(1, Math.round(22 * 0.8 * MIT2)),'破甲後疾斬傷害提高(目標 DEF 降 40)');
+assert(d3.dmg > d1.dmg,'降防對所有攻擊都生效');
 K.retreat();
 
 // 失敗結算:AP 耗盡

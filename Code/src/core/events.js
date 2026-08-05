@@ -12,6 +12,12 @@ QF.core.events = (() => {
   const listeners = {};
   function on(event, fn) { (listeners[event] ||= []).push(fn); }
   function off(event, fn) { listeners[event] = (listeners[event] || []).filter((f) => f !== fn); }
-  function emit(event, payload) { (listeners[event] || []).forEach((f) => f(payload)); }
+  /* 單一訂閱者拋錯不得中斷其餘訂閱者,也不得往上炸掉發送端 ——
+   * 例如 Boss 結算內 emit 若被監聽器炸斷,結算畫面就永遠不會出現(§6.6.1)。 */
+  function emit(event, payload) {
+    (listeners[event] || []).slice().forEach((f) => {
+      try { f(payload); } catch (e) { console.error('事件處理失敗:' + event, e); }
+    });
+  }
   return { on, off, emit };
 })();

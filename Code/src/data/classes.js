@@ -14,7 +14,7 @@ QF.data.CLASSES = [
   { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.20 },
     skills: [
       { id: 'sk_great_1', 名稱: '裂地斬',   AP消耗: 5,  倍率: 3.0, 效果: { type: 'none' } },
-      { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
+      { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, cd: 2, 效果: { type: 'none' } }, // v1.3:硬直→CD
       { id: 'sk_great_3', 名稱: '破軍之勢', AP消耗: 10, 倍率: 6.0, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.05 } },
     ] },
   { id: 'cls_dual',   名稱: '影舞者', 武器類型: '雙刀',     被動: { type: 'combo_stack_amp', value: 0.5 },
@@ -31,7 +31,7 @@ QF.data.CLASSES = [
     ] },
   { id: 'cls_bow',    名稱: '遊俠',   武器類型: '弓',       被動: { type: 'daily_gold', value: 0.25 },
     skills: [
-      { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'none' } },
+      { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'heat', value: 0.25 } }, // v1.3:同招連續使用遞增
       { id: 'sk_bow_2', 名稱: '三連矢', AP消耗: 3, 倍率: 0.7, hits: 3, 效果: { type: 'none' } },
       { id: 'sk_bow_3', 名稱: '破魔箭', AP消耗: 6, 倍率: 3.5, 效果: { type: 'vs_tower_bonus', value: 0.2 } }, // 對塔層主 +20%
     ] },
@@ -45,7 +45,7 @@ QF.data.CLASSES = [
     skills: [
       { id: 'sk_ham_1', 名稱: '錘擊',   AP消耗: 3,  倍率: 1.8, 效果: { type: 'none' } },
       { id: 'sk_ham_2', 名稱: '震盪波', AP消耗: 6,  倍率: 3.2, 效果: { type: 'debuff_amp', value: 0.4, duration: 1 } },
-      { id: 'sk_ham_3', 名稱: '天崩',   AP消耗: 12, 倍率: 8.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+      { id: 'sk_ham_3', 名稱: '天崩',   AP消耗: 12, 倍率: 8.0, cd: 3, 效果: { type: 'none' } }, // v1.3:硬直→CD
     ] },
   { id: 'cls_staff',  名稱: '秘術師', 武器類型: '法杖',     被動: { type: 'instructor_ap_discount', value: 1, min: 1 },
     skills: [
@@ -60,13 +60,13 @@ QF.data.UPGRADE_CLASSES = [
   { id: 'up_saint', 名稱: '劍聖', parent: 'cls_sword', 武器類型: '單手劍', 被動: { type: 'exp_all', value: 0.10 }, 特色: { extraSkillSlot: 1 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'debuff_amp', value: 0.25, duration: 3 } },
+      { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'combo_amp_next', value: 1.0 } }, // v1.3:下次連斬堆疊加倍
       { id: 'sk_saint_2', 名稱: '天翔劍', 來源: '職業', AP消耗: 9, 倍率: 5.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.6 } },
     ] },
   { id: 'up_overlord', 名稱: '霸王', parent: 'cls_great', 武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.35 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.2, duration: 1 } },
+      { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'ap_refund_flat', threshold: 40, value: 3 } }, // v1.3:移除硬直
       { id: 'sk_hao_2', 名稱: '天霸絕', 來源: '職業', AP消耗: 12, 倍率: 7.5, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.07 } },
     ] },
   { id: 'up_phantom', 名稱: '幻刃', parent: 'cls_dual', 武器類型: '雙刀', 被動: { type: 'combo_stack_amp', value: 0.80 },
@@ -90,19 +90,19 @@ QF.data.UPGRADE_CLASSES = [
   { id: 'up_reaper', 名稱: '死神', parent: 'cls_dagger', 武器類型: '匕首', 被動: { type: 'small_exp_mult', value: 2.5 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_rpr_1', 名稱: '影縫', 來源: '職業', AP消耗: 3, 倍率: 1.0, 效果: { type: 'debuff_amp', value: 0.2, duration: 4 } },
+      { id: 'sk_rpr_1', 名稱: '影縫', 來源: '職業', AP消耗: 3, 倍率: 1.6, 效果: { type: 'execute', threshold: 0.3, value: 2.5 } }, // v1.3:殘血處決
       { id: 'sk_rpr_2', 名稱: '死亡宣告', 來源: '職業', AP消耗: 6, 倍率: 4.0, 效果: { type: 'low_ap_mult', threshold: 15, value: 1.6 } },
     ] },
   { id: 'up_titan', 名稱: '破山神', parent: 'cls_hammer', 武器類型: '戰錘', 被動: { type: 'stone_rate_add', value: 0.25 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
       { id: 'sk_ttn_1', 名稱: '崩地', 來源: '職業', AP消耗: 6, 倍率: 3.6, 效果: { type: 'debuff_amp', value: 0.45, duration: 1 } },
-      { id: 'sk_ttn_2', 名稱: '天地崩壞', 來源: '職業', AP消耗: 14, 倍率: 9.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+      { id: 'sk_ttn_2', 名稱: '天地崩壞', 來源: '職業', AP消耗: 14, 倍率: 9.0, cd: 3, 效果: { type: 'ap_spent_threshold', threshold: 40, value: 1.22 } }, // v1.3:硬直→CD+怒氣爆發
     ] },
   { id: 'up_sage', 名稱: '大賢者', parent: 'cls_staff', 武器類型: '法杖', 被動: { type: 'instructor_ap_discount', value: 2, min: 1 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_sage_1', 名稱: '禁咒', 來源: '職業', AP消耗: 4, 倍率: 0, 效果: { type: 'debuff_amp', value: 0.45, duration: 3 } },
+      { id: 'sk_sage_1', 名稱: '禁咒', 來源: '職業', AP消耗: 4, 倍率: 1.0, 效果: { type: 'debuff_amp', value: 0.45, duration: 3 } }, // v1.3:加少量傷害
       { id: 'sk_sage_2', 名稱: '終焉魔導', 來源: '職業', AP消耗: 10, 倍率: 6.5, 效果: { type: 'buff_synergy', value: 0.4 } },
     ] },
 ];

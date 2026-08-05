@@ -32,6 +32,7 @@ const BUILD_ORDER = [
   'data/recipes.js',
   'data/armor.js',
   'data/lore.js',
+  'data/achievements.js',   // §20 成就
   // core
   'core/utils.js',
   'core/events.js',
@@ -43,6 +44,7 @@ const BUILD_ORDER = [
   'systems/gacha.js',
   'systems/forge.js',
   'systems/pets.js',
+  'systems/achievements.js', // §20 成就(條件引擎與教官試煉共用)
   'systems/classes.js',
   'systems/importer.js',
   'systems/ai_prompt.js',

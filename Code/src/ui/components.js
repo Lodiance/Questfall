@@ -144,6 +144,9 @@ QF.ui.components = (() => {
   /** 開啟疊層(清空內容 + 鎖背景);回傳 layer */
   function openLayer(extraClass) {
     const layer = document.getElementById('modal-layer');
+    // #modal-layer 是全域唯一疊層,開新的會清掉舊的。這在正常流程不該發生;
+    // 若發生就是有東西被無聲吃掉(§6.6.1 的成因之一),留下線索方便追。
+    if (!layer.hidden && layer.children.length) console.warn('疊層被覆蓋:已有開啟中的浮窗又開新的');
     layer.hidden = false;
     layer.innerHTML = '';
     layer.className = extraClass || '';
@@ -315,7 +318,13 @@ QF.ui.components = (() => {
     ];
     if (doneToday) {
       kids.push(h('span', { class: 'task-done-mark', html: '✓' }));
-    } else if (opts.showComplete !== false && task.類型 !== '里程碑' && !QF.systems.tasks.hasChildren(task)) {
+    } else if (opts.showComplete !== false && QF.systems.tasks.isParentReady(task)) {
+      // §4.2.1 子任務全完成、設為手動結算的母任務 → 這裡就是「完成大目標」的入口
+      kids.push(h('button', {
+        class: 'task-check ready', 'aria-label': '完成大目標', html: '🏁',
+        onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },
+      }));
+    } else if (opts.showComplete !== false && !QF.systems.tasks.hasChildren(task)) {
       kids.push(h('button', {
         class: 'task-check', 'aria-label': '完成任務', html: '✓',
         onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },
@@ -452,6 +461,7 @@ QF.ui.components = (() => {
       描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
+      autoSettle: task ? task.autoSettle !== false : true,
     };
     // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
@@ -478,6 +488,14 @@ QF.ui.components = (() => {
     }));
     const wdRow = h('div', { class: 'field cond' }, [h('label', { text: '每週指定(空=每天)' }), h('div', { class: 'wd-row' }, wdBtns)]);
     const intervalRow = h('div', { class: 'field cond' }, [h('label', { text: '週期間隔(天)' }), intervalIn]);
+    // §4.2.1 子任務全完成後的結算方式(只有「已經是母任務」時才有意義,故動態顯示)
+    const autoBox = h('span', { class: 'chk-box' + (f.autoSettle ? ' on' : '') });
+    const autoRow = h('div', { class: 'field cond' }, [
+      h('div', { class: 'chk-row', onClick: () => { f.autoSettle = !f.autoSettle; autoBox.classList.toggle('on', f.autoSettle); } },
+        [autoBox, h('span', { text: '子任務全部完成時自動結算' })]),
+      h('div', { class: 'muted small', text: '取消勾選 → 改為解鎖「完成大目標」由你親手按下' }),
+    ]);
+    autoRow.style.display = (isEdit && T.hasChildren(task)) ? '' : 'none';
     const rewardNote = h('div', { class: 'reward-note' });
     function updateReward() {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
@@ -502,10 +520,11 @@ QF.ui.components = (() => {
       intervalRow, wdRow,
       h('div', { class: 'field-row' }, [
         h('div', { class: 'field' }, [h('label', { text: '截止日(選填)' }), dateIn]),
-        h('div', { class: 'field' }, [h('label', { text: '母任務(里程碑)' }), parentSel]),
+        h('div', { class: 'field' }, [h('label', { text: '母任務' }), parentSel]),
       ]),
       h('div', { class: 'field' }, [h('label', { text: '標籤' }), tagIn]),
       h('div', { class: 'field' }, [h('label', { text: '描述' }), descIn]),
+      autoRow,
       rewardNote,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
@@ -520,6 +539,7 @@ QF.ui.components = (() => {
               母任務id: parentSel.value || null,
               intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
+              autoSettle: f.autoSettle,
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
             const rv = T.relationViolation(fields, isEdit ? task.id : null); // §4 母子級別/類型規則
@@ -577,29 +597,54 @@ QF.ui.components = (() => {
 
   /** 意見回饋表單(設定頁「意見回饋」卡片觸發,僅 online 模式);分類 + 內容,送出到 systems/feedback */
   function feedbackModal() {
-    const cats = QF.data.CONFIG.feedbackCategories;
+    const FB = QF.systems.feedback, CFG = QF.data.CONFIG;
+    const cats = CFG.feedbackCategories;
     const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
-    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500', placeholder: '請描述你遇到的問題或建議…' });
+    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500',
+      placeholder: '請描述你遇到的問題或建議（越具體越有幫助）…' });
+    // §21.3 規則透明：次數、進度、今日剩餘都直接寫出來，玩家知道規則就不會亂灌
+    const hint = h('div', { class: 'muted small fb-hint' });
+    function refresh() {
+      const cat = catSel.value;
+      const p = FB.progress(cat);
+      const left = FB.remainingToday(cat);
+      const tierTxt = p.next
+        ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
+        : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count });
+      hint.textContent = tierTxt + ' · ' + QF.i18n.fmt('今日還可送 {n} 則', { n: left });
+    }
+    catSel.addEventListener('change', refresh);
+    msgIn.addEventListener('input', refresh);
+    refresh();
+
     const submitBtn = h('button', {
       class: 'btn primary', text: '送出',
       onClick: async () => {
         const msg = msgIn.value.trim();
-        if (msg.length < 2) { toast('請輸入具體內容', 'error'); return; }
+        const blocked = FB.gateCheck(catSel.value, msg);   // 先在本機擋下，不浪費一次網路來回
+        if (blocked) { toast(blocked, 'error'); return; }
         submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('送出中…');
         try {
-          await QF.systems.feedback.submit(catSel.value, msg);
-          toast('感謝回饋!', 'success');
+          const r = await FB.submit(catSel.value, msg);
+          if (r && r.badges && r.badges.length) {
+            const b = r.badges[r.badges.length - 1];
+            celebrate('task', QF.i18n.fmt('獲得徽章：{i}{n}', { i: b.tier.圖示, n: QF.i18n.t(b.tier.名稱) }));
+          }
+          toast('感謝回饋！', 'success');
           close();
         } catch (e) {
-          toast(QF.systems.cloud.isNetErr(e) ? '網路異常,請稍後再試' : '送出失敗,請稍後再試', 'error');
+          const net = QF.systems.cloud.isNetErr(e);
+          toast(net ? '網路異常，請稍後再試' : (e.message || '送出失敗，請稍後再試'), 'error');
           submitBtn.disabled = false; submitBtn.textContent = QF.i18n.t('送出');
         }
       },
     });
     const form = h('div', { class: 'form' }, [
       h('h3', { text: '意見回饋' }),
+      h('p', { class: 'muted small', text: '回饋不發任何遊戲資源，只給榮譽徽章；三個分類各自累積，拿到就停。' }),
       h('div', { class: 'field' }, [h('label', { text: '分類' }), catSel]),
       h('div', { class: 'field' }, [h('label', { text: '內容' }), msgIn]),
+      hint,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
         submitBtn,
@@ -608,7 +653,95 @@ QF.ui.components = (() => {
     const close = modal(form, { fullPage: true, title: '意見回饋' });
   }
 
+  /* ---------- 物品說明彈窗(§14;圖鑑與鍛造製作頁共用)----------
+   * 原本只寫在圖鑑頁的 render 閉包裡,製作頁想預覽產出裝備時無法重用(§9.8.1)。 */
+  const CX_COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
+  const CX_CONT = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
+  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+  const CX_PART = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
+  function cxRarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
+
+  function itemFlavor(it) {
+    const L = QF.data.LORE || {};
+    if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
+    const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
+    /* 每段先各自翻譯再組合。若先組合再翻,拼出來的整句永遠查不到字典 key;
+     * {稱謂} 也必須等 tone 翻完才代入,否則英文句子裡會留下中文詞。 */
+    const T = (s) => QF.i18n.t(s);
+    const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
+    if (it.類型 === '寵物') {
+      const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
+      return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
+    }
+    const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
+    const tone = T((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
+    return `「${base}${tone}」`;
+  }
+  function itemEffectText(it) {
+    if (!it.效果) return '—';
+    if (it.效果.unlockClass) {
+      const cls = QF.systems.classes.classById(it.效果.unlockClass);
+      return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
+    }
+    return '特殊';
+  }
+  function itemSourceText(it) {
+    if (it.稀有度 === '禁忌') return '達成後現蹤';
+    if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+    const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
+    return CX_CONT(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+  }
+  function itemStatRows(it) {
+    const F = QF.systems.forge;
+    if (it.類型 === '防具') {
+      return [
+        ['部位', CX_PART[it.部位] || it.部位],
+        ['攻擊力', String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸))), 'atk'],
+        ['特殊效果', itemEffectText(it)],
+        ['獲得途徑', CX_CONT(it.所屬大陸) + ' Boss 掉落'],
+      ];
+    }
+    if (it.類型 === '寵物') {
+      const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+      return [
+        ['被動', `${CX_PET[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+        ['獲得途徑', itemSourceText(it)],
+      ];
+    }
+    const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸)));
+    return [
+      ['攻擊力', atk, 'atk'],
+      ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
+      ['突破所需', F.btStoneNameForItem(it) || '—'],
+      ['特殊效果', itemEffectText(it)],
+      ['獲得途徑', itemSourceText(it)],
+    ];
+  }
+  /** opts.extraRows:[[標題, 值, class?]] 追加列(製作頁的「vs 目前裝備」等);opts.title:彈窗標題 */
+  function itemPopup(it, opts = {}) {
+    if (!document.getElementById('modal-layer')) return () => {};
+    let close = () => {};
+    const rc = 'r-' + cxRarClass(it.稀有度);
+    const sub = it.類型 === '寵物' ? ('寵物 · ' + CX_CONT(it.所屬大陸))
+      : it.類型 === '防具' ? ((CX_PART[it.部位] || '防具') + ' · ' + CX_CONT(it.所屬大陸))
+      : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CX_CONT(it.所屬大陸)));
+    const table = h('table', { class: 'cx-table' });
+    itemStatRows(it).concat(opts.extraRows || []).forEach(([k, v, cls]) => table.appendChild(
+      h('tr', {}, [h('td', { class: 'cx-k', text: k }), h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
+    const box = [
+      h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+      h('div', { class: 'cx-icon', text: it.圖示 }),
+      h('div', { class: 'cx-name', text: it.名稱 }),
+      h('div', { class: 'cx-sub' }, [rarityBadge(it.稀有度), h('span', { class: 'muted small', text: ' ' + sub })]),
+      h('div', { class: 'cx-flavor', text: itemFlavor(it) }),
+      table,
+      h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
+    ];
+    close = modal(box, { fullPage: true, title: opts.title || '圖鑑', className: 'codex-pop ' + rc });
+    return close;
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
-    progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
+    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete };
 })();

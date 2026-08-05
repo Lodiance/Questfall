@@ -79,13 +79,43 @@ QF.ui.pages.inventory = {
       return group;
     }
 
+    /** §9.6.2 詞條列:已解鎖的顯示效果,未解鎖的顯示還差幾次突破 */
+    function affixRow(w, nextSlotAt, btMax) {
+      const got = F.affixesOf(w);
+      const kids = got.map((a) => C.h('span', { class: 'affix-chip', title: a.說明, text: '✦ ' + QF.i18n.t(a.名稱) }));
+      if (nextSlotAt <= btMax) {
+        kids.push(C.h('span', { class: 'affix-chip empty', text: QF.i18n.fmt('✦ 詞條槽(突破 {n} 解鎖)', { n: nextSlotAt }) }));
+      }
+      return kids.length ? C.h('div', { class: 'affix-row' }, kids) : null;
+    }
+
+    /** §9.8.2 拆解明細:分「基礎(依稀有度)」與「強化返還(依投入)」兩段,玩家看得懂虧在哪 */
+    function dismantleLines(inst) {
+      const y = F.dismantleYield(inst);
+      const lines = [{ k: '基礎材料', v: matsStr(y.base) || '—' }];
+      const refundParts = [];
+      if (y.stones) refundParts.push(`🪨 ×${y.stones}`);
+      if (y.rareStones) refundParts.push(`💠 ×${y.rareStones}`);
+      if (y.gold) refundParts.push(`💰 ×${y.gold}`);
+      const rm = matsStr(y.refund.mats);
+      if (rm) refundParts.push(rm);
+      lines.push({ k: '強化返還', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無(尚未投入)') });
+      return lines;
+    }
+
     function weaponActions(w, c) {
       const item = F.itemRef(w.ref); const cap = F.enhanceCap(w); const cost = F.enhanceCost(w);
       const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
       const bt = F.btInfo(w);
       const btCostHtml = bt.need.map((x) => `${x.圖示}${x.have}/${x.need}`).join(' ');
+      const CFG = QF.data.CONFIG;
+      const btMax = CFG.forge.breakthroughMax;
+      const nextSlotAt = ((Math.floor((w.breakthrough || 0) / CFG.forge.affixPerBreakthrough) + 1) * CFG.forge.affixPerBreakthrough);
       return C.h('div', { class: 'inv-exp' }, [
-        C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
+        C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${btMax}`
+          + (cap > F.baseCap(w) ? QF.i18n.fmt('(突破 +{n})', { n: cap - F.baseCap(w) }) : '') }),
+        // §9.6.2 詞條:突破的「質變」層,每 2 次突破解一格
+        affixRow(w, nextSlotAt, btMax),
         C.h('div', { class: 'fp-actions' }, [
           isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
@@ -107,11 +137,16 @@ QF.ui.pages.inventory = {
                   title: `突破「${item.名稱}」 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax} → ${(w.breakthrough || 0) + 1}/${QF.data.CONFIG.forge.breakthroughMax}`,
                   lines: [{ k: '消耗', v: bt.need.map((x) => `${x.圖示}${x.名稱 || ''} ×${x.need}`).join(' · ') }],
                   okText: '突破',
-                }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
+                }, () => {
+                  const r = F.breakthrough(w.iid);
+                  if (!r.ok) C.toast(r.msg, 'error');
+                  else if (r.affix) C.celebrate('task', QF.i18n.fmt('突破成功!獲得詞條「{n}」', { n: QF.i18n.t(r.affix.名稱) }));
+                  else C.toast('突破成功!', 'success');
+                }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmAction({
               title: `拆解「${item.名稱}」`,
-              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(item.稀有度)) }],
+              lines: dismantleLines(w),
               danger: true, okText: '拆解',
             }, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }) }),
         ]),
@@ -174,7 +209,7 @@ QF.ui.pages.inventory = {
             onClick: () => C.confirmAction({
               title: `分解「${it.名稱}」`,
               message: '此動作無法復原。',
-              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(it.稀有度)) }],
+              lines: dismantleLines(a),
               danger: true, okText: '分解',
             }, () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); }) }),
         ]));
@@ -294,17 +329,54 @@ QF.ui.pages.inventory = {
       }
       return parts.join(' · ');
     }
+    /** §9.8.1 產出裝備預覽:玩家在按下「製作」之前就該知道做出來的東西強不強。
+     *  回傳 { atk, cur, diff, mainClass, owned } —— 全部由既有資料推導,不需要新資料欄位。 */
+    function craftPreview(item) {
+      const c = S.char();
+      const atk = F.previewATK(item);
+      const eq = F.equippedInstance();
+      const cur = eq ? F.weaponATK(eq) : 0;
+      const cls = c.class ? QF.systems.classes.classById(c.class) : null;
+      return {
+        atk, cur, diff: atk - cur,
+        mainClass: !!(cls && cls.武器類型 === item.子類型),
+        hasClass: !!cls,
+        owned: (c.inventory.weapons || []).some((w) => w.ref === item.id),
+      };
+    }
+    function openCraftPreview(item) {
+      const p = craftPreview(item);
+      const cfg = QF.data.CONFIG;
+      const rows = [
+        ['目前裝備', p.cur ? String(p.cur) : '未裝備武器'],
+        ['換裝差異', (p.diff >= 0 ? '+' : '') + p.diff, p.diff >= 0 ? 'atk' : 'bad'],
+        ['本職判定', !p.hasClass ? '尚未轉職(無流派被動)'
+          : p.mainClass ? `本職武器 · 流派被動生效 · Boss 傷害 +${Math.round(cfg.mainClassWeaponBossBonus * 100)}%`
+            : '非本職武器 · 流派被動不生效'],
+      ];
+      if (p.owned) rows.push(['已擁有', '你已有同款,再製作只會多一把']);
+      C.itemPopup(item, { extraRows: rows, title: '製作預覽' });
+    }
     function drawCraft(page, c) {
       const bps = c.inventory.blueprints || [];
       if (!bps.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無圖紙。擊破 Boss 可獲得圖紙;拆解武器可得材料。' })])); return; }
       const list = C.h('div', { class: 'inv-list' });
       bps.forEach((bpId) => {
         const r = F.recipeById(bpId); if (!r) return;
-        const item = F.itemRef(r.產出武器); const ok = F.canCraft(r);
+        const item = F.itemRef(r.產出武器); if (!item) return;
+        const ok = F.canCraft(r); const p = craftPreview(item);
+        const diffTxt = p.cur ? ` · ${QF.i18n.t('目前裝備')} ${p.cur} → ${p.diff >= 0 ? '+' : ''}${p.diff}` : '';
         list.appendChild(C.h('div', { class: 'inv-card' }, [
           C.h('div', { class: 'wp-icon', text: item.圖示 }),
           C.h('div', { class: 'inv-body' }, [
-            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度),
+              C.h('button', { class: 'sk-info', 'aria-label': '產出裝備說明', text: 'ⓘ', onClick: (e) => { e.stopPropagation(); openCraftPreview(item); } })]),
+            // 一行摘要:不點開也能判斷值不值得做(§9.8.1)
+            C.h('div', { class: 'craft-atk small' }, [
+              C.h('span', { class: 'cx-atk', text: '⚔ ' + p.atk + ' ATK' }),
+              C.h('span', { class: 'muted', text: diffTxt }),
+              p.mainClass ? C.h('span', { class: 'craft-main', text: ' · 本職' }) : null,
+            ]),
             C.h('div', { class: 'muted small', raw: true, html: matReq(r, c) }),
           ]),
           C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),

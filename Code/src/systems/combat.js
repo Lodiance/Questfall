@@ -6,6 +6,8 @@ QF.systems.combat = (() => {
   const C = () => QF.data.CONFIG;
   const char = () => QF.core.state.char();
   let battle = null;
+  /** 上一場結算結果(§6.6.1):結算畫面是頁面狀態,玩家切走再回來仍要看得到 */
+  let lastResult = null;
 
   /** 技能索引:通用 + 教官 + 職業(§7) */
   let skillIndex = null;
@@ -40,9 +42,10 @@ QF.systems.combat = (() => {
     if (floor >= T.floors) { mult = T.finalMultiplier; tier = 'final'; tickets = C().gacha.ticketRewards.towerFinal; label = '最終王'; icon = '👑'; }
     else if (floor % T.eliteEvery === 0) { mult = T.eliteMultiplier; tier = 'big'; tickets = C().gacha.ticketRewards.towerElite; label = '大 Boss'; icon = '💀'; }
     else if (floor % T.midEvery === 0) { mult = T.midMultiplier; tier = 'mid'; tickets = 2; label = '中 Boss'; icon = '☠'; }
-    const hp = Math.round(T.bossHp(floor) * mult);
+    const def = C().towerBossDef[tier] || 0;                       // §6.8 依階級分層
+    const hp = Math.round(T.bossHp(floor) * mult * C().combat.hpAdjust(def)); // HP 同步下修,維持單場可擊殺
     const cont = (QF.data.CONTINENTS || [])[(floor - 1) % 6];
-    return { floor, tier, mult, hp, tickets, label, icon, theme: cont ? cont.名稱 : '', 名稱: `第 ${floor} 層 · ${label}`, 圖示: icon };
+    return { floor, tier, mult, hp, def, tickets, label, icon, theme: cont ? cont.名稱 : '', 名稱: `第 ${floor} 層 · ${label}`, 圖示: icon };
   }
   function towerLossKey(tier) { return tier === 'mid' ? 'towerMid' : (tier === 'normal' ? 'towerNormal' : 'towerElite'); }
 
@@ -53,7 +56,7 @@ QF.systems.combat = (() => {
     if (bossRef.kind === 'tower') {
       if (!c.tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
       const info = towerBossInfo(bossRef.floor);
-      boss = { 名稱: info.名稱, 圖示: info.圖示, hp: info.hp, 大陸: null, tower: info };
+      boss = { 名稱: info.名稱, 圖示: info.圖示, hp: info.hp, def: info.def, 大陸: null, tower: info };
       cap = C().apCapPerBattle.tower(bossRef.floor);
     } else {
       boss = resolveBoss(bossRef);
@@ -62,11 +65,15 @@ QF.systems.combat = (() => {
       if (cs && cs.bossDefeated) return { ok: false, msg: '此 Boss 已擊破' };
       cap = (C().apCapPerBattle.continentBoss) || 80;
     }
+    lastResult = null; // 新戰鬥開始 → 丟掉上一場的結算畫面
     battle = {
       bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
+      baseDef: boss.def || 0, defDown: 0,   // §6.8 目標防禦力與目前減防量
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
-      effects: [], usedOnce: [], log: [], result: null, lastSkillId: null,
+      effects: [], usedOnce: [], cooldowns: {}, dots: [], sameSkillStreak: 0,
+      critMark: 0, comboAmpNext: 0, debuffUsed: false,
+      log: [], result: null, lastSkillId: null,
     };
     QF.core.events.emit('battle:start', { boss });
     return { ok: true };
@@ -99,28 +106,102 @@ QF.systems.combat = (() => {
     if (fx.type === 'ap_spent_scaling') m *= (1 + Math.floor(b.apSpent / fx.per) * fx.value);
     if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
     if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
+    if (b.critMark) m *= b.critMark;                                    // §7.1 conditional_crit:標記後下一招強制暴擊
+    if (fx.type === 'heat') m *= (1 + (b.lastSkillId === sk.id ? (b.sameSkillStreak + 1) : 0) * fx.value); // 同招連續遞增
+    if (fx.type === 'post_debuff_mult' && b.debuffUsed) m *= fx.value;   // §19 霧隱襲:先削弱過目標才伏擊
+    if (fx.type === 'execute' && b.bossHp / b.maxHp < fx.threshold) m *= fx.value; // §19 影縫:殘血處決
+    if (fx.type === 'ap_spent_threshold' && b.apSpent >= fx.threshold) m *= fx.value; // §19 天地崩壞:累積怒氣後爆發
+    if (b.comboAmpNext && fx.type === 'combo_stack') m *= (1 + fx.value * b.comboAmpNext); // §19 心眼:下次連斬雙倍堆疊
     if (fx.type === 'vs_tower_bonus' && b.bossRef.kind === 'tower') m *= (1 + fx.value); // §7 對塔層主加成
     if (fx.type === 'vs_elite_bonus' && b.boss.tower && (b.boss.tower.tier === 'big' || b.boss.tower.tier === 'final')) m *= (1 + fx.value); // 對強化層主/最終王
     if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     m *= (1 + QF.systems.pets.passiveBonus('boss')); // §10 寵物 Boss 傷害
     m *= (1 + QF.systems.progression.armorSetBonus('boss_dmg')); // 防具套裝 Boss 傷害
+    m *= (1 + QF.systems.forge.affixBonus('boss_dmg'));            // §9.6.2 武器詞條 Boss 傷害
     return m;
+  }
+
+  /** §6.3 單招傷害:全程浮點,最後只四捨五入一次。
+   *  舊式 `floor(ATK×倍率×增益)×段數` 再對本職加成 floor 一次,會:
+   *   (1) 吃掉邊際投入(ATK 20→21 在 0.8 倍率下傷害都是 16,強化一級看不到效果);
+   *   (2) 先取整再乘段數,多段技能的損失被段數放大;
+   *   (3) 多取整一次,誤差再疊一層。
+   *  floor 平均每招短少 0.5,round 的期望值無偏差;不用 ceil 是因為多段技會被系統性放大。
+   *  預估與實際共用本函式,確保顯示與結果一致。 */
+  function damageOf(sk) {
+    const atk = QF.systems.progression.totalATK();
+    let raw = atk * sk.倍率 * castMult(sk) * (sk.hits || 1);
+    if (QF.systems.forge.isMainClassWeapon()) raw *= (1 + C().mainClassWeaponBossBonus);
+    raw *= defFactor(sk);                    // §6.8 目標防禦力減傷(穿透技能不受影響)
+    if (raw <= 0) return 0;                  // 0 倍率的純增益技能維持 0 傷害
+    return Math.max(1, Math.round(raw));
+  }
+
+  /** §6.8 目前有效防禦力(基礎 DEF − 減防;穿透另計) */
+  function effectiveDef() { return battle ? Math.max(0, (battle.baseDef || 0) - (battle.defDown || 0)) : 0; }
+  /** 本招的減傷係數:pierce 技能視為無視防禦;武器詞條的穿透為百分比削減 */
+  function defFactor(sk) {
+    if (!battle) return 1;
+    const fx = sk.效果 || {};
+    if (fx.type === 'pierce') return 1;
+    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce'));
+    const def = effectiveDef() * (1 - pierce);
+    return 1 - C().combat.mitigation(def);
   }
 
   /** 預估傷害(UI 顯示,不改變狀態)§6.4 */
   function estimate(skillId) {
     if (!battle) return 0;
     const sk = skillById(skillId); if (!sk) return 0;
-    const atk = QF.systems.progression.totalATK();
-    let d = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
-    if (QF.systems.forge.isMainClassWeapon()) d = Math.floor(d * (1 + C().mainClassWeaponBossBonus));
-    return d;
+    return damageOf(sk);
   }
 
+  // ---------- §7.1.1 冷卻(CD) ----------
+  /** once_per_battle 視為「冷卻無限大」,不再是獨立分支 */
+  function cdOf(sk) { const fx = sk.效果 || {}; return fx.type === 'once_per_battle' ? Infinity : (sk.cd || 0); }
+  function cdLeft(skillId) { return (battle && battle.cooldowns[skillId]) || 0; }
+  function onCooldown(skillId) { return cdLeft(skillId) > 0; }
+  /** 技能目前可否施放(不看 AP);used-once 用過即永久不可 */
+  function skillReady(sk) {
+    if (!battle) return false;
+    if ((sk.效果 || {}).type === 'once_per_battle' && battle.usedOnce.includes(sk.id)) return false;
+    return !onCooldown(sk.id);
+  }
+  /** 推進所有冷卻 1 招 */
+  function tickCooldowns() {
+    const cd = battle.cooldowns;
+    Object.keys(cd).forEach((k) => { if (cd[k] !== Infinity) { cd[k] -= 1; if (cd[k] <= 0) delete cd[k]; } });
+  }
+  /** 目前 AP 買得起、且不在冷卻中的最低消耗;沒有任何可用技能時為 Infinity */
   function minUsableCost() {
-    const used = battle.usedOnce;
-    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map(apCostOf);
+    const costs = loadout().filter(skillReady).map(apCostOf);
     return costs.length ? Math.min(...costs) : Infinity;
+  }
+  /** 有技能在冷卻、但沒有任何技能現在可用 → 允許「等待冷卻」推進一招,避免玩家把 6 格全填 CD 技能而卡死。
+   *  不消耗 AP 也不造成傷害:本作的資源是 AP 而不是回合數,等待本身就是損失(什麼都沒打到)。 */
+  function canRest() {
+    if (!battle || battle.result) return false;
+    return !loadout().some(skillReady) && Object.keys(battle.cooldowns).some((k) => battle.cooldowns[k] !== Infinity);
+  }
+  function rest() {
+    if (!canRest()) return { ok: false, msg: '目前還有技能可用' };
+    tickCooldowns();
+    tickDots();
+    battle.log.unshift({ name: '等待冷卻', dmg: 0, bossHp: Math.max(0, battle.bossHp) });
+    if (battle.log.length > 8) battle.log.pop();
+    QF.core.events.emit('battle:update', { dmg: 0, bossHp: battle.bossHp, result: null });
+    return { ok: true };
+  }
+
+  /** §7.1 dot:每回合追加「基礎攻擊力 × value」的持續傷害(獨立計算,不吃技能倍率) */
+  function tickDots() {
+    if (!battle.dots.length) return 0;
+    const atk = QF.systems.progression.totalATK();
+    let total = 0;
+    battle.dots.forEach((d) => { total += Math.round(atk * d.value); d.remaining--; });
+    battle.dots = battle.dots.filter((d) => d.remaining > 0);
+    if (total > 0) battle.bossHp -= total;
+    return total;
   }
 
   /** 出招(§6.3、§7.1) */
@@ -131,39 +212,65 @@ QF.systems.combat = (() => {
     const fx = sk.效果 || { type: 'none' };
     const apCost = apCostOf(sk);
     if (fx.type === 'once_per_battle' && battle.usedOnce.includes(skillId)) return { ok: false, msg: '本場已用過' };
+    if (onCooldown(skillId)) return { ok: false, msg: `冷卻中(還有 ${cdLeft(skillId)} 招)` };
     if (battle.apSpent + apCost > battle.apCap) return { ok: false, msg: 'AP 不足' };
 
-    const atk = QF.systems.progression.totalATK();
-    let dmg = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
-    if (QF.systems.forge.isMainClassWeapon()) dmg = Math.floor(dmg * (1 + C().mainClassWeaponBossBonus));
+    const dmg = damageOf(sk);
 
     battle.apSpent += apCost;
     if (fx.type === 'ap_refund' && Math.random() < (fx.chance || 0)) battle.apSpent -= apCost;
     battle.bossHp -= dmg; battle.strikeCount++;
     if (fx.type === 'once_per_battle') battle.usedOnce.push(skillId);
 
+    // §19 剛斷:壓迫氣勢不停歇 —— AP 充裕時退回固定 AP(取代原本的硬直)
+    if (fx.type === 'ap_refund_flat' && (battle.apCap - battle.apSpent) >= fx.threshold) battle.apSpent = Math.max(0, battle.apSpent - fx.value);
+    // §7.1 heat:同一招連續使用遞增(換招歸零);與 CD 相反的「越打越熱」
+    battle.sameSkillStreak = (battle.lastSkillId === skillId) ? (battle.sameSkillStreak + 1) : 0;
+    // §19 心眼:施放後下一次連斬的堆疊加倍(用掉即消失)
+    if (fx.type === 'combo_stack' && battle.comboAmpNext) battle.comboAmpNext = 0;
+    if (fx.type === 'combo_amp_next') battle.comboAmpNext = fx.value;
+    // 是否已對目標用過削弱手段(§19 霧隱襲的觸發條件)
+    if (fx.type === 'def_down' || fx.type === 'dot' || fx.type === 'conditional_crit') battle.debuffUsed = true;
     // combo 狀態
-    if (fx.type === 'combo_stack') battle.comboStack += fx.value;
+    if (fx.type === 'combo_stack') battle.comboStack += fx.value * (1 + (battle.comboAmpNext || 0));
     else battle.comboStack = 0; // combo_consume 亦歸零(已消耗)
     // pending 清除(本招已套用),再由本招設定給下一招
     battle.pendingSelfStun = 0; battle.pendingDouble = false;
     if (fx.type === 'self_stun') battle.pendingSelfStun = fx.value;
     if (fx.type === 'double_next') battle.pendingDouble = true;
-    // 既有 duration 效果遞減 + 套用本招 debuff_amp
+    // 條件暴擊:本招消耗掉標記,或由本招施加
+    if (battle.critMark) battle.critMark = 0;
+    if (fx.type === 'conditional_crit') battle.critMark = fx.value;
+    // 既有 duration 效果遞減 + 套用本招 debuff_amp / def_down
     battle.effects.forEach((e) => e.remaining--);
     battle.effects = battle.effects.filter((e) => e.remaining > 0);
     if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    if (fx.type === 'def_down') battle.effects.push({ type: 'def_down', value: fx.value, remaining: fx.duration });
+    battle.defDown = battle.effects.reduce((s, e) => s + (e.type === 'def_down' ? e.value : 0), 0);
+    if (fx.type === 'dot') battle.dots.push({ value: fx.value, remaining: fx.duration });
+    // 冷卻推進(先推進既有,再把本招放進冷卻)
+    tickCooldowns();
+    const cd = cdOf(sk);
+    if (cd > 0) battle.cooldowns[skillId] = cd;
+    const dotDmg = tickDots();
     battle.lastSkillId = skillId;
 
-    battle.log.unshift({ name: sk.名稱, dmg, bossHp: Math.max(0, battle.bossHp) });
+    // §20 戰鬥事件型成就
+    const A = QF.systems.achievements;
+    if (A) {
+      A.onBattleEvent('single_hit_pct', dmg / Math.max(1, battle.maxHp));
+      if (battle.baseDef && effectiveDef() === 0) A.onBattleEvent('def_zero', 1);
+    }
+    battle.log.unshift({ name: sk.名稱, dmg, dot: dotDmg, bossHp: Math.max(0, battle.bossHp) });
     if (battle.log.length > 8) battle.log.pop();
 
     let result = null;
     if (battle.bossHp <= 0) { battle.bossHp = 0; battle.result = result = 'win'; }
-    else if (battle.apCap - battle.apSpent < minUsableCost()) { battle.result = result = 'lose'; }
+    // 失敗判定:AP 買不起任何「現在可用」的技能,且也不能靠等待冷卻翻身
+    else if (battle.apCap - battle.apSpent < minUsableCost() && !canRest()) { battle.result = result = 'lose'; }
 
-    QF.core.events.emit('battle:update', { dmg, bossHp: battle.bossHp, result });
-    return { ok: true, dmg, bossHp: battle.bossHp, result };
+    QF.core.events.emit('battle:update', { dmg, dot: dotDmg, bossHp: battle.bossHp, result });
+    return { ok: true, dmg, dot: dotDmg, bossHp: battle.bossHp, result };
   }
 
   /** 塔層勝利結算(§6.6、§2.4):推進層數、給塔券/資源 */
@@ -178,8 +285,8 @@ QF.systems.combat = (() => {
     else { c.tower.floor = info.floor + 1; c.tower.floorExplore = 0; c.tower.clearedFloors = Math.max(c.tower.clearedFloors || 0, info.floor); }
     c.stats.bossesKilled++;
     if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); }
-    const res = { result: 'win', rewards: rew, boss: battle.boss, tower: info, final };
-    battle = null;
+    const res = { result: 'win', rewards: rew, boss: battle.boss, tower: info, final, bossRef: battle.bossRef };
+    battle = null; lastResult = res; // 先落地結算結果,後續 persist/emit 若拋錯也不影響結算畫面
     QF.core.state.persist(); QF.core.events.emit('tower:advanced', { floor: info.floor, final }); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -206,9 +313,10 @@ QF.systems.combat = (() => {
       if (!cx.armor.includes(ref)) cx.armor.push(ref);
       rew.armorDropped = ref;
     }
-    QF.systems.progression.onBossDefeated(battle.bossRef);
-    const res = { result: 'win', rewards: rew, boss };
-    battle = null;
+    if (QF.systems.achievements && !c.stats.bossFailedOnce) QF.systems.achievements.onBattleEvent('first_try_win', 1);
+    const res = { result: 'win', rewards: rew, boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res; // 同上:結算結果先落地
+    QF.systems.progression.onBossDefeated(res.bossRef);
     QF.core.state.persist(); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -220,8 +328,9 @@ QF.systems.combat = (() => {
     const rate = (battle.bossRef.kind === 'tower' ? C().apLossRate[towerLossKey(battle.boss.tower.tier)] : C().apLossRate.continentBoss) || 0.1;
     const loss = Math.floor(battle.apSpent * rate);
     c.ap = Math.max(0, c.ap - loss);
-    const res = { result: 'lose', loss, boss: battle.boss };
-    battle = null;
+    c.stats.bossFailedOnce = true; // §20「零損通關」:一旦撤退/戰敗過就不再算首次成功
+    const res = { result: 'lose', loss, boss: battle.boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res;
     QF.core.state.persist(); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -233,6 +342,19 @@ QF.systems.combat = (() => {
     debuff_amp: () => 1, combo_stack: () => 1, self_stun: () => 1, double_next: () => 1, ap_refund: () => 1,
   };
 
-  return { start, useSkill, estimate, retreat, settleVictory, settleDefeat, loadout, skillById, towerBossInfo, effectHandlers,
-           get battle() { return battle; } };
+  /** 結算流程守門(§6.6.1):結算函式即使拋錯,呼叫端仍拿得到可渲染的結果 */
+  function settle(result) {
+    let res = null;
+    try { res = (result === 'win') ? settleVictory() : settleDefeat(); }
+    catch (e) { console.error('結算失敗', e); }
+    if (!res) res = lastResult || { result, error: true, boss: (battle && battle.boss) || null };
+    battle = null; // 無論如何都結束本場,避免頁面停在死掉的戰鬥狀態
+    return res;
+  }
+  function clearResult() { lastResult = null; }
+
+  return { start, useSkill, estimate, retreat, settle, settleVictory, settleDefeat, clearResult,
+           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef,
+           loadout, skillById, towerBossInfo, effectHandlers,
+           get battle() { return battle; }, get lastResult() { return lastResult; } };
 })();

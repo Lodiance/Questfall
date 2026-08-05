@@ -274,6 +274,38 @@ p { margin: 0 0 8px; }
 .cx-k { color: var(--text-dim); text-align: left; }
 .cx-v { text-align: right; color: var(--text); }
 .cx-v.cx-atk { color: var(--gold); font-weight: 600; }
+.cx-v.cx-bad { color: var(--danger); }
+/* 好友展示徽章(§21.4) */
+.lb-badges { display: inline-flex; gap: 2px; }
+.lb-badge { font-size: 13px; cursor: pointer; }
+.badge-detail { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.fb-hint { margin: -4px 0 8px; }
+
+/* 成就(§20.5) */
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 8px; }
+.tab.mini { font-size: 11.5px; padding: 4px 10px; }
+.ach-list { display: flex; flex-direction: column; gap: 8px; }
+.ach-card { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; cursor: pointer; }
+.ach-card.done { border-color: rgba(93, 202, 165, 0.4); opacity: 0.75; }
+.ach-card.secret { border-style: dashed; }
+.ach-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; }
+.ach-name { font-weight: 500; }
+.ach-state { font-size: 11.5px; color: var(--text-dim); flex: none; }
+.ach-card.done .ach-state { color: var(--success); }
+.ach-bar { height: 4px; margin-top: 7px; }
+.ach-bar .bar-fill { background: var(--accent); }
+.kv-click { cursor: pointer; }
+@media (hover: hover) { .kv-click:hover { background: var(--surface-2); border-radius: 7px; } }
+
+/* 武器詞條(§9.6.2) */
+.affix-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; }
+.affix-chip { font-size: 11px; border-radius: 6px; padding: 2px 7px; background: rgba(127, 119, 221, 0.18); color: #c9c4ee; cursor: help; }
+.affix-chip.empty { background: var(--surface-2); color: var(--text-mute); cursor: default; }
+
+/* 製作頁產出摘要(§9.8.1) */
+.craft-atk { margin: 2px 0 3px; }
+.craft-atk .cx-atk { color: var(--gold); font-weight: 600; }
+.craft-atk .craft-main { color: var(--success); }
 .rp-title { font-size: 14px; color: var(--text-dim); margin-bottom: 8px; }
 .rp-lines { font-size: 17px; font-weight: 600; }
 .rp-bonus { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 15px; color: var(--gold); }
@@ -313,7 +345,33 @@ p { margin: 0 0 8px; }
 .cb-sub { display: block; font-size: 10px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.72); }
 .cb-name { font-size: 19px; font-weight: 600; color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }
 
-/* ---------- 里程碑摺疊群組 ---------- */
+/* ---------- 角色卡職業列(§14.3) ---------- */
+.char-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.chip { font-size: 11px; border-radius: 6px; padding: 2px 7px; line-height: 1.5; }
+.chip-class { background: var(--nav-active-bg); color: var(--nav-active-fg); }
+.chip-dim { background: var(--surface-2); color: var(--text-dim); }
+.chip-warn { background: rgba(226, 75, 74, 0.16); color: #f0a0a0; cursor: help; }
+
+/* ---------- 進行中的大目標(§14.2) ---------- */
+.goal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin-bottom: 12px; }
+.goal-box .section-head { padding: 0 0 8px; }
+.goal-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer; }
+.goal-card:last-child { margin-bottom: 0; }
+.goal-card.ready { border-color: var(--accent); }
+.goal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.goal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal-count { font-size: 11px; color: var(--text-dim); flex: none; }
+.goal-card.ready .goal-count { color: var(--success); }
+.goal-card.late .goal-count { color: var(--danger); }
+.goal-bar { margin: 6px 0 5px; height: 5px; }
+.goal-bar .bar-fill { background: var(--accent); }
+.goal-card.ready .goal-bar .bar-fill { background: var(--success); }
+.goal-card.late .goal-bar .bar-fill { background: var(--danger); }
+.goal-btn { width: 100%; margin-top: 3px; font-size: 12px; padding: 6px 0; }
+.goal-next { margin-top: 2px; }
+.task-check.ready { border-color: var(--accent); }
+
+/* ---------- 母任務摺疊群組 ---------- */
 .milestone-head { cursor: pointer; }
 .ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
 .milestone-group:not(.collapsed) > .milestone-head .ms-toggle { transform: rotate(90deg); }
@@ -444,9 +502,20 @@ p { margin: 0 0 8px; }
 .sk-chip .sk-info { position: static; margin-left: 2px; opacity: 0.7; }
 @media (hover: hover) { .skill-slot:hover { border-color: var(--accent); } }
 .skill-slot.disabled { opacity: 0.4; }
+.skill-slot.cooling { opacity: 0.45; border-style: dashed; } /* §7.1.1 冷卻中 */
+.skill-slot.cooling .sk-meta { color: var(--ap); }
 .sk-name { font-size: 12.5px; }
 .sk-meta { font-size: 9.5px; color: var(--text-dim); margin-top: 2px; }
 .sk-est { font-size: 11px; color: var(--gold); margin-top: 3px; }
+
+/* 戰鬥結算(§6.6.1:頁面狀態,不是彈窗) */
+.result-banner { text-align: center; padding: 22px 14px 18px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 14px; }
+.result-banner.win { background: linear-gradient(180deg, #2a2540, var(--surface)); border-color: var(--accent); }
+.result-banner.lose { background: linear-gradient(180deg, #2a1a1a, var(--surface)); }
+.result-icon { font-size: 40px; line-height: 1; }
+.result-title { font-size: 21px; font-weight: 600; margin-top: 8px; }
+.result-banner.win .result-title { color: #c9c4ee; }
+.result-sub { font-size: 12.5px; margin-top: 4px; }
 
 /* ---------- 公會 / 職業 ---------- */
 .toolbar-actions { display: flex; gap: 6px; }

@@ -95,9 +95,19 @@ QF.ui.pages.friends = {
 
       // 好友排行榜
       const myId = me && me.owner;
-      const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : '') }, [
+      /* §21.4 展示徽章：手機/桌面都能「點」開詳情—— hover 在觸控裝置完全無效，
+         所以點擊是主要互動，hover 只是桌面的快速預覽。 */
+      const badgeEls = (p) => (p.badges || []).map((id) => {
+        const info = QF.systems.social.badgeInfo(id);
+        if (!info) return null;
+        return C.h('span', { class: 'lb-badge', title: info.名稱 + ' · ' + info.說明, text: info.圖示,
+          onClick: (e) => { e.stopPropagation(); C.toast(info.名稱 + ' · ' + info.說明); } });
+      }).filter(Boolean);
+      const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : ''),
+        onClick: () => openProfile(p) }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
         C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+        C.h('span', { class: 'lb-badges' }, badgeEls(p)),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', raw: true, text: QF.i18n.fmt('塔 {n}', { n: p.tower_floor || 0 }) }),
       ]));
@@ -110,6 +120,36 @@ QF.ui.pages.friends = {
       ]));
     }
 
+
+    /** 點擊好友 → 詳情面板（稱號 / 展示徽章 / 戰績） */
+    function openProfile(p) {
+      let close = () => {};
+      const rows = [
+        ['稱號', p.title || '—'],
+        ['等級', 'Lv.' + p.level],
+        ['攻略塔', QF.i18n.fmt('第 {n} 層', { n: p.tower_floor || 0 })],
+        ['完成任務', String(p.tasks_completed || 0)],
+        ['擊破 Boss', String(p.bosses_killed || 0)],
+      ];
+      const table = C.h('table', { class: 'cx-table' });
+      rows.forEach((r) => table.appendChild(C.h('tr', {}, [
+        C.h('td', { class: 'cx-k', text: r[0] }), C.h('td', { class: 'cx-v', text: r[1] })])));
+      const badges = (p.badges || []).map((id) => QF.systems.social.badgeInfo(id)).filter(Boolean);
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+        C.h('div', { class: 'cx-name', text: p.display_name, raw: true }),
+        table,
+      ];
+      if (badges.length) {
+        box.push(C.h('h3', { text: '展示徽章' }));
+        box.push(C.h('div', { class: 'badge-detail' }, badges.map((b) => C.h('div', { class: 'kv' }, [
+          C.h('span', { text: b.圖示 + ' ' + b.名稱 }),
+          C.h('span', { class: 'muted small', text: b.說明 }),
+        ]))));
+      }
+      box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]));
+      close = C.modal(box, { fullPage: true, title: '冒險者', className: 'codex-pop' });
+    }
     draw();
   },
 };

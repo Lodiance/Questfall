@@ -330,6 +330,38 @@ p { margin: 0 0 8px; }
 .cx-k { color: var(--text-dim); text-align: left; }
 .cx-v { text-align: right; color: var(--text); }
 .cx-v.cx-atk { color: var(--gold); font-weight: 600; }
+.cx-v.cx-bad { color: var(--danger); }
+/* 好友展示徽章(§21.4) */
+.lb-badges { display: inline-flex; gap: 2px; }
+.lb-badge { font-size: 13px; cursor: pointer; }
+.badge-detail { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.fb-hint { margin: -4px 0 8px; }
+
+/* 成就(§20.5) */
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 8px; }
+.tab.mini { font-size: 11.5px; padding: 4px 10px; }
+.ach-list { display: flex; flex-direction: column; gap: 8px; }
+.ach-card { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; cursor: pointer; }
+.ach-card.done { border-color: rgba(93, 202, 165, 0.4); opacity: 0.75; }
+.ach-card.secret { border-style: dashed; }
+.ach-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; }
+.ach-name { font-weight: 500; }
+.ach-state { font-size: 11.5px; color: var(--text-dim); flex: none; }
+.ach-card.done .ach-state { color: var(--success); }
+.ach-bar { height: 4px; margin-top: 7px; }
+.ach-bar .bar-fill { background: var(--accent); }
+.kv-click { cursor: pointer; }
+@media (hover: hover) { .kv-click:hover { background: var(--surface-2); border-radius: 7px; } }
+
+/* 武器詞條(§9.6.2) */
+.affix-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; }
+.affix-chip { font-size: 11px; border-radius: 6px; padding: 2px 7px; background: rgba(127, 119, 221, 0.18); color: #c9c4ee; cursor: help; }
+.affix-chip.empty { background: var(--surface-2); color: var(--text-mute); cursor: default; }
+
+/* 製作頁產出摘要(§9.8.1) */
+.craft-atk { margin: 2px 0 3px; }
+.craft-atk .cx-atk { color: var(--gold); font-weight: 600; }
+.craft-atk .craft-main { color: var(--success); }
 .rp-title { font-size: 14px; color: var(--text-dim); margin-bottom: 8px; }
 .rp-lines { font-size: 17px; font-weight: 600; }
 .rp-bonus { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 15px; color: var(--gold); }
@@ -369,7 +401,33 @@ p { margin: 0 0 8px; }
 .cb-sub { display: block; font-size: 10px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.72); }
 .cb-name { font-size: 19px; font-weight: 600; color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }
 
-/* ---------- 里程碑摺疊群組 ---------- */
+/* ---------- 角色卡職業列(§14.3) ---------- */
+.char-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.chip { font-size: 11px; border-radius: 6px; padding: 2px 7px; line-height: 1.5; }
+.chip-class { background: var(--nav-active-bg); color: var(--nav-active-fg); }
+.chip-dim { background: var(--surface-2); color: var(--text-dim); }
+.chip-warn { background: rgba(226, 75, 74, 0.16); color: #f0a0a0; cursor: help; }
+
+/* ---------- 進行中的大目標(§14.2) ---------- */
+.goal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 12px; margin-bottom: 12px; }
+.goal-box .section-head { padding: 0 0 8px; }
+.goal-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer; }
+.goal-card:last-child { margin-bottom: 0; }
+.goal-card.ready { border-color: var(--accent); }
+.goal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.goal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal-count { font-size: 11px; color: var(--text-dim); flex: none; }
+.goal-card.ready .goal-count { color: var(--success); }
+.goal-card.late .goal-count { color: var(--danger); }
+.goal-bar { margin: 6px 0 5px; height: 5px; }
+.goal-bar .bar-fill { background: var(--accent); }
+.goal-card.ready .goal-bar .bar-fill { background: var(--success); }
+.goal-card.late .goal-bar .bar-fill { background: var(--danger); }
+.goal-btn { width: 100%; margin-top: 3px; font-size: 12px; padding: 6px 0; }
+.goal-next { margin-top: 2px; }
+.task-check.ready { border-color: var(--accent); }
+
+/* ---------- 母任務摺疊群組 ---------- */
 .milestone-head { cursor: pointer; }
 .ms-toggle { flex-shrink: 0; width: 20px; padding: 0; background: none; border: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; transition: transform .15s; }
 .milestone-group:not(.collapsed) > .milestone-head .ms-toggle { transform: rotate(90deg); }
@@ -500,9 +558,20 @@ p { margin: 0 0 8px; }
 .sk-chip .sk-info { position: static; margin-left: 2px; opacity: 0.7; }
 @media (hover: hover) { .skill-slot:hover { border-color: var(--accent); } }
 .skill-slot.disabled { opacity: 0.4; }
+.skill-slot.cooling { opacity: 0.45; border-style: dashed; } /* §7.1.1 冷卻中 */
+.skill-slot.cooling .sk-meta { color: var(--ap); }
 .sk-name { font-size: 12.5px; }
 .sk-meta { font-size: 9.5px; color: var(--text-dim); margin-top: 2px; }
 .sk-est { font-size: 11px; color: var(--gold); margin-top: 3px; }
+
+/* 戰鬥結算(§6.6.1:頁面狀態,不是彈窗) */
+.result-banner { text-align: center; padding: 22px 14px 18px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 14px; }
+.result-banner.win { background: linear-gradient(180deg, #2a2540, var(--surface)); border-color: var(--accent); }
+.result-banner.lose { background: linear-gradient(180deg, #2a1a1a, var(--surface)); }
+.result-icon { font-size: 40px; line-height: 1; }
+.result-title { font-size: 21px; font-weight: 600; margin-top: 8px; }
+.result-banner.win .result-title { color: #c9c4ee; }
+.result-sub { font-size: 12.5px; margin-top: 4px; }
 
 /* ---------- 公會 / 職業 ---------- */
 .toolbar-actions { display: flex; gap: 6px; }
@@ -1662,7 +1731,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.2.0',
+  version: '1.3.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1691,6 +1760,23 @@ QF.data.CONFIG = {
     { id: 'balance', 名稱: '平衡調整' },
     { id: 'other', 名稱: '其他' },
   ],
+  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
+  feedbackGate: {
+    dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
+    cooldownMs: 5 * 60 * 1000,   // 單則冷卻 5 分鐘
+    minLength: 30,               // 內容至少 30 字
+    maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
+    minLevel: 5,                 // 帳號門檻,擋小號農場
+  },
+  /* §21.2 參與制徽章:三類各自累積,達門檻給銅/銀/金(拿到就停,超額無意義 → 灌水動機消失)。
+   * 刻意不發任何遊戲資源:沒有資源獎勵才是防灌水的主力,閘門只是補強。 */
+  feedbackBadges: [
+    { id: 'bronze', 名稱: '銅', count: 5, 圖示: '🥉' },
+    { id: 'silver', 名稱: '銀', count: 20, 圖示: '🥈' },
+    { id: 'gold', 名稱: '金', count: 50, 圖示: '🥇' },
+  ],
+  /* §21.4 好友列表展示:玩家從「已擁有」的稱號/徽章中挑選(無自由文字 → 零內容審核風險) */
+  displayBadgeMax: 3,
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
@@ -1718,7 +1804,12 @@ QF.data.CONFIG = {
   diffRank: (name) => QF.data.CONFIG.difficulties.findIndex((d) => d.名稱 === name),
   diffOf: (name) => QF.data.CONFIG.difficulties.find((d) => d.名稱 === name) || QF.data.CONFIG.difficulties[0],
   diffNames: () => QF.data.CONFIG.difficulties.map((d) => d.名稱),
-  milestoneParentRewardRatio: 0.8, // §4.2 母任務自動結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
+  milestoneParentRewardRatio: 0.8, // §4.2.1 母任務結算 = 難度獎勵 ×0.8(子任務已各自發獎,避免重複)
+  /* §4.2.1 母任務獎勵封頂:上限 = 子任務 EXP 總和 × 此比例。
+   * 規則只擋「子任務難度 > 母任務難度」而不擋反向,否則可用「神話母任務 + 一個青銅子任務」灌水。 */
+  parentRewardCapRatio: 0.5,
+  parentGoalTicket: 1,             // §4.2.1 大目標達成額外抽卡券(每個母任務限一次)
+  homeGoalLimit: 3,                // §14.2 主頁「進行中的大目標」最多顯示幾張
 
   /* §4.7 區間獎勵 + 完成 Bonus(EXP/金幣:等級縮放 + ±區間;建立時鎖定隱藏、完成揭曉) */
   reward: {
@@ -1754,6 +1845,20 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §6.8 Boss 防禦力(v1.3.0):百分比減傷 defK/(defK+DEF)。
+   * 不用減法(傷害−DEF)是因為多段技能每段都會被扣一次,會直接廢掉影舞者/幻刃/遊俠整條技能線。
+   * 減傷率與玩家 ATK 無關,所以同一組 DEF 值在各大陸都成立。
+   * 玩家沒有防禦力:Boss 不出手(§6.4),玩家 DEF 沒有作用對象。 */
+  combat: {
+    defK: 400,
+    /** DEF → 減傷率;穿透後的有效 DEF 代入 */
+    mitigation: (def) => { const K = QF.data.CONFIG.combat.defK; const d = Math.max(0, def || 0); return d / (d + K); },
+    /** 對應的 HP 補償係數:引入 DEF 等於輸出下降,HP 要同比下修才維持 §6.7「單場可擊殺」 */
+    hpAdjust: (def) => 1 - QF.data.CONFIG.combat.mitigation(def),
+  },
+  /* 塔各階層主的 DEF(§6.8 分層:減防/穿透在精英戰才有戰術價值) */
+  towerBossDef: { normal: 100, mid: 150, big: 200, final: 250 },
   /* 武器持握(人物圖裝備欄位):one=單手(右手) · dual=雙持(左右各一) · two=雙手(佔雙手) */
   weaponHands: { 單手劍: 'one', 匕首: 'one', 法杖: 'one', 雙刀: 'dual', 雙持單手劍: 'dual', 雙手大劍: 'two', 長槍: 'two', 弓: 'two', 戰錘: 'two', 鐮刀: 'two' },
   /* 人物圖裝備欄位(v1 僅武器有物品;頭盔/胸甲/鞋為未來裝備類型的空欄)*/
@@ -1808,13 +1913,39 @@ QF.data.CONFIG = {
 
   /* §9.6 武器強化 */
   forge: {
-    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06),
+    /* §9.6.1 每級 ATK 係數「分段遞增」:每 5 級 +0.01,起始 0.06。
+     * 舊制每級固定 round(base×0.06) 有兩個問題:(1) 成本線性上升但收益恆定 → 純邊際遞減,
+     * 後期強化毫無推進感;(2) 每級各自取整,base 較大時每級固定吃掉小數(base 105 時每級少 0.34)。
+     * 🚫 鐵則:係數只看強化等級,絕不隨稀有度改變 —— ATK 與 base 嚴格成正比,
+     *    「同等級同突破下稀有度越高越強」才會自動成立(§9.6.1)。 */
+    atkLevelStep: 5, atkLevelBase: 0.06, atkLevelStepBonus: 0.01,
+    /** 強化 L 級的累計係數 M(L)(先累加、最後才取整,不逐級取整) */
+    atkMultAtLevel: (level) => {
+      const F = QF.data.CONFIG.forge; let m = 0;
+      for (let i = 1; i <= (level || 0); i++) m += F.atkLevelBase + Math.floor((i - 1) / F.atkLevelStep) * F.atkLevelStepBonus;
+      return m;
+    },
+    atkPerLevel: (baseAtk) => Math.round(baseAtk * 0.06), // 相容舊呼叫;新邏輯請用 atkMultAtLevel
     stoneCost: (n) => n * 2,
     goldCost: (n) => n * 30,
-    rareStoneFromLevel: 10, // +10 以上每級另需稀有強化石 1
+    /* §9.6.1 稀有強化石門檻改「相對該稀有度原始上限」:突破會把普通武器上限拉到 +20,
+     * 舊制寫死的絕對等級 10 會讓普通武器從 +11 起就要吃稀有強化石,不合理。 */
+    rareStoneCapRatio: 0.6,
+    rareStoneFromLevel: 10, // 相容舊呼叫;新邏輯見 systems/forge.rareStoneFrom()
     enhanceCap: { 普通: 10, 稀有: 15, 史詩: 20, 傳說: 25, 禁忌: 30 },
     breakthroughMax: 5,
     breakthroughAtkCapBonus: 0.10, // 每次突破 ATK 上限 +10%
+    /* §9.6.2 突破的三層意義:天花板(強化上限 +2 級)、數值(base +10%)、質變(詞條槽)。
+     * 舊制只有 base +10%,連 enhanceCap 都沒動 —— 名字叫「ATK 上限 +10%」其實有誤導。 */
+    breakthroughCapBonus: 2,        // 每次突破 enhanceCap +2 級
+    affixPerBreakthrough: 2,        // 每 2 次突破解一個詞條槽(突破 2 / 4 各一)
+    affixPool: [                    // 沿用防具套裝的效果型別,資料結構現成
+      { id: 'af_atk', 名稱: '銳利', type: 'atk_pct', value: 0.04, 說明: '總攻擊力 +4%' },
+      { id: 'af_boss', 名稱: '屠戮', type: 'boss_dmg', value: 0.05, 說明: 'Boss 傷害 +5%' },
+      { id: 'af_pierce', 名稱: '破防', type: 'pierce', value: 0.15, 說明: '無視目標 15% 防禦力' },
+      { id: 'af_exp', 名稱: '睿智', type: 'exp', value: 0.05, 說明: '任務 EXP +5%' },
+      { id: 'af_gold', 名稱: '貪婪', type: 'gold', value: 0.06, 說明: '任務金幣 +6%' },
+    ],
 
     /* §9.5 突破材料(新制:少數特殊突破石 + 基礎材料;不再需要同款重複武器)
      * 突破石分兩軸:類別(通用/劍/刃/弓/杖/錘/槍)× 階級(coarse 粗製 / fine 精製 / myth 神祕)。
@@ -1844,12 +1975,19 @@ QF.data.CONFIG = {
     btDupeStone: { 普通: 1, 稀有: 2, 史詩: 2, 傳說: 3, 禁忌: 5 },
   },
 
-  /* §9.8 拆解武器產出材料(依稀有度) */
+  /* §9.8 拆解武器產出材料(依稀有度;此為「基礎」部分,另加投入返還) */
   dismantle: {
     普通: { mat_iron: 2 }, 稀有: { mat_iron: 4, mat_leather: 1 },
     史詩: { mat_iron: 6, mat_leather: 2, mat_essence: 1 },
     傳說: { mat_iron: 10, mat_leather: 4, mat_essence: 2 },
     禁忌: { mat_iron: 20, mat_leather: 8, mat_essence: 4 },
+  },
+  /* §9.8.2 拆解:依「實際投入帳本 spent」返還。
+   * 金幣 0% —— 金幣是轉職卷軸的唯一門檻資源,不開回收通道;
+   * 其餘一律 <100%,確保「強化 → 拆解 → 再強化」是淨虧損,無循環套利。 */
+  dismantleRefund: {
+    stones: 0.60, rareStones: 0.50, breakStones: 0.40, mats: 0.50, gold: 0,
+    floor: { stones: 1, mat_iron: 1 }, // 保底:+0 的低階武器拆解也不會空手
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
   armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)
@@ -1889,6 +2027,20 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.3.0': [
+    '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰',
+    '傷害計算改為四捨五入：以往強化武器加的攻擊力常常被取整吃掉，現在每一點投入都看得到',
+    'Boss 新增「防禦力」，技能新增「冷卻」：破甲現在真的是降敌人防禦（對所有攻擊都生效），蓄力斬也改成「先蓄勢、下一招雙倍」',
+    '技能全面重新調整：燼日爆改灼傷、冰晶棘改暴擊、熔火怒改空視防禦、星隕擊大幅強化；所有「打完下一招變弱」的硬直改成冷卻',
+    '強化改為階梯式成長（越高級每級加得越多）；突破除了加攻擊力，還會提高強化上限，並每 2 次解鎖一個武器詞條',
+    '拆解改為依投入返還：強化過的武器拆解會退回部分強化石與材料，舊有武器的歷史投入也已補登記',
+    '大目標（有子任務的任務）結算現在會計入探索度、冒險者挑戰、教官試煉與職業進度；可改成「親手按下結算」，完成還額外給抽卡券',
+    '主頁新增「進行中的大目標」區塊（進度條 + 下一步要做什麼），角色卡也加上職業與本職武器提示',
+    '圖鑑新增「成就」分頁（近 40 項，按進度排序）；稱號與徽章也可點開看取得條件與達成時間',
+    '製作頁新增產出裝備預覽（含「與目前裝備比較」），不用再盲賭',
+    '意見回饋新增參與徽章（三類各分銅/銀/金），可選擇展示在好友列表；回饋不發任何遊戲資源',
+    '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務',
+  ],
   '1.2.0': [
     '職業被動平衡調整:破軍/霸王/狂戰的「史詩以上任務 AP 加成」改為百分比計算;已轉職玩家補發 1 張免費轉職券,下次轉職時可選擇要用免費券還是花金幣',
     '秘術師「教官技能省 AP」被動,現在對晨曦草海的教官技能也能生效(同步強化了晨風步)',
@@ -1951,22 +2103,28 @@ QF.data.CONTINENTS = [
  * 職業技能定義於 data/classes.js 各職業 skills 內。
  */
 QF.data.SKILLS = {
-  /* §7.2 通用技能(初始擁有) */
+  /* §7.2 通用技能(初始擁有)
+   * v1.3.0(§19.5):破甲改「降低目標 DEF」—— 有了 §6.8 防禦力,名稱/概念/機制第一次一致;
+   * 蓄力斬改「本回合不打、下一招 ×2」並吃 CD,語意終於等於「蓄力」而非「透支後虛弱」;
+   * 疾斬保留 0.8 手感 —— 它是新手保底技,改由主力技吃 CD 讓它自然退居填充位(不再需要砍到 0.5)。 */
   common: [
-    { id: 'sk_swift',  名稱: '疾斬',   來源: '通用', AP消耗: 1, 倍率: 0.8, 效果: { type: 'none' }, 描述: '基本攻擊' },
-    { id: 'sk_break',  名稱: '破甲',   來源: '通用', AP消耗: 2, 倍率: 0.8, 效果: { type: 'debuff_amp', value: 0.2, duration: 3 }, 描述: '傷害×0.8,其後3招傷害+20%(範圍:僅疊加在你接下來施放的招式上,不影響本招自身)' },
-    { id: 'sk_heavy',  名稱: '重擊',   來源: '通用', AP消耗: 4, 倍率: 2.5, 效果: { type: 'none' }, 描述: '強力一擊' },
-    { id: 'sk_charge', 名稱: '蓄力斬', 來源: '通用', AP消耗: 6, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.35, duration: 1 }, 描述: '下一招傷害−35%(硬直);連續使用會讓每一招都吃到硬直,建議當作單次開場或收尾用' },
+    { id: 'sk_swift',  名稱: '疾斬',   來源: '通用', AP消耗: 1, 倍率: 0.8, cd: 0, 效果: { type: 'none' }, 描述: '基本攻擊;無冷卻,AP 剩不多時的保底輸出' },
+    { id: 'sk_break',  名稱: '破甲',   來源: '通用', AP消耗: 2, 倍率: 0.8, cd: 0, 效果: { type: 'def_down', value: 40, duration: 3 }, 描述: '傷害×0.8,並降低目標 40 點防禦力,持續 3 招(對所有攻擊都生效,不限特定招式)' },
+    { id: 'sk_heavy',  名稱: '重擊',   來源: '通用', AP消耗: 4, 倍率: 2.5, cd: 0, 效果: { type: 'none' }, 描述: '無條件、無副作用的穩定輸出(全技能的平衡基準)' },
+    { id: 'sk_charge', 名稱: '蓄力斬', 來源: '通用', AP消耗: 3, 倍率: 0,   cd: 2, 效果: { type: 'double_next' }, 描述: '本回合不攻擊,凝聚力量 → 下一招傷害 ×2;冷卻 2 招' },
   ],
 
-  /* §7.3 教官技能(轉職後保留,屬玩家) */
+  /* §7.3 教官技能(轉職後保留,屬玩家)
+   * v1.3.0(§19.5):燼日爆→灼傷 DoT(呼應沙漠熱浪);冰晶棘→條件暴擊(與破甲徹底區隔);
+   * 霧隱襲→「先削弱過目標才伏擊」(與刺客急襲的首招觸發分道);熔火怒→穿透(焚盡防線);
+   * 星隕擊→全庫最高單招(限用一次才「值得珍惜」而非「使用懲罰」);晨風步下修回輔助定位。 */
   instructor: [
-    { id: 'sk_ins_c1', 名稱: '晨風步', 來源: '教官:c1', AP消耗: 2,  倍率: 1.8, 效果: { type: 'ap_refund', chance: 0.2 }, 描述: '20% 機率退回 AP' },
-    { id: 'sk_ins_c2', 名稱: '燼日爆', 來源: '教官:c2', AP消耗: 5,  倍率: 3.0, 效果: { type: 'vs_elite_bonus', value: 0.25 }, 描述: '對強化層主額外+25%' },
-    { id: 'sk_ins_c3', 名稱: '冰晶棘', 來源: '教官:c3', AP消耗: 3,  倍率: 1.2, 效果: { type: 'debuff_amp', value: 0.3, duration: 2 }, 描述: '其後2招傷害+30%' },
-    { id: 'sk_ins_c4', 名稱: '霧隱襲', 來源: '教官:c4', AP消耗: 2,  倍率: 1.5, 效果: { type: 'first_strike_mult', value: 2 }, 描述: '若為本場第一招×2' },
-    { id: 'sk_ins_c5', 名稱: '熔火怒', 來源: '教官:c5', AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.4, duration: 1 }, 描述: '硬直:下一招−40%' },
-    { id: 'sk_ins_c6', 名稱: '星隕擊', 來源: '教官:c6', AP消耗: 10, 倍率: 6.5, 效果: { type: 'once_per_battle' }, 描述: '每場限用一次' },
+    { id: 'sk_ins_c1', 名稱: '晨風步', 來源: '教官:c1', AP消耗: 2,  倍率: 1.2, cd: 0, 效果: { type: 'ap_refund', chance: 0.2 }, 描述: '20% 機率退回本招 AP;低基礎傷,但偶爾多換一次行動' },
+    { id: 'sk_ins_c2', 名稱: '燼日爆', 來源: '教官:c2', AP消耗: 5,  倍率: 3.0, cd: 2, 效果: { type: 'dot', value: 0.15, duration: 2 }, 描述: '命中後灼傷:其後 2 回合各追加「基礎攻擊力 15%」的持續傷害(獨立計算,不吃技能倍率)' },
+    { id: 'sk_ins_c3', 名稱: '冰晶棘', 來源: '教官:c3', AP消耗: 3,  倍率: 2.0, cd: 2, 效果: { type: 'conditional_crit', value: 1.5 }, 描述: '使目標冰封:下一招對其強制暴擊(傷害 ×1.5),觸發後解除' },
+    { id: 'sk_ins_c4', 名稱: '霧隱襲', 來源: '教官:c4', AP消耗: 2,  倍率: 1.5, cd: 0, 效果: { type: 'post_debuff_mult', value: 2 }, 描述: '若本場已對目標使用過削弱類技能(破甲/灼傷/冰封),本招傷害 ×2' },
+    { id: 'sk_ins_c5', 名稱: '熔火怒', 來源: '教官:c5', AP消耗: 8,  倍率: 6.5, cd: 3, 效果: { type: 'pierce' }, 描述: '熔岩焚盡防線:本招完全無視目標防禦力;冷卻 3 招' },
+    { id: 'sk_ins_c6', 名稱: '星隕擊', 來源: '教官:c6', AP消耗: 10, 倍率: 10.0, 效果: { type: 'once_per_battle' }, 描述: '每場限用一次;全通用+教官技能中單招最高傷害,留給最後一擊' },
   ],
 };
 
@@ -1987,7 +2145,7 @@ QF.data.CLASSES = [
   { id: 'cls_great',  名稱: '破軍',   武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.20 },
     skills: [
       { id: 'sk_great_1', 名稱: '裂地斬',   AP消耗: 5,  倍率: 3.0, 效果: { type: 'none' } },
-      { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, 效果: { type: 'self_stun', value: 0.3, duration: 1 } },
+      { id: 'sk_great_2', 名稱: '崩山',     AP消耗: 8,  倍率: 5.0, cd: 2, 效果: { type: 'none' } }, // v1.3:硬直→CD
       { id: 'sk_great_3', 名稱: '破軍之勢', AP消耗: 10, 倍率: 6.0, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.05 } },
     ] },
   { id: 'cls_dual',   名稱: '影舞者', 武器類型: '雙刀',     被動: { type: 'combo_stack_amp', value: 0.5 },
@@ -2004,7 +2162,7 @@ QF.data.CLASSES = [
     ] },
   { id: 'cls_bow',    名稱: '遊俠',   武器類型: '弓',       被動: { type: 'daily_gold', value: 0.25 },
     skills: [
-      { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'none' } },
+      { id: 'sk_bow_1', 名稱: '速射',   AP消耗: 1, 倍率: 0.8, 效果: { type: 'heat', value: 0.25 } }, // v1.3:同招連續使用遞增
       { id: 'sk_bow_2', 名稱: '三連矢', AP消耗: 3, 倍率: 0.7, hits: 3, 效果: { type: 'none' } },
       { id: 'sk_bow_3', 名稱: '破魔箭', AP消耗: 6, 倍率: 3.5, 效果: { type: 'vs_tower_bonus', value: 0.2 } }, // 對塔層主 +20%
     ] },
@@ -2018,7 +2176,7 @@ QF.data.CLASSES = [
     skills: [
       { id: 'sk_ham_1', 名稱: '錘擊',   AP消耗: 3,  倍率: 1.8, 效果: { type: 'none' } },
       { id: 'sk_ham_2', 名稱: '震盪波', AP消耗: 6,  倍率: 3.2, 效果: { type: 'debuff_amp', value: 0.4, duration: 1 } },
-      { id: 'sk_ham_3', 名稱: '天崩',   AP消耗: 12, 倍率: 8.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+      { id: 'sk_ham_3', 名稱: '天崩',   AP消耗: 12, 倍率: 8.0, cd: 3, 效果: { type: 'none' } }, // v1.3:硬直→CD
     ] },
   { id: 'cls_staff',  名稱: '秘術師', 武器類型: '法杖',     被動: { type: 'instructor_ap_discount', value: 1, min: 1 },
     skills: [
@@ -2033,13 +2191,13 @@ QF.data.UPGRADE_CLASSES = [
   { id: 'up_saint', 名稱: '劍聖', parent: 'cls_sword', 武器類型: '單手劍', 被動: { type: 'exp_all', value: 0.10 }, 特色: { extraSkillSlot: 1 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'debuff_amp', value: 0.25, duration: 3 } },
+      { id: 'sk_saint_1', 名稱: '心眼', 來源: '職業', AP消耗: 3, 倍率: 1.5, 效果: { type: 'combo_amp_next', value: 1.0 } }, // v1.3:下次連斬堆疊加倍
       { id: 'sk_saint_2', 名稱: '天翔劍', 來源: '職業', AP消耗: 9, 倍率: 5.5, 效果: { type: 'follow_up', after: 'sk_sword_1', value: 0.6 } },
     ] },
   { id: 'up_overlord', 名稱: '霸王', parent: 'cls_great', 武器類型: '雙手大劍', 被動: { type: 'epic_ap_bonus', value: 0.35 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'self_stun', value: 0.2, duration: 1 } },
+      { id: 'sk_hao_1', 名稱: '剛斷', 來源: '職業', AP消耗: 7, 倍率: 4.0, 效果: { type: 'ap_refund_flat', threshold: 40, value: 3 } }, // v1.3:移除硬直
       { id: 'sk_hao_2', 名稱: '天霸絕', 來源: '職業', AP消耗: 12, 倍率: 7.5, 效果: { type: 'ap_spent_scaling', per: 10, value: 0.07 } },
     ] },
   { id: 'up_phantom', 名稱: '幻刃', parent: 'cls_dual', 武器類型: '雙刀', 被動: { type: 'combo_stack_amp', value: 0.80 },
@@ -2063,19 +2221,19 @@ QF.data.UPGRADE_CLASSES = [
   { id: 'up_reaper', 名稱: '死神', parent: 'cls_dagger', 武器類型: '匕首', 被動: { type: 'small_exp_mult', value: 2.5 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_rpr_1', 名稱: '影縫', 來源: '職業', AP消耗: 3, 倍率: 1.0, 效果: { type: 'debuff_amp', value: 0.2, duration: 4 } },
+      { id: 'sk_rpr_1', 名稱: '影縫', 來源: '職業', AP消耗: 3, 倍率: 1.6, 效果: { type: 'execute', threshold: 0.3, value: 2.5 } }, // v1.3:殘血處決
       { id: 'sk_rpr_2', 名稱: '死亡宣告', 來源: '職業', AP消耗: 6, 倍率: 4.0, 效果: { type: 'low_ap_mult', threshold: 15, value: 1.6 } },
     ] },
   { id: 'up_titan', 名稱: '破山神', parent: 'cls_hammer', 武器類型: '戰錘', 被動: { type: 'stone_rate_add', value: 0.25 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
       { id: 'sk_ttn_1', 名稱: '崩地', 來源: '職業', AP消耗: 6, 倍率: 3.6, 效果: { type: 'debuff_amp', value: 0.45, duration: 1 } },
-      { id: 'sk_ttn_2', 名稱: '天地崩壞', 來源: '職業', AP消耗: 14, 倍率: 9.0, 效果: { type: 'self_stun', value: 0.5, duration: 1 } },
+      { id: 'sk_ttn_2', 名稱: '天地崩壞', 來源: '職業', AP消耗: 14, 倍率: 9.0, cd: 3, 效果: { type: 'ap_spent_threshold', threshold: 40, value: 1.22 } }, // v1.3:硬直→CD+怒氣爆發
     ] },
   { id: 'up_sage', 名稱: '大賢者', parent: 'cls_staff', 武器類型: '法杖', 被動: { type: 'instructor_ap_discount', value: 2, min: 1 },
     晉升: { bigTasks: 15, essence: 10 },
     newSkills: [
-      { id: 'sk_sage_1', 名稱: '禁咒', 來源: '職業', AP消耗: 4, 倍率: 0, 效果: { type: 'debuff_amp', value: 0.45, duration: 3 } },
+      { id: 'sk_sage_1', 名稱: '禁咒', 來源: '職業', AP消耗: 4, 倍率: 1.0, 效果: { type: 'debuff_amp', value: 0.45, duration: 3 } }, // v1.3:加少量傷害
       { id: 'sk_sage_2', 名稱: '終焉魔導', 來源: '職業', AP消耗: 10, 倍率: 6.5, 效果: { type: 'buff_synergy', value: 0.4 } },
     ] },
 ];
@@ -2231,19 +2389,20 @@ QF.data.EXTRA_WEAPONS = [
  * BOSSES — 大陸 Boss(§6.7)
  * 塔層主 HP 用 CONFIG.tower.bossHp(n) 動態計算,不在此列。
  * challengeApThreshold:§6.1 提示門檻;獎勵:§6.6 勝利結算。
+ * def:§6.8 防禦力(v1.3.0);HP 已同步下修 ×0.8 以維持 §6.7「60 AP 單場可擊殺」的等效難度。
  */
 QF.data.BOSSES = [
-  { id: 'boss_c1', 大陸: 'c1', 名稱: '蒼角獸王',   圖示: '☠', 預期等級: 8,  hp: 3200,  challengeApThreshold: 60,
+  { id: 'boss_c1', 大陸: 'c1', 名稱: '蒼角獸王',   圖示: '☠', 預期等級: 8,  def: 100,  hp: 2560,  challengeApThreshold: 60,
     獎勵: { gold: 800,   stones: 12, rareStones: 1, tickets: 3, blueprint: 'bp_dawn_blade', materials: { mat_iron: 12, mat_leather: 4, mat_essence: 1 }, armorSet: ['ar_c1_head', 'ar_c1_chest', 'ar_c1_feet'] } },
-  { id: 'boss_c2', 大陸: 'c2', 名稱: '烈陽巨蠍',   圖示: '🦂', 預期等級: 18, hp: 7800,  challengeApThreshold: 64,
+  { id: 'boss_c2', 大陸: 'c2', 名稱: '烈陽巨蠍',   圖示: '🦂', 預期等級: 18, def: 100, hp: 6240,  challengeApThreshold: 64,
     獎勵: { gold: 1600,  stones: 20, rareStones: 2, tickets: 3, blueprint: 'bp_c2_epic', materials: { mat_iron: 18, mat_leather: 6, mat_essence: 2 }, armorSet: ['ar_c2_head', 'ar_c2_chest', 'ar_c2_feet'] } },
-  { id: 'boss_c3', 大陸: 'c3', 名稱: '玄冰魔像',   圖示: '🧊', 預期等級: 28, hp: 15000, challengeApThreshold: 68,
+  { id: 'boss_c3', 大陸: 'c3', 名稱: '玄冰魔像',   圖示: '🧊', 預期等級: 28, def: 100, hp: 12000, challengeApThreshold: 68,
     獎勵: { gold: 3200,  stones: 32, rareStones: 3, tickets: 3, blueprint: 'bp_c3_epic', materials: { mat_iron: 24, mat_leather: 8, mat_essence: 3 }, armorSet: ['ar_c3_head', 'ar_c3_chest', 'ar_c3_feet'] } },
-  { id: 'boss_c4', 大陸: 'c4', 名稱: '幽森古樹妖', 圖示: '🌳', 預期等級: 38, hp: 26000, challengeApThreshold: 72,
+  { id: 'boss_c4', 大陸: 'c4', 名稱: '幽森古樹妖', 圖示: '🌳', 預期等級: 38, def: 100, hp: 20800, challengeApThreshold: 72,
     獎勵: { gold: 6000,  stones: 48, rareStones: 4, tickets: 3, blueprint: 'bp_c4_epic', materials: { mat_iron: 32, mat_leather: 12, mat_essence: 4 }, armorSet: ['ar_c4_head', 'ar_c4_chest', 'ar_c4_feet'] } },
-  { id: 'boss_c5', 大陸: 'c5', 名稱: '熔岩魔君',   圖示: '🔥', 預期等級: 48, hp: 42000, challengeApThreshold: 75,
+  { id: 'boss_c5', 大陸: 'c5', 名稱: '熔岩魔君',   圖示: '🔥', 預期等級: 48, def: 100, hp: 33600, challengeApThreshold: 75,
     獎勵: { gold: 11000, stones: 64, rareStones: 6, tickets: 3, blueprint: 'bp_c5_epic', materials: { mat_iron: 44, mat_leather: 16, mat_essence: 6 }, armorSet: ['ar_c5_head', 'ar_c5_chest', 'ar_c5_feet'] } },
-  { id: 'boss_c6', 大陸: 'c6', 名稱: '星蝕天龍',   圖示: '🐉', 預期等級: 58, hp: 65000, challengeApThreshold: 78,
+  { id: 'boss_c6', 大陸: 'c6', 名稱: '星蝕天龍',   圖示: '🐉', 預期等級: 58, def: 100, hp: 52000, challengeApThreshold: 78,
     獎勵: { gold: 20000, stones: 90, rareStones: 8, tickets: 3, blueprint: 'bp_c6_epic', materials: { mat_iron: 60, mat_leather: 24, mat_essence: 9 }, armorSet: ['ar_c6_head', 'ar_c6_chest', 'ar_c6_feet'] } },
 ];
 
@@ -2407,6 +2566,111 @@ QF.data.LORE = {
   },
 };
 
+/* ===== data/achievements.js ===== */
+/**
+ * ACHIEVEMENTS — 成就(§20)
+ *
+ * 條件引擎與教官試煉共用(§20.1),型別分兩類:
+ *  - 狀態型(stat_gte / codex_pct / weapon_state / armor_set / class_state):可隨時求值 → **可回溯**,
+ *    老玩家一上線就補領。
+ *  - 時序型(tasks_in_days / consecutive_days / single_day_tasks / tag_count / complete_difficulty
+ *    / battle_event):需要事件流累積 → **自成就系統上線日起算**,UI 會標明(§20.2)。
+ *
+ * 獎勵一律以稱號/徽章為主,資源最多 1–2 張抽卡券(§20.4);
+ * 徽章 id 一律為 `ach:{成就id}`,名稱直接取成就名稱,不需要另一份徽章資料表。
+ */
+QF.data.ACHIEVEMENTS = [
+  // ---------- 任務 ----------
+  { id: 'ach_task_1', 名稱: '初出茅廬', 類別: '任務', 描述: '完成 10 個任務',
+    條件: { type: 'stat_gte', stat: 'tasksCompleted', value: 10 }, 獎勵: { badge: true }, 系列: 1 },
+  { id: 'ach_task_2', 名稱: '熟練冒險者', 類別: '任務', 描述: '完成 100 個任務',
+    條件: { type: 'stat_gte', stat: 'tasksCompleted', value: 100 }, 獎勵: { badge: true, tickets: 1 }, 系列: 1, 前置: 'ach_task_1' },
+  { id: 'ach_task_3', 名稱: '任務狂人', 類別: '任務', 描述: '完成 500 個任務',
+    條件: { type: 'stat_gte', stat: 'tasksCompleted', value: 500 }, 獎勵: { badge: true, title: '不知疲倦', tickets: 2 }, 系列: 1, 前置: 'ach_task_2' },
+  { id: 'ach_sprint', 名稱: '黃金衝刺', 類別: '任務', 描述: '7 天內完成 10 個黃金以上任務',
+    條件: { type: 'tasks_in_days', days: 7, count: 10, minDifficulty: '黃金' }, 獎勵: { badge: true, title: '衝刺者', tickets: 1 } },
+  { id: 'ach_day12', 名稱: '一日千里', 類別: '任務', 描述: '單日完成 12 個任務',
+    條件: { type: 'stat_gte', stat: 'maxDayTasks', value: 12 }, 獎勵: { badge: true, tickets: 1 } },
+  { id: 'ach_myth', 名稱: '神話級挑戰', 類別: '任務', 描述: '完成 1 個神話任務',
+    條件: { type: 'complete_difficulty', difficulty: '神話', count: 1 }, 獎勵: { badge: true, title: '傳說締造者', tickets: 1 } },
+  { id: 'ach_goal_1', 名稱: '大目標達成', 類別: '任務', 描述: '完成 1 個有子任務的大目標',
+    條件: { type: 'stat_gte', stat: 'parentGoalsCompleted', value: 1 }, 獎勵: { badge: true }, 系列: 2 },
+  { id: 'ach_goal_2', 名稱: '拆解大師', 類別: '任務', 描述: '完成 10 個大目標',
+    條件: { type: 'stat_gte', stat: 'parentGoalsCompleted', value: 10 }, 獎勵: { badge: true, title: '化整為零', tickets: 1 }, 系列: 2, 前置: 'ach_goal_1' },
+  { id: 'ach_streak_7', 名稱: '一週不斷', 類別: '任務', 描述: 'Streak 達 7 天',
+    條件: { type: 'stat_gte', stat: 'streak', value: 7 }, 獎勵: { badge: true }, 系列: 3 },
+  { id: 'ach_streak_30', 名稱: '不眠不休', 類別: '任務', 描述: 'Streak 達 30 天',
+    條件: { type: 'stat_gte', stat: 'streak', value: 30 }, 獎勵: { badge: true, title: '恆心者', tickets: 2 }, 系列: 3, 前置: 'ach_streak_7' },
+  { id: 'ach_study', 名稱: '手不釋卷', 類別: '任務', 描述: '完成 30 個含 #學習 標籤的任務',
+    條件: { type: 'tag_count', tag: '學習', count: 30 }, 獎勵: { badge: true } },
+
+  // ---------- 戰鬥 ----------
+  { id: 'ach_boss_1', 名稱: '初次討伐', 類別: '戰鬥', 描述: '擊破第一隻 Boss',
+    條件: { type: 'stat_gte', stat: 'bossesKilled', value: 1 }, 獎勵: { badge: true }, 系列: 4 },
+  { id: 'ach_boss_6', 名稱: '六陸征服者', 類別: '戰鬥', 描述: '擊破 6 隻 Boss',
+    條件: { type: 'stat_gte', stat: 'bossesKilled', value: 6 }, 獎勵: { badge: true, title: '大陸征服者', tickets: 2 }, 系列: 4, 前置: 'ach_boss_1' },
+  { id: 'ach_onehit', 名稱: '一擊必殺', 類別: '戰鬥', 描述: '單招造成 Boss 最大 HP 30% 以上的傷害',
+    條件: { type: 'battle_event', kind: 'single_hit_pct', value: 0.3 }, 獎勵: { badge: true, title: '一擊必殺', tickets: 1 } },
+  { id: 'ach_flawless', 名稱: '零損通關', 類別: '戰鬥', 描述: '不撤退、一次就擊破一隻大陸 Boss',
+    條件: { type: 'battle_event', kind: 'first_try_win' }, 獎勵: { badge: true, tickets: 1 } },
+  { id: 'ach_pierce', 名稱: '破防專家', 類別: '戰鬥', 描述: '在一場戰鬥中把目標防禦力降到 0',
+    條件: { type: 'battle_event', kind: 'def_zero' }, 獎勵: { badge: true } },
+  { id: 'ach_tower_10', 名稱: '登塔者', 類別: '戰鬥', 描述: '攻略塔達到第 10 層',
+    條件: { type: 'stat_gte', stat: 'towerFloor', value: 10 }, 獎勵: { badge: true }, 系列: 5 },
+  { id: 'ach_tower_50', 名稱: '半塔之主', 類別: '戰鬥', 描述: '攻略塔達到第 50 層',
+    條件: { type: 'stat_gte', stat: 'towerFloor', value: 50 }, 獎勵: { badge: true, title: '登臨者', tickets: 2 }, 系列: 5, 前置: 'ach_tower_10' },
+  { id: 'ach_tower_100', 名稱: '登頂', 類別: '戰鬥', 描述: '通關攻略塔 100 層',
+    條件: { type: 'stat_gte', stat: 'towerFloor', value: 100 }, 獎勵: { badge: true, title: '塔之頂點', tickets: 3 }, 系列: 5, 前置: 'ach_tower_50' },
+
+  // ---------- 收集 ----------
+  { id: 'ach_codex_25', 名稱: '收藏起步', 類別: '收集', 描述: '圖鑑收集度達 25%',
+    條件: { type: 'codex_pct', value: 0.25 }, 獎勵: { badge: true }, 系列: 6 },
+  { id: 'ach_codex_50', 名稱: '半部圖鑑', 類別: '收集', 描述: '圖鑑收集度達 50%',
+    條件: { type: 'codex_pct', value: 0.5 }, 獎勵: { badge: true, tickets: 1 }, 系列: 6, 前置: 'ach_codex_25' },
+  { id: 'ach_codex_100', 名稱: '全知收藏家', 類別: '收集', 描述: '圖鑑收集度達 100%',
+    條件: { type: 'codex_pct', value: 1 }, 獎勵: { badge: true, title: '收藏家', tickets: 3 }, 系列: 6, 前置: 'ach_codex_50' },
+  { id: 'ach_legend', 名稱: '傳說入手', 類別: '收集', 描述: '取得第一件傳說武器',
+    條件: { type: 'own_rarity', rarity: '傳說' }, 獎勵: { badge: true, tickets: 1 } },
+  { id: 'ach_armor_set', 名稱: '整裝待發', 類別: '收集', 描述: '集齊任一大陸的整套防具',
+    條件: { type: 'armor_set_full' }, 獎勵: { badge: true } },
+  { id: 'ach_pet', 名稱: '夥伴同行', 類別: '收集', 描述: '取得第一隻寵物',
+    條件: { type: 'own_pet' }, 獎勵: { badge: true } },
+
+  // ---------- 成長 ----------
+  { id: 'ach_lv10', 名稱: '銅牌冒險者', 類別: '成長', 描述: '角色等級達 10',
+    條件: { type: 'stat_gte', stat: 'level', value: 10 }, 獎勵: { badge: true }, 系列: 7 },
+  { id: 'ach_lv30', 名稱: '金牌冒險者', 類別: '成長', 描述: '角色等級達 30',
+    條件: { type: 'stat_gte', stat: 'level', value: 30 }, 獎勵: { badge: true, tickets: 1 }, 系列: 7, 前置: 'ach_lv10' },
+  { id: 'ach_lv50', 名稱: '秘銀冒險者', 類別: '成長', 描述: '角色等級達 50',
+    條件: { type: 'stat_gte', stat: 'level', value: 50 }, 獎勵: { badge: true, title: '身經百戰', tickets: 2 }, 系列: 7, 前置: 'ach_lv30' },
+  { id: 'ach_class', 名稱: '踏上職途', 類別: '成長', 描述: '選擇一個職業',
+    條件: { type: 'class_state', kind: 'classed' }, 獎勵: { badge: true } },
+  { id: 'ach_upgrade', 名稱: '更上層樓', 類別: '成長', 描述: '晉升上位職業',
+    條件: { type: 'class_state', kind: 'upgraded' }, 獎勵: { badge: true, title: '超越者', tickets: 2 } },
+  { id: 'ach_enh_max', 名稱: '鍛造極致', 類別: '成長', 描述: '把任一武器強化到上限',
+    條件: { type: 'weapon_state', kind: 'enhance_max' }, 獎勵: { badge: true, tickets: 1 } },
+  { id: 'ach_bt_max', 名稱: '突破極限', 類別: '成長', 描述: '把任一武器突破 5 次',
+    條件: { type: 'weapon_state', kind: 'breakthrough_max' }, 獎勵: { badge: true, title: '極限突破', tickets: 2 } },
+
+  // ---------- 挑戰 ----------
+  { id: 'ach_chal_1', 名稱: '冒險者挑戰', 類別: '挑戰', 描述: '通過 1 次冒險者挑戰',
+    條件: { type: 'challenge_passed', count: 1 }, 獎勵: { badge: true }, 系列: 8 },
+  { id: 'ach_chal_6', 名稱: '六陸挑戰全通', 類別: '挑戰', 描述: '通過 6 個大陸的冒險者挑戰',
+    條件: { type: 'challenge_passed', count: 6 }, 獎勵: { badge: true, title: '全境挑戰者', tickets: 2 }, 系列: 8, 前置: 'ach_chal_1' },
+  { id: 'ach_ins_1', 名稱: '教官的認可', 類別: '挑戰', 描述: '通過 1 次教官試煉',
+    條件: { type: 'instructor_done', count: 1 }, 獎勵: { badge: true }, 系列: 9 },
+  { id: 'ach_ins_6', 名稱: '六藝皆通', 類別: '挑戰', 描述: '習得全部 6 個教官技能',
+    條件: { type: 'instructor_done', count: 6 }, 獎勵: { badge: true, title: '六藝皆通', tickets: 2 }, 系列: 9, 前置: 'ach_ins_1' },
+
+  // ---------- 隱藏 ----------
+  { id: 'ach_hidden_class', 名稱: '禁忌之路', 類別: '隱藏', 描述: '解鎖任一隱藏職業', 隱藏: true,
+    條件: { type: 'hidden_class' }, 獎勵: { badge: true, title: '走上歧途者', tickets: 2 } },
+  { id: 'ach_forbidden', 名稱: '緋色的低語', 類別: '隱藏', 描述: '取得禁忌級武器', 隱藏: true,
+    條件: { type: 'own_rarity', rarity: '禁忌' }, 獎勵: { badge: true, title: '緋色持有者', tickets: 3 } },
+  { id: 'ach_night', 名稱: '夜貓子', 類別: '隱藏', 描述: '在凌晨 0–4 點完成任務', 隱藏: true,
+    條件: { type: 'time_of_day', from: 0, to: 4 }, 獎勵: { badge: true } },
+];
+
 /* ===== core/utils.js ===== */
 /** core/utils — 共用工具 */
 QF.core.utils = (() => {
@@ -2501,7 +2765,13 @@ QF.core.events = (() => {
   const listeners = {};
   function on(event, fn) { (listeners[event] ||= []).push(fn); }
   function off(event, fn) { listeners[event] = (listeners[event] || []).filter((f) => f !== fn); }
-  function emit(event, payload) { (listeners[event] || []).forEach((f) => f(payload)); }
+  /* 單一訂閱者拋錯不得中斷其餘訂閱者,也不得往上炸掉發送端 ——
+   * 例如 Boss 結算內 emit 若被監聽器炸斷,結算畫面就永遠不會出現(§6.6.1)。 */
+  function emit(event, payload) {
+    (listeners[event] || []).slice().forEach((f) => {
+      try { f(payload); } catch (e) { console.error('事件處理失敗:' + event, e); }
+    });
+  }
   return { on, off, emit };
 })();
 
@@ -2548,6 +2818,7 @@ QF.core.state = (() => {
       lastDailyCheck: null, lastDailyLocalDate: null, lastDailyTzOffset: null,
       todayCompletedCount: 0,
       stats: { tasksCompleted: 0, bossesKilled: 0, maxDayTasks: 0 },
+      achievements: {},          // §20.3 成就進度/達成時間
     };
   }
 
@@ -2589,6 +2860,52 @@ QF.core.state = (() => {
   function migrateDifficulties(ch) {
     const names = C().diffNames();
     (ch.tasks || []).forEach((t) => { if (!names.includes(t.難度)) t.難度 = DIFF_MIGRATE[t.難度] || '白銀'; });
+  }
+
+  /** 舊「里程碑」類型 → 一次性(§4.2 v1.3;母任務身分改由有無子任務判定),並補 autoSettle 預設 */
+  function migrateTaskTypes(ch) {
+    (ch.tasks || []).forEach((t) => {
+      if (t.類型 === '里程碑') t.類型 = '一次性';
+      if (t.autoSettle === undefined) t.autoSettle = true;   // 既有存檔維持自動結算,行為不變
+      if (t.parentReady === undefined) t.parentReady = false;
+    });
+  }
+
+  /**
+   * §9.8.2 補記「投入帳本」spent(v1.3)。
+   * 這就是對既有強化武器的補償:不是額外發東西,而是把玩家的歷史投入登記進帳,
+   * 讓他們拆解時拿得回應得的比例。刻意用 **v1.2.0 當時的舊公式** 回推 ——
+   * 用的是他們當初真正付的價,既不吃虧也不會產生套利。日後成本曲線再怎麼調都不影響已記帳的實例。
+   */
+  const V12_STONE = (n) => n * 2;          // v1.2 forge.stoneCost
+  const V12_GOLD = (n) => n * 30;          // v1.2 forge.goldCost
+  const V12_RARE_FROM = 10;                // v1.2 rareStoneFromLevel
+  function backfillSpent(inst) {
+    if (!inst || inst.spent) return;
+    const s = { stones: 0, rareStones: 0, gold: 0, mats: {} };
+    for (let n = 1; n <= (inst.level || 0); n++) {
+      s.stones += V12_STONE(n); s.gold += V12_GOLD(n);
+      if (n > V12_RARE_FROM) s.rareStones += 1;
+    }
+    const bt = inst.breakthrough || 0;
+    if (bt > 0) {
+      const gacha = QF.systems && QF.systems.gacha;
+      const it = gacha ? gacha.itemRef(inst.ref) : null;
+      const F = C().forge;
+      const tier = (it && F.btTierByRarity[it.稀有度]) || 'coarse';
+      const cat = (it && F.btCatBySubtype[it.子類型]) || null;
+      for (let n = 1; n <= bt; n++) {
+        const cost = F.btCost(n, tier);
+        if (cat) { const sid = 'bt_' + cat + '_' + tier; s.mats[sid] = (s.mats[sid] || 0) + cost.stone; }
+        for (const m in (cost.mats || {})) s.mats[m] = (s.mats[m] || 0) + cost.mats[m];
+      }
+    }
+    inst.spent = s;
+  }
+  function migrateSpent(ch) {
+    const inv = ch.inventory || (ch.inventory = {});
+    (inv.weapons || []).forEach(backfillSpent);
+    (inv.armorBag || []).forEach(backfillSpent);
   }
 
   /** 舊突破素材(重複武器)→ 新制通用突破石(§9.5 v1.2)。依武器稀有度換對應階級通用石。 */
@@ -2671,7 +2988,7 @@ QF.core.state = (() => {
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const chars = Array.isArray(raw.characters) && raw.characters.length
-      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateBreakMats(ch); return ch; })
+      ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateTaskTypes(ch); migrateBreakMats(ch); migrateSpent(ch); return ch; })
       : [newCharacter('冒險者')];
     return applyGrants({
       version: C().version,
@@ -2682,6 +2999,8 @@ QF.core.state = (() => {
         ? raw.activeCharacter : 0,
       characters: chars,
       codex: backfillCodex(Object.assign({ weapons: [], pets: [], titles: [], badges: [], armor: [] }, raw.codex), chars),
+      // §13.2 稱號/徽章的取得時間等中繼資料(舊存檔為空 → 詳情頁顯示「未記錄」,不造假資料)
+      codexMeta: (raw.codexMeta && typeof raw.codexMeta === 'object') ? raw.codexMeta : {},
       // guideSeen 預設 'migrated':既有存檔不再自動彈新手指南(仍可從設定頁開啟);
       // 全新角色的 settings 不含此鍵,因此只有新玩家會被自動帶一次。
       settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated' }, raw.settings),
@@ -2771,7 +3090,12 @@ QF.systems.tasks = (() => {
   const events = () => QF.core.events;
   const char = () => QF.core.state.char();
 
-  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  /* §4.2 v1.3.0:「里程碑」類型已廢除 —— 自動結算早就擴大到「任何有子任務的任務」,
+   * 該類型不再有獨佔功能,且沒有子任務時會變成永遠無法完成的殭屍任務。
+   * 母任務身分改由「有沒有未封存的子任務」即時判定;舊資料與匯入格式仍接受此字面值。 */
+  const TYPES = ['一次性', '每日', '週期'];
+  const LEGACY_TYPE = { 里程碑: '一次性' };
+  const normType = (v) => (TYPES.includes(v) ? v : (LEGACY_TYPE[v] || '一次性'));
   const DIFFS = C().diffNames();
 
   function find(id) { return char().tasks.find((t) => t.id === id); }
@@ -2811,7 +3135,7 @@ QF.systems.tasks = (() => {
       id: utils().uuid(),
       名稱: String(fields.名稱 || '').trim(),
       描述: fields.描述 || '',
-      類型: TYPES.includes(fields.類型) ? fields.類型 : '一次性',
+      類型: normType(fields.類型),
       難度: DIFFS.includes(fields.難度) ? fields.難度 : DIFFS[1],
       截止日: fields.截止日 || null,
       標籤: Array.isArray(fields.標籤) ? fields.標籤 : [],
@@ -2819,6 +3143,8 @@ QF.systems.tasks = (() => {
       intervalDays: fields.intervalDays || null,
       weekdays: Array.isArray(fields.weekdays) ? fields.weekdays : [],
       lastCompletedDate: null,
+      autoSettle: fields.autoSettle !== false, // §4.2.1 子任務全完成後:true=自動結算 / false=解鎖手動結算
+      parentReady: false,
       建立時間: new Date().toISOString(),
       完成時間: null,
       狀態: '待辦',
@@ -2875,9 +3201,9 @@ QF.systems.tasks = (() => {
   function update(id, fields) {
     const t = find(id);
     if (!t) return;
-    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays'];
+    const allow = ['名稱', '描述', '類型', '難度', '截止日', '標籤', '母任務id', 'intervalDays', 'weekdays', 'autoSettle'];
     for (const k of allow) if (k in fields) t[k] = fields[k];
-    if (!TYPES.includes(t.類型)) t.類型 = '一次性';
+    t.類型 = normType(t.類型);
     if (!DIFFS.includes(t.難度)) t.難度 = DIFFS[1];
     if ('難度' in fields) rollLockedReward(t); // 改難度 → 重擲區間獎勵(§4.6、§4.7)
     state().persist();
@@ -2976,8 +3302,8 @@ QF.systems.tasks = (() => {
     gold *= (1 + pet.passiveBonus('gold'));
     stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
     const P = QF.systems.progression; // 防具套裝加成
-    exp *= (1 + P.armorSetBonus('exp'));
-    gold *= (1 + P.armorSetBonus('gold'));
+    exp *= (1 + P.armorSetBonus('exp') + QF.systems.forge.affixBonus('exp'));   // 套裝 + 武器詞條(§9.6.2)
+    gold *= (1 + P.armorSetBonus('gold') + QF.systems.forge.affixBonus('gold'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
       explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
@@ -3008,14 +3334,40 @@ QF.systems.tasks = (() => {
   }
 
   /**
+   * 完成任務後的世界進度與計數(§4.2.1)。
+   * v1.3.0 前母任務結算只加了 stats.tasksCompleted,以下全部漏算 ——
+   * 職業技能線計數、上位職晉升計數、單日完成數(影響教官試煉與隱藏職)、
+   * 探索度、冒險者挑戰計數、教官試煉進度、技能/隱藏職解鎖判定。
+   * ratio 只作用於「資源類」(探索度);件數類一律計 1,件數打折沒有意義。
+   */
+  function applyCompletionCounters(t, ratio) {
+    const c = char(); const today = utils().todayStr();
+    c.stats.tasksCompleted++;
+    c.classTaskCounter++;           // §7.5 職業技能線
+    if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
+    bumpDailyCount(c, today);
+    if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t, ratio); // 探索度/挑戰/教官(§2)
+    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
+    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
+    if (QF.systems.achievements) QF.systems.achievements.onTaskCompleted(t); // §20 成就
+  }
+
+  /**
    * 完成任務 — 核心結算(§4)。
-   * 母任務(里程碑或任何有子任務者)不可手動完成 → 由子任務全部完成後自動結算(§4.2)。
+   * 母任務不可直接完成:子任務全完成前按不動;全完成後依 autoSettle 自動結算或解鎖手動結算(§4.2.1)。
    */
   function complete(id) {
     const c = char();
     const t = find(id);
-    if (!t || t.狀態 === '封存' || t.類型 === '里程碑') return null;
-    if (hasChildren(t)) return null; // 母任務不可手動完成;需子任務全完成後自動結算
+    if (!t || t.狀態 === '封存') return null;
+    if (hasChildren(t)) {
+      // 已解鎖的母任務:玩家手動按下 → 立刻結算(仍走同一套打折與封頂)
+      if (t.parentReady && t.狀態 !== '完成') {
+        const list = settleParent(t.id);
+        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list }); }
+      }
+      return null;
+    }
     const today = utils().todayStr();
     if (isRecurring(t) && isDoneToday(t)) return null; // 今日已完成
 
@@ -3029,16 +3381,9 @@ QF.systems.tasks = (() => {
       t.完成時間 = new Date().toISOString();
     }
 
-    c.stats.tasksCompleted++;
-    c.classTaskCounter++;           // §7.5 職業技能線
-    if (C().diffRank(t.難度) >= 3 && c.class) c.classBigTaskCount = (c.classBigTaskCount || 0) + 1; // §8.4 上位職晉升(鑽石以上)
-    bumpDailyCount(c, today);
-
+    applyCompletionCounters(t, 1);
     const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
     recomputeStreakOnComplete();
-    if (QF.systems.progression.onTaskCompleted) QF.systems.progression.onTaskCompleted(t); // 探索度/挑戰/教官(§2)
-    if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); // 職業技2:30 任務(§7.5)
-    QF.systems.progression.checkHiddenClassUnlock(); // 隱藏職入手判定(§8.5)
 
     const bonus = rollBonus(t, rewards);            // §4.7 完成 Bonus
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
@@ -3047,26 +3392,65 @@ QF.systems.tasks = (() => {
     return Object.assign({}, rewards, { bonus, milestones });
   }
 
-  /** 子步驟全部完成 → 母任務結算(獎勵 ×0.8 向下取整,同樣可觸發 Bonus)§4.2
+  /** 母任務是否「子任務全部完成」(§4.2.1) */
+  function childrenAllDone(parentId) {
+    const kids = char().tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
+    if (!kids.length) return false;
+    return kids.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
+  }
+  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用) */
+  function isParentReady(t) { return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady; }
+
+  /**
+   * §4.2.1 母任務獎勵封頂:防「神話母任務 + 一個青銅子任務」灌水。
+   * 規則只擋「子任務難度 > 母任務難度」而不擋反向,故必須以子任務的實際獎勵總和設上限。
+   */
+  function capParentRewards(parent, rew) {
+    const kids = char().tasks.filter((x) => x.母任務id === parent.id && x.狀態 !== '封存');
+    let sumExp = 0;
+    kids.forEach((k) => { const r = computeRewards(k, 1); sumExp += r.exp; });
+    const cap = Math.floor(sumExp * C().parentRewardCapRatio);
+    if (!rew.exp || rew.exp <= cap) return rew;
+    const f = cap / rew.exp;                       // 以 EXP 為基準等比縮放所有資源,維持獎勵組成比例
+    ['exp', 'gold', 'ap', 'explore', 'stoneCount'].forEach((k) => { rew[k] = Math.floor((rew[k] || 0) * f); });
+    rew.rareStoneRate = (rew.rareStoneRate || 0) * f;
+    rew.capped = true;
+    return rew;
+  }
+
+  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖 */
+  function settleParent(parentId, acc) {
+    acc = acc || [];
+    const c = char();
+    const parent = c.tasks.find((x) => x.id === parentId);
+    if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc;
+    parent.狀態 = '完成';
+    parent.完成時間 = new Date().toISOString();
+    parent.parentReady = false;
+    const rew = applyRewards(capParentRewards(parent, computeRewards(parent, C().milestoneParentRewardRatio)));
+    const bonus = rollBonus(parent, rew);
+    applyCompletionCounters(parent, C().milestoneParentRewardRatio);
+    // 大目標達成:額外一張抽卡券(每個母任務限一次,必須真的做完所有子任務,天然防刷)
+    const cid = c.currentContinent || 'c1';
+    c.tickets[cid] = (c.tickets[cid] || 0) + C().parentGoalTicket;
+    rew.goalTicket = C().parentGoalTicket;
+    c.stats.parentGoalsCompleted = (c.stats.parentGoalsCompleted || 0) + 1;
+    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
+    acc.push({ task: parent, rewards: rew, bonus });
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    return acc;
+  }
+
+  /** 子步驟全部完成 → 依 autoSettle 自動結算或解鎖手動結算(§4.2.1)
    *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
   function settleMilestoneIfDone(parentId, acc) {
     acc = acc || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
-    const children = c.tasks.filter((x) => x.母任務id === parentId && x.狀態 !== '封存');
-    if (children.length === 0) return acc;
-    const allDone = children.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
-    if (!allDone) return acc;
-    parent.狀態 = '完成';
-    parent.完成時間 = new Date().toISOString();
-    const rew = applyRewards(computeRewards(parent, C().milestoneParentRewardRatio));
-    const bonus = rollBonus(parent, rew);
-    c.stats.tasksCompleted++;
-    events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
-    acc.push({ task: parent, rewards: rew, bonus });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
-    return acc;
+    if (!childrenAllDone(parentId)) { if (parent.parentReady) parent.parentReady = false; return acc; }
+    if (parent.autoSettle === false) { parent.parentReady = true; return acc; } // 解鎖,等玩家按下
+    return settleParent(parentId, acc);
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
@@ -3121,19 +3505,60 @@ QF.systems.tasks = (() => {
   /** 今日應完成的每日任務清單 */
   function todayDailies() { return requiredDailies(utils().todayStr()); }
 
-  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者 */
+  /** 主頁「今日任務」:每日(今日應做)+ 週期(到期)+ 有日期的一次性(到期/逾期)+ 今日完成者
+   *  + **已解鎖待結算的母任務**(§14.2:那天最該被看見的就是它)。 */
   function todayList() {
     const today = utils().todayStr();
     const wd = utils().weekdayOf(today);
     return char().tasks.filter((t) => {
       if (t.狀態 === '封存') return false;
-      if (t.類型 === '里程碑') return false;
+      if (isParentReady(t)) return true;
       if (t.類型 === '每日') return withinDeadline(t, today)
         && ((t.weekdays || []).length === 0 || t.weekdays.includes(wd));
       if (t.類型 === '週期') return withinDeadline(t, today) && (isDue(t) || t.lastCompletedDate === today);
       if (t.狀態 === '完成') return t.完成時間 && t.完成時間.slice(0, 10) === today;
       return !!t.截止日 && t.截止日 <= today;
     });
+  }
+
+  // ---------- §14.2 主頁「進行中的大目標」 ----------
+  const isDone = (t) => (isRecurring(t) ? !!t.lastCompletedDate : t.狀態 === '完成');
+  /** 某任務底下的所有葉節點(真正要做的事);自己沒有子任務時就是自己 */
+  function leavesOf(id, seen) {
+    seen = seen || new Set(); if (seen.has(id)) return [];
+    seen.add(id);
+    const kids = char().tasks.filter((x) => x.母任務id === id && x.狀態 !== '封存');
+    if (!kids.length) { const self = find(id); return self ? [self] : []; }
+    return kids.reduce((acc, k) => acc.concat(leavesOf(k.id, seen)), []);
+  }
+  /** 下一步:最近一個未完成的葉子(有截止日的優先、其次建立順序)*/
+  function nextStepOf(t) {
+    const pend = leavesOf(t.id).filter((x) => !isDone(x));
+    if (!pend.length) return null;
+    return pend.slice().sort((a, b) => {
+      const da = a.截止日 || '9999-12-31', db = b.截止日 || '9999-12-31';
+      return da === db ? String(a.建立時間).localeCompare(String(b.建立時間)) : da.localeCompare(db);
+    })[0];
+  }
+  /** 進行中的大目標(根母任務);done/total 以葉節點計,多層巢狀才不會失真 */
+  function goalList() {
+    const c = char();
+    const byId = Object.fromEntries(c.tasks.map((t) => [t.id, t]));
+    return c.tasks.filter((t) => {
+      if (t.狀態 === '封存' || t.狀態 === '完成') return false;
+      if (t.母任務id && byId[t.母任務id] && byId[t.母任務id].狀態 !== '封存') return false; // 只取根
+      return hasChildren(t);
+    }).map((t) => {
+      const leaves = leavesOf(t.id);
+      const done = leaves.filter(isDone).length;
+      const next = nextStepOf(t);
+      return {
+        task: t, done, total: leaves.length,
+        ready: isParentReady(t),
+        overdue: leaves.some((x) => isOverdue(x)),
+        next,
+      };
+    }).sort((a, b) => (b.ready - a.ready) || (b.done / (b.total || 1) - a.done / (a.total || 1)));
   }
 
   /** 所有使用中的標籤(篩選器用) */
@@ -3147,6 +3572,7 @@ QF.systems.tasks = (() => {
     create, update, archive, unarchive, remove, complete, dailyCheck, query, todayDailies,
     exactDuplicate, sameNameActive, taskParentName, hasChildren, relationViolation,
     todayList, allTags, isOverdue, isDoneToday, isRecurring, isDue,
+    childrenAllDone, isParentReady, goalList, nextStepOf,
     TYPES, DIFFS,
   };
 })();
@@ -3171,6 +3597,7 @@ QF.systems.progression = (() => {
     while (c.exp >= C().expToNext(c.level)) { c.exp -= C().expToNext(c.level); c.level++; }
     if (QF.systems.pets) QF.systems.pets.gainExp(amount); // §10 寵物 EXP ×0.65
     if (c.level > from) QF.core.events.emit('level:up', { from, to: c.level });
+    if (c.level > from && QF.systems.achievements) QF.systems.achievements.refresh(); // §20
   }
 
   function titleForLevel(level) {
@@ -3187,7 +3614,8 @@ QF.systems.progression = (() => {
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
     atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
-    atk = Math.round(atk * (1 + armorSetBonus('atk_pct'))); // 套裝總攻擊加成
+    // 套裝 + 武器詞條(§9.6.2)的總攻擊加成
+    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct')));
     return atk;
   }
 
@@ -3263,6 +3691,7 @@ QF.systems.progression = (() => {
       c.gold += C().challengeReward.gold;
       c.tickets[id] = (c.tickets[id] || 0) + C().gacha.ticketRewards.challenge;
       const s = QF.core.state.save; if (!s.codex.badges.includes(id)) s.codex.badges.push(id);
+      if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
       QF.core.events.emit('challenge:changed', { id, result: 'pass' });
     }
   }
@@ -3307,16 +3736,18 @@ QF.systems.progression = (() => {
     const c = char(); const st = c.continents[id];
     st.instructorDone = true;
     if (!c.skillsOwned.instructor.includes(ins.skillId)) c.skillsOwned.instructor.push(ins.skillId);
+    if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
     QF.core.events.emit('instructor:done', { continent: id, skillId: ins.skillId });
   }
   /** 相容舊介面 */
   function checkInstructorTrial() { /* 由 onTaskCompleted 觸發 */ }
 
-  /** 任務完成後的世界進度 hook(tasks.complete 呼叫)§2 */
-  function onTaskCompleted(task) {
+  /** 任務完成後的世界進度 hook(tasks 完成/母任務結算皆呼叫)§2、§4.2.1
+   *  ratio:母任務結算的打折比例(只作用於探索度這類「資源」;挑戰/試煉的件數一律計 1)。 */
+  function onTaskCompleted(task, ratio) {
     const c = char(); const id = c.currentContinent;
     if (!id) return;
-    const base = C().diffOf(task.難度).exploreGain || 0;
+    const base = (C().diffOf(task.難度).exploreGain || 0) * (ratio == null ? 1 : ratio);
     if (id === 'tower') { // §2.4 塔層探索度
       if (c.tower.unlocked) c.tower.floorExplore = Math.min(100, (c.tower.floorExplore || 0) + base);
       return;
@@ -3345,6 +3776,7 @@ QF.systems.progression = (() => {
       const all = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].every((x) => c.continents[x] && c.continents[x].bossDefeated);
       if (all && !c.tower.unlocked) { c.tower.unlocked = true; c.tower.floor = c.tower.floor || 1; QF.core.events.emit('tower:unlocked'); }
       if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); } // 職業技3(§7.5)
+      if (QF.systems.achievements) QF.systems.achievements.refresh(); // §20
       QF.core.events.emit('boss:defeated', { continent: id });
     }
   }
@@ -3381,6 +3813,8 @@ QF.systems.combat = (() => {
   const C = () => QF.data.CONFIG;
   const char = () => QF.core.state.char();
   let battle = null;
+  /** 上一場結算結果(§6.6.1):結算畫面是頁面狀態,玩家切走再回來仍要看得到 */
+  let lastResult = null;
 
   /** 技能索引:通用 + 教官 + 職業(§7) */
   let skillIndex = null;
@@ -3415,9 +3849,10 @@ QF.systems.combat = (() => {
     if (floor >= T.floors) { mult = T.finalMultiplier; tier = 'final'; tickets = C().gacha.ticketRewards.towerFinal; label = '最終王'; icon = '👑'; }
     else if (floor % T.eliteEvery === 0) { mult = T.eliteMultiplier; tier = 'big'; tickets = C().gacha.ticketRewards.towerElite; label = '大 Boss'; icon = '💀'; }
     else if (floor % T.midEvery === 0) { mult = T.midMultiplier; tier = 'mid'; tickets = 2; label = '中 Boss'; icon = '☠'; }
-    const hp = Math.round(T.bossHp(floor) * mult);
+    const def = C().towerBossDef[tier] || 0;                       // §6.8 依階級分層
+    const hp = Math.round(T.bossHp(floor) * mult * C().combat.hpAdjust(def)); // HP 同步下修,維持單場可擊殺
     const cont = (QF.data.CONTINENTS || [])[(floor - 1) % 6];
-    return { floor, tier, mult, hp, tickets, label, icon, theme: cont ? cont.名稱 : '', 名稱: `第 ${floor} 層 · ${label}`, 圖示: icon };
+    return { floor, tier, mult, hp, def, tickets, label, icon, theme: cont ? cont.名稱 : '', 名稱: `第 ${floor} 層 · ${label}`, 圖示: icon };
   }
   function towerLossKey(tier) { return tier === 'mid' ? 'towerMid' : (tier === 'normal' ? 'towerNormal' : 'towerElite'); }
 
@@ -3428,7 +3863,7 @@ QF.systems.combat = (() => {
     if (bossRef.kind === 'tower') {
       if (!c.tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
       const info = towerBossInfo(bossRef.floor);
-      boss = { 名稱: info.名稱, 圖示: info.圖示, hp: info.hp, 大陸: null, tower: info };
+      boss = { 名稱: info.名稱, 圖示: info.圖示, hp: info.hp, def: info.def, 大陸: null, tower: info };
       cap = C().apCapPerBattle.tower(bossRef.floor);
     } else {
       boss = resolveBoss(bossRef);
@@ -3437,11 +3872,15 @@ QF.systems.combat = (() => {
       if (cs && cs.bossDefeated) return { ok: false, msg: '此 Boss 已擊破' };
       cap = (C().apCapPerBattle.continentBoss) || 80;
     }
+    lastResult = null; // 新戰鬥開始 → 丟掉上一場的結算畫面
     battle = {
       bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
+      baseDef: boss.def || 0, defDown: 0,   // §6.8 目標防禦力與目前減防量
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
-      effects: [], usedOnce: [], log: [], result: null, lastSkillId: null,
+      effects: [], usedOnce: [], cooldowns: {}, dots: [], sameSkillStreak: 0,
+      critMark: 0, comboAmpNext: 0, debuffUsed: false,
+      log: [], result: null, lastSkillId: null,
     };
     QF.core.events.emit('battle:start', { boss });
     return { ok: true };
@@ -3474,28 +3913,102 @@ QF.systems.combat = (() => {
     if (fx.type === 'ap_spent_scaling') m *= (1 + Math.floor(b.apSpent / fx.per) * fx.value);
     if (fx.type === 'low_ap_mult' && (b.apCap - b.apSpent) < fx.threshold) m *= fx.value;
     if (fx.type === 'buff_synergy' && b.effects.length > 0) m *= (1 + fx.value);
+    if (b.critMark) m *= b.critMark;                                    // §7.1 conditional_crit:標記後下一招強制暴擊
+    if (fx.type === 'heat') m *= (1 + (b.lastSkillId === sk.id ? (b.sameSkillStreak + 1) : 0) * fx.value); // 同招連續遞增
+    if (fx.type === 'post_debuff_mult' && b.debuffUsed) m *= fx.value;   // §19 霧隱襲:先削弱過目標才伏擊
+    if (fx.type === 'execute' && b.bossHp / b.maxHp < fx.threshold) m *= fx.value; // §19 影縫:殘血處決
+    if (fx.type === 'ap_spent_threshold' && b.apSpent >= fx.threshold) m *= fx.value; // §19 天地崩壞:累積怒氣後爆發
+    if (b.comboAmpNext && fx.type === 'combo_stack') m *= (1 + fx.value * b.comboAmpNext); // §19 心眼:下次連斬雙倍堆疊
     if (fx.type === 'vs_tower_bonus' && b.bossRef.kind === 'tower') m *= (1 + fx.value); // §7 對塔層主加成
     if (fx.type === 'vs_elite_bonus' && b.boss.tower && (b.boss.tower.tier === 'big' || b.boss.tower.tier === 'final')) m *= (1 + fx.value); // 對強化層主/最終王
     if (pv && pv.type === 'boss_dmg') m *= (1 + pv.value); // 龍騎
     m *= (1 + QF.systems.pets.passiveBonus('boss')); // §10 寵物 Boss 傷害
     m *= (1 + QF.systems.progression.armorSetBonus('boss_dmg')); // 防具套裝 Boss 傷害
+    m *= (1 + QF.systems.forge.affixBonus('boss_dmg'));            // §9.6.2 武器詞條 Boss 傷害
     return m;
+  }
+
+  /** §6.3 單招傷害:全程浮點,最後只四捨五入一次。
+   *  舊式 `floor(ATK×倍率×增益)×段數` 再對本職加成 floor 一次,會:
+   *   (1) 吃掉邊際投入(ATK 20→21 在 0.8 倍率下傷害都是 16,強化一級看不到效果);
+   *   (2) 先取整再乘段數,多段技能的損失被段數放大;
+   *   (3) 多取整一次,誤差再疊一層。
+   *  floor 平均每招短少 0.5,round 的期望值無偏差;不用 ceil 是因為多段技會被系統性放大。
+   *  預估與實際共用本函式,確保顯示與結果一致。 */
+  function damageOf(sk) {
+    const atk = QF.systems.progression.totalATK();
+    let raw = atk * sk.倍率 * castMult(sk) * (sk.hits || 1);
+    if (QF.systems.forge.isMainClassWeapon()) raw *= (1 + C().mainClassWeaponBossBonus);
+    raw *= defFactor(sk);                    // §6.8 目標防禦力減傷(穿透技能不受影響)
+    if (raw <= 0) return 0;                  // 0 倍率的純增益技能維持 0 傷害
+    return Math.max(1, Math.round(raw));
+  }
+
+  /** §6.8 目前有效防禦力(基礎 DEF − 減防;穿透另計) */
+  function effectiveDef() { return battle ? Math.max(0, (battle.baseDef || 0) - (battle.defDown || 0)) : 0; }
+  /** 本招的減傷係數:pierce 技能視為無視防禦;武器詞條的穿透為百分比削減 */
+  function defFactor(sk) {
+    if (!battle) return 1;
+    const fx = sk.效果 || {};
+    if (fx.type === 'pierce') return 1;
+    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce'));
+    const def = effectiveDef() * (1 - pierce);
+    return 1 - C().combat.mitigation(def);
   }
 
   /** 預估傷害(UI 顯示,不改變狀態)§6.4 */
   function estimate(skillId) {
     if (!battle) return 0;
     const sk = skillById(skillId); if (!sk) return 0;
-    const atk = QF.systems.progression.totalATK();
-    let d = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
-    if (QF.systems.forge.isMainClassWeapon()) d = Math.floor(d * (1 + C().mainClassWeaponBossBonus));
-    return d;
+    return damageOf(sk);
   }
 
+  // ---------- §7.1.1 冷卻(CD) ----------
+  /** once_per_battle 視為「冷卻無限大」,不再是獨立分支 */
+  function cdOf(sk) { const fx = sk.效果 || {}; return fx.type === 'once_per_battle' ? Infinity : (sk.cd || 0); }
+  function cdLeft(skillId) { return (battle && battle.cooldowns[skillId]) || 0; }
+  function onCooldown(skillId) { return cdLeft(skillId) > 0; }
+  /** 技能目前可否施放(不看 AP);used-once 用過即永久不可 */
+  function skillReady(sk) {
+    if (!battle) return false;
+    if ((sk.效果 || {}).type === 'once_per_battle' && battle.usedOnce.includes(sk.id)) return false;
+    return !onCooldown(sk.id);
+  }
+  /** 推進所有冷卻 1 招 */
+  function tickCooldowns() {
+    const cd = battle.cooldowns;
+    Object.keys(cd).forEach((k) => { if (cd[k] !== Infinity) { cd[k] -= 1; if (cd[k] <= 0) delete cd[k]; } });
+  }
+  /** 目前 AP 買得起、且不在冷卻中的最低消耗;沒有任何可用技能時為 Infinity */
   function minUsableCost() {
-    const used = battle.usedOnce;
-    const costs = loadout().filter((s) => !((s.效果 || {}).type === 'once_per_battle' && used.includes(s.id))).map(apCostOf);
+    const costs = loadout().filter(skillReady).map(apCostOf);
     return costs.length ? Math.min(...costs) : Infinity;
+  }
+  /** 有技能在冷卻、但沒有任何技能現在可用 → 允許「等待冷卻」推進一招,避免玩家把 6 格全填 CD 技能而卡死。
+   *  不消耗 AP 也不造成傷害:本作的資源是 AP 而不是回合數,等待本身就是損失(什麼都沒打到)。 */
+  function canRest() {
+    if (!battle || battle.result) return false;
+    return !loadout().some(skillReady) && Object.keys(battle.cooldowns).some((k) => battle.cooldowns[k] !== Infinity);
+  }
+  function rest() {
+    if (!canRest()) return { ok: false, msg: '目前還有技能可用' };
+    tickCooldowns();
+    tickDots();
+    battle.log.unshift({ name: '等待冷卻', dmg: 0, bossHp: Math.max(0, battle.bossHp) });
+    if (battle.log.length > 8) battle.log.pop();
+    QF.core.events.emit('battle:update', { dmg: 0, bossHp: battle.bossHp, result: null });
+    return { ok: true };
+  }
+
+  /** §7.1 dot:每回合追加「基礎攻擊力 × value」的持續傷害(獨立計算,不吃技能倍率) */
+  function tickDots() {
+    if (!battle.dots.length) return 0;
+    const atk = QF.systems.progression.totalATK();
+    let total = 0;
+    battle.dots.forEach((d) => { total += Math.round(atk * d.value); d.remaining--; });
+    battle.dots = battle.dots.filter((d) => d.remaining > 0);
+    if (total > 0) battle.bossHp -= total;
+    return total;
   }
 
   /** 出招(§6.3、§7.1) */
@@ -3506,39 +4019,65 @@ QF.systems.combat = (() => {
     const fx = sk.效果 || { type: 'none' };
     const apCost = apCostOf(sk);
     if (fx.type === 'once_per_battle' && battle.usedOnce.includes(skillId)) return { ok: false, msg: '本場已用過' };
+    if (onCooldown(skillId)) return { ok: false, msg: `冷卻中(還有 ${cdLeft(skillId)} 招)` };
     if (battle.apSpent + apCost > battle.apCap) return { ok: false, msg: 'AP 不足' };
 
-    const atk = QF.systems.progression.totalATK();
-    let dmg = Math.floor(atk * sk.倍率 * castMult(sk)) * (sk.hits || 1);
-    if (QF.systems.forge.isMainClassWeapon()) dmg = Math.floor(dmg * (1 + C().mainClassWeaponBossBonus));
+    const dmg = damageOf(sk);
 
     battle.apSpent += apCost;
     if (fx.type === 'ap_refund' && Math.random() < (fx.chance || 0)) battle.apSpent -= apCost;
     battle.bossHp -= dmg; battle.strikeCount++;
     if (fx.type === 'once_per_battle') battle.usedOnce.push(skillId);
 
+    // §19 剛斷:壓迫氣勢不停歇 —— AP 充裕時退回固定 AP(取代原本的硬直)
+    if (fx.type === 'ap_refund_flat' && (battle.apCap - battle.apSpent) >= fx.threshold) battle.apSpent = Math.max(0, battle.apSpent - fx.value);
+    // §7.1 heat:同一招連續使用遞增(換招歸零);與 CD 相反的「越打越熱」
+    battle.sameSkillStreak = (battle.lastSkillId === skillId) ? (battle.sameSkillStreak + 1) : 0;
+    // §19 心眼:施放後下一次連斬的堆疊加倍(用掉即消失)
+    if (fx.type === 'combo_stack' && battle.comboAmpNext) battle.comboAmpNext = 0;
+    if (fx.type === 'combo_amp_next') battle.comboAmpNext = fx.value;
+    // 是否已對目標用過削弱手段(§19 霧隱襲的觸發條件)
+    if (fx.type === 'def_down' || fx.type === 'dot' || fx.type === 'conditional_crit') battle.debuffUsed = true;
     // combo 狀態
-    if (fx.type === 'combo_stack') battle.comboStack += fx.value;
+    if (fx.type === 'combo_stack') battle.comboStack += fx.value * (1 + (battle.comboAmpNext || 0));
     else battle.comboStack = 0; // combo_consume 亦歸零(已消耗)
     // pending 清除(本招已套用),再由本招設定給下一招
     battle.pendingSelfStun = 0; battle.pendingDouble = false;
     if (fx.type === 'self_stun') battle.pendingSelfStun = fx.value;
     if (fx.type === 'double_next') battle.pendingDouble = true;
-    // 既有 duration 效果遞減 + 套用本招 debuff_amp
+    // 條件暴擊:本招消耗掉標記,或由本招施加
+    if (battle.critMark) battle.critMark = 0;
+    if (fx.type === 'conditional_crit') battle.critMark = fx.value;
+    // 既有 duration 效果遞減 + 套用本招 debuff_amp / def_down
     battle.effects.forEach((e) => e.remaining--);
     battle.effects = battle.effects.filter((e) => e.remaining > 0);
     if (fx.type === 'debuff_amp') battle.effects.push({ type: 'debuff_amp', value: fx.value, remaining: fx.duration });
+    if (fx.type === 'def_down') battle.effects.push({ type: 'def_down', value: fx.value, remaining: fx.duration });
+    battle.defDown = battle.effects.reduce((s, e) => s + (e.type === 'def_down' ? e.value : 0), 0);
+    if (fx.type === 'dot') battle.dots.push({ value: fx.value, remaining: fx.duration });
+    // 冷卻推進(先推進既有,再把本招放進冷卻)
+    tickCooldowns();
+    const cd = cdOf(sk);
+    if (cd > 0) battle.cooldowns[skillId] = cd;
+    const dotDmg = tickDots();
     battle.lastSkillId = skillId;
 
-    battle.log.unshift({ name: sk.名稱, dmg, bossHp: Math.max(0, battle.bossHp) });
+    // §20 戰鬥事件型成就
+    const A = QF.systems.achievements;
+    if (A) {
+      A.onBattleEvent('single_hit_pct', dmg / Math.max(1, battle.maxHp));
+      if (battle.baseDef && effectiveDef() === 0) A.onBattleEvent('def_zero', 1);
+    }
+    battle.log.unshift({ name: sk.名稱, dmg, dot: dotDmg, bossHp: Math.max(0, battle.bossHp) });
     if (battle.log.length > 8) battle.log.pop();
 
     let result = null;
     if (battle.bossHp <= 0) { battle.bossHp = 0; battle.result = result = 'win'; }
-    else if (battle.apCap - battle.apSpent < minUsableCost()) { battle.result = result = 'lose'; }
+    // 失敗判定:AP 買不起任何「現在可用」的技能,且也不能靠等待冷卻翻身
+    else if (battle.apCap - battle.apSpent < minUsableCost() && !canRest()) { battle.result = result = 'lose'; }
 
-    QF.core.events.emit('battle:update', { dmg, bossHp: battle.bossHp, result });
-    return { ok: true, dmg, bossHp: battle.bossHp, result };
+    QF.core.events.emit('battle:update', { dmg, dot: dotDmg, bossHp: battle.bossHp, result });
+    return { ok: true, dmg, dot: dotDmg, bossHp: battle.bossHp, result };
   }
 
   /** 塔層勝利結算(§6.6、§2.4):推進層數、給塔券/資源 */
@@ -3553,8 +4092,8 @@ QF.systems.combat = (() => {
     else { c.tower.floor = info.floor + 1; c.tower.floorExplore = 0; c.tower.clearedFloors = Math.max(c.tower.clearedFloors || 0, info.floor); }
     c.stats.bossesKilled++;
     if (c.class) { c.classBossKilled = true; if (QF.systems.classes.checkSkillUnlocks) QF.systems.classes.checkSkillUnlocks(); }
-    const res = { result: 'win', rewards: rew, boss: battle.boss, tower: info, final };
-    battle = null;
+    const res = { result: 'win', rewards: rew, boss: battle.boss, tower: info, final, bossRef: battle.bossRef };
+    battle = null; lastResult = res; // 先落地結算結果,後續 persist/emit 若拋錯也不影響結算畫面
     QF.core.state.persist(); QF.core.events.emit('tower:advanced', { floor: info.floor, final }); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -3581,9 +4120,10 @@ QF.systems.combat = (() => {
       if (!cx.armor.includes(ref)) cx.armor.push(ref);
       rew.armorDropped = ref;
     }
-    QF.systems.progression.onBossDefeated(battle.bossRef);
-    const res = { result: 'win', rewards: rew, boss };
-    battle = null;
+    if (QF.systems.achievements && !c.stats.bossFailedOnce) QF.systems.achievements.onBattleEvent('first_try_win', 1);
+    const res = { result: 'win', rewards: rew, boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res; // 同上:結算結果先落地
+    QF.systems.progression.onBossDefeated(res.bossRef);
     QF.core.state.persist(); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -3595,8 +4135,9 @@ QF.systems.combat = (() => {
     const rate = (battle.bossRef.kind === 'tower' ? C().apLossRate[towerLossKey(battle.boss.tower.tier)] : C().apLossRate.continentBoss) || 0.1;
     const loss = Math.floor(battle.apSpent * rate);
     c.ap = Math.max(0, c.ap - loss);
-    const res = { result: 'lose', loss, boss: battle.boss };
-    battle = null;
+    c.stats.bossFailedOnce = true; // §20「零損通關」:一旦撤退/戰敗過就不再算首次成功
+    const res = { result: 'lose', loss, boss: battle.boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res;
     QF.core.state.persist(); QF.core.events.emit('battle:end', res);
     return res;
   }
@@ -3608,8 +4149,21 @@ QF.systems.combat = (() => {
     debuff_amp: () => 1, combo_stack: () => 1, self_stun: () => 1, double_next: () => 1, ap_refund: () => 1,
   };
 
-  return { start, useSkill, estimate, retreat, settleVictory, settleDefeat, loadout, skillById, towerBossInfo, effectHandlers,
-           get battle() { return battle; } };
+  /** 結算流程守門(§6.6.1):結算函式即使拋錯,呼叫端仍拿得到可渲染的結果 */
+  function settle(result) {
+    let res = null;
+    try { res = (result === 'win') ? settleVictory() : settleDefeat(); }
+    catch (e) { console.error('結算失敗', e); }
+    if (!res) res = lastResult || { result, error: true, boss: (battle && battle.boss) || null };
+    battle = null; // 無論如何都結束本場,避免頁面停在死掉的戰鬥狀態
+    return res;
+  }
+  function clearResult() { lastResult = null; }
+
+  return { start, useSkill, estimate, retreat, settle, settleVictory, settleDefeat, clearResult,
+           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef,
+           loadout, skillById, towerBossInfo, effectHandlers,
+           get battle() { return battle; }, get lastResult() { return lastResult; } };
 })();
 
 /* ===== systems/gacha.js ===== */
@@ -3843,26 +4397,49 @@ QF.systems.forge = (() => {
     return Math.round(base * (1 + (breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
   }
 
-  /** 武器實體目前 ATK = 有效基礎 + 強化等級 × round(有效基礎×0.06) */
+  /** §9.6.1 武器實體目前 ATK = round( base × [ (1 + 0.10×突破數) + M(強化等級) ] )
+   *  ——「累積後才取整」,不再每級各自取整;M(L) 對所有稀有度相同,故 ATK 與 base 嚴格成正比。 */
   function weaponATK(inst) {
     const item = itemRef(inst.ref);
     if (!item) return 0;
     const scale = item.所屬大陸 === 'tower' ? C().tower.atkScale(inst.towerFloor || 1) : coeff(item.所屬大陸);
     const base = Math.round(item.基礎ATK * scale);
-    const per = Math.max(1, Math.round(base * 0.06));
-    const btBase = Math.round(base * (1 + (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus));
-    return btBase + (inst.level || 0) * per;
+    const bt = (inst.breakthrough || 0) * C().forge.breakthroughAtkCapBonus;
+    return Math.round(base * (1 + bt + C().forge.atkMultAtLevel(inst.level || 0)));
+  }
+
+  /** 池條目在「還沒入手」時的 ATK(製作預覽用,§9.8.1):等同 level 0 / 突破 0 的實例 */
+  function previewATK(item) {
+    if (!item) return 0;
+    const scale = item.所屬大陸 === 'tower' ? C().tower.atkScale(char().tower.floor || 1) : coeff(item.所屬大陸);
+    return Math.round(item.基礎ATK * scale);
   }
 
   function findW(id) { return (char().inventory.weapons || []).find((w) => w.iid === id); }
-  function enhanceCap(inst) {
-    const item = itemRef(inst.ref);
-    return (C().forge.enhanceCap[item.稀有度]) || 10;
+  /** 該稀有度的「原始」強化上限(不含突破加成) */
+  function baseCap(inst) { const item = itemRef(inst.ref); return (item && C().forge.enhanceCap[item.稀有度]) || 10; }
+  /** §9.6.2 每次突破 enhanceCap +2 —— 突破真的打開天花板,而不只是加數值 */
+  function enhanceCap(inst) { return baseCap(inst) + (inst.breakthrough || 0) * C().forge.breakthroughCapBonus; }
+  /** §9.6.1 從第幾級起需要稀有強化石(相對該稀有度原始上限,不再是寫死的絕對等級) */
+  function rareStoneFrom(inst) { return Math.ceil(baseCap(inst) * C().forge.rareStoneCapRatio); }
+
+  /** §9.8.2 投入帳本:每次強化/突破把「實際扣掉的量」記進實例。
+   *  不用公式回推的理由:成本曲線之後還會調,回推會讓返還與當初投入對不上(過貴→套利、過便宜→老玩家吃虧)。 */
+  function spentOf(inst) {
+    if (!inst.spent) inst.spent = { stones: 0, rareStones: 0, gold: 0, mats: {} };
+    if (!inst.spent.mats) inst.spent.mats = {};
+    return inst.spent;
   }
+  function addSpent(inst, cost) {
+    const s = spentOf(inst);
+    s.stones += cost.stones || 0; s.rareStones += cost.rareStones || 0; s.gold += cost.gold || 0;
+    for (const m in (cost.mats || {})) s.mats[m] = (s.mats[m] || 0) + cost.mats[m];
+  }
+
   /** 強化 L→L+1 成本(§9.6:n=目標等級)*/
   function enhanceCost(inst) {
     const n = (inst.level || 0) + 1;
-    return { stones: C().forge.stoneCost(n), gold: C().forge.goldCost(n), rareStones: n > C().forge.rareStoneFromLevel ? 1 : 0 };
+    return { stones: C().forge.stoneCost(n), gold: C().forge.goldCost(n), rareStones: n > rareStoneFrom(inst) ? 1 : 0 };
   }
 
   function enhance(instanceId) {
@@ -3875,7 +4452,8 @@ QF.systems.forge = (() => {
     if (cost.rareStones > 0 && c.rareStones < cost.rareStones) return { ok: false, msg: '稀有強化石不足' };
     c.stones -= cost.stones; c.gold -= cost.gold; c.rareStones -= cost.rareStones;
     inst.level = (inst.level || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    addSpent(inst, cost);
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true };
   }
 
@@ -3914,10 +4492,31 @@ QF.systems.forge = (() => {
     if (!info.stoneId) return { ok: false, msg: '此武器類型無對應突破石' };
     const mats = c.inventory.materials || (c.inventory.materials = {});
     for (const x of info.need) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足(需 ${x.need})` };
-    for (const x of info.need) mats[x.id] -= x.need;
+    const spentMats = {};
+    for (const x of info.need) { mats[x.id] -= x.need; spentMats[x.id] = (spentMats[x.id] || 0) + x.need; }
+    addSpent(inst, { mats: spentMats });
     inst.breakthrough = (inst.breakthrough || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true };
+    const affix = grantAffixIfDue(inst); // §9.6.2 每 2 次突破解一個詞條槽
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, affix };
+  }
+
+  // ----- §9.6.2 詞條(突破的「質變」層)-----
+  function affixSlots(inst) { return Math.floor((inst.breakthrough || 0) / C().forge.affixPerBreakthrough); }
+  function affixById(id) { return C().forge.affixPool.find((a) => a.id === id) || null; }
+  function affixesOf(inst) { return (inst && inst.affixes ? inst.affixes : []).map(affixById).filter(Boolean); }
+  function grantAffixIfDue(inst) {
+    const list = inst.affixes || (inst.affixes = []);
+    if (list.length >= affixSlots(inst)) return null;
+    const pool = C().forge.affixPool.filter((a) => !list.includes(a.id)); // 同一把不重複同詞條
+    if (!pool.length) return null;
+    const pick = pool[(Math.random() * pool.length) | 0];
+    list.push(pick.id);
+    return pick;
+  }
+  /** 目前裝備武器的詞條加成(依 type 累加;與寵物/套裝被動同套用方式) */
+  function affixBonus(type) {
+    return affixesOf(equippedInstance()).reduce((s, a) => s + (a.type === type ? a.value : 0), 0);
   }
 
   /** 通用石 → 類型石 合成(§9.5)。cat=劍/刃/…(非 uni),tier=coarse/fine/myth */
@@ -3939,7 +4538,7 @@ QF.systems.forge = (() => {
     for (const x of cost) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足` };
     for (const x of cost) mats[x.id] -= x.need;
     mats[outId] = (mats[outId] || 0) + 1;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: outId };
   }
 
@@ -3948,14 +4547,14 @@ QF.systems.forge = (() => {
     const c = char(); const inst = findW(instanceId);
     if (!inst) return;
     c.equippedWeapon = inst.iid;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
 
   /** 卸下武器(可赤手;總攻擊力只剩基礎值 + 防具) */
   function unequip() {
     const c = char();
     c.equippedWeapon = null;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
 
   function equippedInstance() {
@@ -3992,23 +4591,55 @@ QF.systems.forge = (() => {
     const iid = QF.core.utils.uuid();
     c.inventory.weapons.push({ iid, ref: r.產出武器, level: 0, breakthrough: 0 });
     const s = QF.core.state.save; if (!s.codex.weapons.includes(r.產出武器)) s.codex.weapons.push(r.產出武器);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true, ref: r.產出武器 };
   }
-  /** 依稀有度預覽拆解/分解可得材料(UI 拆解前顯示明細用;結果本身是固定值,非抽選) */
+  /** 依稀有度預覽拆解「基礎」部分(不含投入返還) */
   function dismantlePreview(rarity) { return (C().dismantle[rarity]) || {}; }
+
+  /**
+   * §9.8.2 拆解返還 = 稀有度基礎表 + 投入帳本 × 回收率(全部向下取整)。
+   * 舊制只查稀有度表,完全忽略 level 與 breakthrough —— +15 的傳說拆出來跟剛抽到的 +0 一模一樣。
+   * 回傳 { base:{}, refund:{ mats:{}, stones, rareStones, gold }, total:{} } 供 UI 分兩段顯示。
+   */
+  function dismantleYield(inst) {
+    const item = itemRef(inst.ref) || {};
+    const R = C().dismantleRefund;
+    const base = Object.assign({}, (C().dismantle[item.稀有度]) || {});
+    const s = inst.spent || {};
+    const refund = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    refund.stones = Math.floor((s.stones || 0) * R.stones);
+    refund.rareStones = Math.floor((s.rareStones || 0) * R.rareStones);
+    refund.gold = Math.floor((s.gold || 0) * R.gold);
+    for (const m in (s.mats || {})) {
+      const rate = m.indexOf('bt_') === 0 ? R.breakStones : R.mats; // 突破石回收率較低(重投資,拆解應該痛)
+      const n = Math.floor(s.mats[m] * rate);
+      if (n > 0) refund.mats[m] = n;
+    }
+    const total = Object.assign({}, base);
+    for (const m in refund.mats) total[m] = (total[m] || 0) + refund.mats[m];
+    // 保底:+0 的低階武器拆解也不該完全空手
+    for (const m in (R.floor || {})) {
+      if (m === 'stones') continue;
+      if (!total[m]) total[m] = R.floor[m];
+    }
+    const stones = Math.max(refund.stones, (R.floor && R.floor.stones) || 0);
+    return { base, refund, total, stones, rareStones: refund.rareStones, gold: refund.gold };
+  }
+
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
     if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
     if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
     const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
-    const item = itemRef(list[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const y = dismantleYield(list[i]);
     const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
     list.splice(i, 1);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true, got };
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
   }
 
   // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
@@ -4019,14 +4650,14 @@ QF.systems.forge = (() => {
     const item = itemRef(a.ref); if (!item || !item.部位) return;
     if (!c.armor) c.armor = { head: null, chest: null, feet: null };
     c.armor[item.部位] = iid;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
-  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); QF.core.events.emit('forge:changed'); }
+  function unequipArmor(slot) { const c = char(); if (c.armor) c.armor[slot] = null; QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed'); }
   /** 依 iid 卸下(UI 由防具卡片操作時用,不需先知道部位) */
   function unequipArmorByIid(iid) {
     const c = char(); if (!c.armor) return;
     Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
   /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
   function dismantleArmor(iid) {
@@ -4034,12 +4665,13 @@ QF.systems.forge = (() => {
     const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
     if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
     const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
-    const item = itemRef(bag[i].ref); const y = (C().dismantle[item.稀有度]) || {};
+    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
     const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y) { mats[m] = (mats[m] || 0) + y[m]; got[m] = y[m]; }
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
     bag.splice(i, 1);
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
-    return { ok: true, got };
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
   }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
@@ -4068,7 +4700,7 @@ QF.systems.forge = (() => {
     for (const id in cost) if ((mats[id] || 0) < cost[id]) return { ok: false, msg: `${matMeta(id).名稱}不足(需 ${cost[id]})` };
     for (const id in cost) mats[id] -= cost[id];
     (c.armorSetBreakthrough || (c.armorSetBreakthrough = {}))[cid] = true;
-    QF.core.state.persist(); QF.core.events.emit('forge:changed');
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
     return { ok: true };
   }
 
@@ -4084,7 +4716,8 @@ QF.systems.forge = (() => {
     return iid;
   }
 
-  return { weaponATK, enhance, enhanceCost, enhanceCap, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview,
+  return { weaponATK, previewATK, enhance, enhanceCost, enhanceCap, baseCap, rareStoneFrom, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview, dismantleYield,
+           affixSlots, affixById, affixesOf, affixBonus,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
            ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
 })();
@@ -4131,6 +4764,231 @@ QF.systems.pets = (() => {
   }
 
   return { activePet, gainExp, setActive, passiveBonus };
+})();
+
+/* ===== systems/achievements.js ===== */
+/**
+ * systems/achievements — 成就系統(§20)
+ *
+ * §20.1:條件判定抽成共用引擎,教官試煉(§7.3)也走同一套 —— 成就本質上就是教官試煉的泛化版,
+ * 分開寫兩套會多花一倍工又保證不了行為一致。
+ * §20.2:狀態型條件可回溯(直接讀 stats/codex),時序型自上線日起算,UI 明講。
+ */
+QF.systems.achievements = (() => {
+  const C = () => QF.data.CONFIG;
+  const U = () => QF.core.utils;
+  const char = () => QF.core.state.char();
+  const LIST = () => QF.data.ACHIEVEMENTS || [];
+
+  function byId(id) { return LIST().find((a) => a.id === id) || null; }
+  function store() { const c = char(); return c.achievements || (c.achievements = {}); }
+  function stateOf(id) { const s = store(); return s[id] || (s[id] = { done: false, at: null, progress: {} }); }
+  function isDone(id) { return !!(store()[id] || {}).done; }
+  /** 徽章 id 一律 `ach:{成就id}`,名稱直接取成就名稱(不需要另一份徽章資料表) */
+  function badgeId(a) { return 'ach:' + a.id; }
+
+  // ---------- 時序型:由事件推進 ----------
+  /**
+   * 事件推進(任務完成)。與教官試煉共用的六種型別在此實作;
+   * prog 物件的欄位沿用教官試煉既有形狀,才能兩邊互通。
+   */
+  function tickTask(cond, prog, task) {
+    const c = char(); const today = U().todayStr();
+    switch (cond.type) {
+      case 'consecutive_days': {
+        if (prog.date !== today) {
+          const prevOk = prog.date && U().daysBetween(prog.date, today) === 1 && (prog.todayCount || 0) >= cond.tasksPerDay;
+          if (!prevOk) prog.days = 0;
+          prog.date = today; prog.todayCount = 0;
+        }
+        prog.todayCount = (prog.todayCount || 0) + 1;
+        if (prog.todayCount === cond.tasksPerDay) prog.days = (prog.days || 0) + 1;
+        return (prog.days || 0) >= cond.days;
+      }
+      case 'tasks_in_days': {
+        if (C().diffRank(task.難度) >= C().diffRank(cond.minDifficulty)) {
+          prog.dates = (prog.dates || []); prog.dates.push(today);
+          prog.dates = prog.dates.filter((d) => U().daysBetween(d, today) < cond.days);
+        }
+        return (prog.dates || []).length >= cond.count;
+      }
+      case 'complete_difficulty':
+        if (task.難度 === cond.difficulty) prog.count = (prog.count || 0) + 1;
+        return (prog.count || 0) >= cond.count;
+      case 'tag_count':
+        if ((task.標籤 || []).includes(cond.tag)) prog.count = (prog.count || 0) + 1;
+        return (prog.count || 0) >= cond.count;
+      case 'single_day_tasks': {
+        if (prog.date !== today) { prog.date = today; prog.count = 0; }
+        prog.count = (prog.count || 0) + 1;
+        return (prog.count || 0) >= cond.count;
+      }
+      case 'streak': return c.streak >= cond.value;
+      case 'time_of_day': {
+        const h = new Date().getHours();
+        return h >= cond.from && h < cond.to;
+      }
+      default: return false;
+    }
+  }
+
+  // ---------- 狀態型:可隨時求值(→ 可回溯) ----------
+  function codexPct() {
+    const s = QF.core.state.save; if (!s) return 0;
+    const pools = QF.data.GACHA_POOLS || {};
+    let total = 0;
+    Object.keys(pools).forEach((k) => (pools[k] || []).forEach((it) => { if (it.類型 === '武器' || it.類型 === '寵物') total++; }));
+    total += (QF.data.ARMOR || []).length;
+    if (!total) return 0;
+    const got = (s.codex.weapons || []).length + (s.codex.pets || []).length + ((s.codex.armor || []).length);
+    return Math.min(1, got / total);
+  }
+  function statValue(stat) {
+    const c = char();
+    if (stat === 'level') return c.level;
+    if (stat === 'streak') return c.streak || 0;
+    if (stat === 'towerFloor') return Math.max(c.tower.clearedFloors || 0, (c.tower.finalCleared ? C().tower.floors : 0));
+    return (c.stats || {})[stat] || 0;
+  }
+  /** 回傳 { cur, target };target 為 0 表示布林型條件 */
+  function measure(a) {
+    const cond = a.條件; const c = char(); const prog = stateOf(a.id).progress;
+    switch (cond.type) {
+      case 'stat_gte': return { cur: statValue(cond.stat), target: cond.value };
+      case 'codex_pct': return { cur: Math.round(codexPct() * 100), target: Math.round(cond.value * 100), unit: '%' };
+      case 'challenge_passed': return { cur: Object.keys(c.continents).filter((k) => c.continents[k].challenge && c.continents[k].challenge.passed).length, target: cond.count };
+      case 'instructor_done': return { cur: Object.keys(c.continents).filter((k) => c.continents[k].instructorDone).length, target: cond.count };
+      case 'own_rarity': return { cur: (c.inventory.weapons || []).some((w) => { const it = QF.systems.forge.itemRef(w.ref); return it && it.稀有度 === cond.rarity; }) ? 1 : 0, target: 1 };
+      case 'own_pet': return { cur: (c.inventory.pets || []).length ? 1 : 0, target: 1 };
+      case 'armor_set_full': return { cur: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].some((k) => QF.systems.forge.armorSetOwnedFull(k)) ? 1 : 0, target: 1 };
+      case 'class_state': return { cur: (cond.kind === 'upgraded' ? !!c.upgradeClass : !!c.class) ? 1 : 0, target: 1 };
+      case 'hidden_class': return { cur: (c.hiddenClassesUnlocked || []).length ? 1 : 0, target: 1 };
+      case 'weapon_state': return {
+        cur: (c.inventory.weapons || []).some((w) => cond.kind === 'enhance_max'
+          ? (w.level || 0) >= QF.systems.forge.enhanceCap(w)
+          : (w.breakthrough || 0) >= C().forge.breakthroughMax) ? 1 : 0, target: 1 };
+      // 時序型:以累積進度回報
+      case 'tasks_in_days': return { cur: (prog.dates || []).length, target: cond.count };
+      case 'consecutive_days': return { cur: prog.days || 0, target: cond.days };
+      case 'complete_difficulty':
+      case 'tag_count':
+      case 'single_day_tasks': return { cur: prog.count || 0, target: cond.count };
+      case 'battle_event':
+      case 'time_of_day': return { cur: 0, target: 1 };
+      default: return { cur: 0, target: 1 };
+    }
+  }
+  function stateDone(a) {
+    const m = measure(a);
+    const t = a.條件.type;
+    const stateful = ['stat_gte', 'codex_pct', 'challenge_passed', 'instructor_done', 'own_rarity',
+      'own_pet', 'armor_set_full', 'class_state', 'hidden_class', 'weapon_state'];
+    return stateful.includes(t) && m.cur >= m.target;
+  }
+
+  // ---------- 發放 ----------
+  function grant(a) {
+    const c = char(); const s = QF.core.state.save;
+    const st = stateOf(a.id);
+    if (st.done) return null;
+    st.done = true; st.at = new Date().toISOString();
+    const rew = a.獎勵 || {};
+    if (rew.badge) {
+      const bid = badgeId(a);
+      if (!s.codex.badges.includes(bid)) s.codex.badges.push(bid);
+      markCodex(bid, st.at);
+    }
+    if (rew.title) {
+      const tid = 'ach:' + a.id;
+      if (!s.codex.titles.includes(tid)) s.codex.titles.push(tid);
+      markCodex(tid, st.at);
+    }
+    if (rew.tickets) { const cid = c.currentContinent || 'c1'; c.tickets[cid] = (c.tickets[cid] || 0) + rew.tickets; }
+    QF.core.events.emit('achievement:done', { achievement: a });
+    return a;
+  }
+  /** §13.2 codexMeta:記錄取得時間,供 §14.4 詳情彈窗顯示 */
+  function markCodex(id, at) {
+    const s = QF.core.state.save;
+    const meta = s.codexMeta || (s.codexMeta = {});
+    if (!meta[id]) meta[id] = { at: at || new Date().toISOString() };
+  }
+
+  /** 前置未達成的系列成就不提前判定(UI 只顯示當前階,§20.5) */
+  function blocked(a) { return !!(a.前置 && !isDone(a.前置)); }
+
+  // ---------- 對外 hook ----------
+  /** 任務完成後(tasks.applyCompletionCounters 呼叫) */
+  function onTaskCompleted(task) {
+    const got = [];
+    LIST().forEach((a) => {
+      if (isDone(a.id) || blocked(a)) return;
+      const st = stateOf(a.id);
+      let done = false;
+      try { done = tickTask(a.條件, st.progress, task) || stateDone(a); } catch (e) { console.error('成就判定失敗:' + a.id, e); }
+      if (done) { const g = grant(a); if (g) got.push(g); }
+    });
+    return got;
+  }
+  /** 任何狀態變動後的通用重掃(升級、抽卡、鍛造、Boss…);也負責老存檔的回溯補領 */
+  function refresh() {
+    const got = [];
+    LIST().forEach((a) => {
+      if (isDone(a.id) || blocked(a)) return;
+      let done = false;
+      try { done = stateDone(a); } catch (e) { console.error('成就判定失敗:' + a.id, e); }
+      if (done) { const g = grant(a); if (g) got.push(g); }
+    });
+    return got;
+  }
+  /** 戰鬥事件(combat 呼叫):kind = single_hit_pct / first_try_win / def_zero */
+  function onBattleEvent(kind, value) {
+    const got = [];
+    LIST().forEach((a) => {
+      const cond = a.條件;
+      if (cond.type !== 'battle_event' || cond.kind !== kind || isDone(a.id) || blocked(a)) return;
+      if (cond.value != null && !(value >= cond.value)) return;
+      const g = grant(a); if (g) got.push(g);
+    });
+    return got;
+  }
+
+  // ---------- 查詢(UI)----------
+  /** 系列成就只顯示「當前階」:前置已達成、且自己未達成的那一階(§20.5) */
+  function visibleList() {
+    const shown = LIST().filter((a) => isDone(a.id) || !blocked(a));
+    // 同系列若有多個可見且未完成,只留最前面那一階
+    const seen = {};
+    return shown.filter((a) => {
+      if (!a.系列 || isDone(a.id)) return true;
+      if (seen[a.系列]) return false;
+      seen[a.系列] = true; return true;
+    });
+  }
+  function progressOf(a) {
+    if (isDone(a.id)) return { cur: 1, target: 1, pct: 1, done: true };
+    const m = measure(a);
+    const pct = m.target ? Math.min(1, m.cur / m.target) : 0;
+    return { cur: m.cur, target: m.target, unit: m.unit || '', pct, done: false };
+  }
+  function summary() {
+    const list = visibleList();
+    return { done: list.filter((a) => isDone(a.id)).length, total: list.length };
+  }
+  function categories() {
+    const out = [];
+    LIST().forEach((a) => { if (!out.includes(a.類別)) out.push(a.類別); });
+    return out;
+  }
+  /** 時序型條件無法回溯,UI 需標明起算日 */
+  function isRetroactive(a) {
+    return ['stat_gte', 'codex_pct', 'challenge_passed', 'instructor_done', 'own_rarity',
+      'own_pet', 'armor_set_full', 'class_state', 'hidden_class', 'weapon_state'].includes(a.條件.type);
+  }
+
+  return { byId, isDone, stateOf, badgeId, grant, markCodex,
+           onTaskCompleted, onBattleEvent, refresh,
+           visibleList, progressOf, summary, categories, isRetroactive, codexPct };
 })();
 
 /* ===== systems/classes.js ===== */
@@ -4279,7 +5137,9 @@ QF.systems.classes = (() => {
  */
 QF.systems.importer = (() => {
   const DIFFS = QF.data.CONFIG.diffNames();
-  const TYPES = ['一次性', '每日', '週期', '里程碑'];
+  // §4.2 v1.3:「里程碑」類型已廢除,保留為匯入相容別名 → 解析為一次性
+  const TYPES = ['一次性', '每日', '週期'];
+  const TYPE_ALIAS = { 里程碑: '一次性' };
 
   const char = () => QF.core.state.char();
 
@@ -4349,7 +5209,7 @@ QF.systems.importer = (() => {
       let 難度 = '', 類型 = '一次性', intervalDays = null;
       for (const b of brackets) {
         if (DIFFS.includes(b)) 難度 = b;
-        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = b;
+        else if (b === '每日' || b === '一次性' || b === '里程碑') 類型 = TYPE_ALIAS[b] || b;
         else if (/^週期[:：]?\s*(\d+)$/.test(b)) { 類型 = '週期'; intervalDays = parseInt(b.match(/(\d+)/)[1], 10); }
         else if (b === '週期') 類型 = '週期';
       }
@@ -4495,13 +5355,13 @@ QF.systems.aiPrompt = (() => {
 - 鑽石:2–5小時、高認知負荷或有截止壓力(例:寫一份報告草稿)
 - 史詩:5–12小時或跨日、高負荷+高重要性(例:完成論文一章)
 - 神話:數日大型、里程碑級(例:完成整份論文、辦一場活動)
-里程碑型任務:母任務取整體難度,子步驟各自獨立分級。
+拆解型任務:母任務取整體難度,子步驟各自獨立分級(母任務難度不可低於任一子步驟)。
 
 【輸出格式(每行一個任務)】
 [難度][類型] 任務名稱 @YYYY-MM-DD #標籤
 難度 ∈ {青銅, 白銀, 黃金, 鑽石, 史詩, 神話}。
-子步驟加上 >母任務名稱,母任務行標 [里程碑]。
-類型 ∈ {一次性, 每日, 週期:N, 里程碑},省略視為一次性。
+子步驟加上 >母任務名稱;母任務不需要特別標記,有子步驟即自動成為母任務。
+類型 ∈ {一次性, 每日, 週期:N},省略視為一次性。
 
 【協商規則】
 使用者可要求調高/調低某任務難度,你必須檢視其理由:合理則重新輸出;
@@ -4787,8 +5647,14 @@ QF.systems.cloudsync = (() => {
   async function pushProfile() {
     const save = S().save;
     const ch = (save.characters || [])[save.activeCharacter] || {};
-    const title = (QF.systems.progression && QF.systems.progression.currentTitle)
-      ? QF.systems.progression.currentTitle() : null;
+    // §21.4 展示設定：玩家從「已擁有」的稱號/徽章中挑選（無自由文字）
+    const st = save.settings || {};
+    const title = (QF.systems.social && QF.systems.social.titleText)
+      ? QF.systems.social.titleText(st.displayTitle)
+      : ((QF.systems.progression && QF.systems.progression.currentTitle) ? QF.systems.progression.currentTitle() : null);
+    const owned = (save.codex && save.codex.badges) || [];
+    const badges = (st.displayBadges || []).filter((b) => owned.includes(b))
+      .slice(0, QF.data.CONFIG.displayBadgeMax);
     const { error } = await cloud().getClient().from(CFG().profileTable).upsert({
       owner: userId,
       display_name: ch.名稱 || '冒險者',
@@ -4798,6 +5664,7 @@ QF.systems.cloudsync = (() => {
       tower_floor: (ch.tower && ch.tower.floor) || 0,
       tasks_completed: (ch.stats && ch.stats.tasksCompleted) || 0,
       bosses_killed: (ch.stats && ch.stats.bossesKilled) || 0,
+      badges: badges,
     }, { onConflict: 'owner' });
     if (error) throw error;
   }
@@ -5030,7 +5897,7 @@ QF.systems.social = (() => {
   /** 好友排行榜:RLS 只回「自己 + 已成為好友」;依等級→經驗值→塔層→完成任務排序 */
   async function leaderboard() {
     const { data, error } = await c().from(P())
-      .select('owner, display_name, level, exp, title, tower_floor, tasks_completed, bosses_killed')
+      .select('owner, display_name, level, exp, title, badges, tower_floor, tasks_completed, bosses_killed')
       .order('level', { ascending: false })
       .order('exp', { ascending: false })
       .order('tower_floor', { ascending: false })
@@ -5038,6 +5905,47 @@ QF.systems.social = (() => {
       .limit(100);
     if (error) throw error;
     return data || [];
+  }
+
+
+  /** §21.4 徽章 id → 顯示資料。id 共三種來源：
+   *   大陸 id（冒險者挑戰）/ `ach:{成就id}`（成就）/ `fb:{分類}:{階}`（回饋）。
+   *   全部來自玩家已解鎖的內容，沒有自由文字 → 零內容審核風險。 */
+  function badgeInfo(id) {
+    if (!id) return null;
+    if (id.indexOf('ach:') === 0) {
+      const a = (QF.data.ACHIEVEMENTS || []).find((x) => 'ach:' + x.id === id);
+      return a ? { id, 圖示: '\ud83c\udfc6', 名稱: a.名稱, 說明: a.描述 } : null;
+    }
+    if (id.indexOf('fb:') === 0) {
+      const parts = id.split(':');
+      const cat = (QF.data.CONFIG.feedbackCategories || []).find((x) => x.id === parts[1]);
+      const tier = (QF.data.CONFIG.feedbackBadges || []).find((x) => x.id === parts[2]);
+      if (!cat || !tier) return null;
+      return { id, 圖示: tier.圖示, 名稱: cat.名稱 + ' · ' + tier.名稱,
+        說明: QF.i18n.fmt('累積 {n} 則有效回饋', { n: tier.count }) };
+    }
+    const ct = (QF.data.CONTINENTS || []).find((x) => x.id === id);
+    if (ct) return { id, 圖示: '\ud83c\udfc5', 名稱: ct.名稱 + ' 挑戰徽章', 說明: '通過該大陸的冒險者挑戰' };
+    return null;
+  }
+  /** 玩家目前擁有、可供展示的徽章清單 */
+  function ownedBadges() {
+    const s = QF.core.state.save;
+    return ((s && s.codex.badges) || []).map(badgeInfo).filter(Boolean);
+  }
+  /** 顯示稱號 id → 文字（guild = 公會階級） */
+  function titleText(id) {
+    if (!id || id === 'guild') return QF.systems.progression.currentTitle();
+    if (id.indexOf('conquer:') === 0) {
+      const ct = (QF.data.CONTINENTS || []).find((x) => x.id === id.slice(8));
+      return ct ? ct.名稱 + '的征服者' : QF.systems.progression.currentTitle();
+    }
+    if (id.indexOf('ach:') === 0) {
+      const a = (QF.data.ACHIEVEMENTS || []).find((x) => 'ach:' + x.id === id);
+      return (a && a.獎勵 && a.獎勵.title) || QF.systems.progression.currentTitle();
+    }
+    return QF.systems.progression.currentTitle();
   }
 
   /** 送出好友邀請(憑好友碼)。回傳狀態字串。 */
@@ -5067,33 +5975,126 @@ QF.systems.social = (() => {
     if (error) throw error;
   }
 
-  return { myProfile, leaderboard, addFriend, requests, respond, removeFriend };
+  return { badgeInfo, ownedBadges, titleText, myProfile, leaderboard, addFriend, requests, respond, removeFriend };
 })();
 
 /* ===== systems/feedback.js ===== */
 /**
- * systems/feedback — 意見回饋(Supabase feedback 表,insert-only)。
+ * systems/feedback — 意見回饋(Supabase feedback 表,insert-only)+ 參與制徽章(§21)。
  * 僅 online 模式使用;RLS 只允許已登入者新增自己 owner 的資料,無 select/update/delete。
+ *
+ * §21 設計要點:
+ *  - **不發任何遊戲資源**,只給榮譽徽章 → 刷取誘因天然極低,這才是防灌水的主力。
+ *  - **參與制而非排名制**:三類各自累積「有效回報」數,達門檻給銅/銀/金。
+ *    週榜制會把獎勵綁在「量」上,只要有人願意灌就必定第一,而灌出來的東西開發者還是得讀,
+ *    成本全部轉嫁到人力最稀缺的地方 —— 與「沒有人力審核」的前提自相矛盾。
+ *  - 閘門全部是純程式判定(每日上限 / 冷卻 / 長度 / 重複 hash / 低品質 / 帳號等級),零人力。
+ *
+ * ⚠️ 前端閘門擋的是 UX 與誤用;真正的作弊防線要在 Supabase 端補上 policy 或 trigger(§21.3)。
  */
 QF.systems.feedback = (() => {
   const c = () => QF.systems.cloud.getClient();
   const T = () => QF.data.CONFIG.cloud.feedbackTable;
+  const G = () => QF.data.CONFIG.feedbackGate;
+  const save = () => QF.core.state.save;
 
   /** 分類 id 合法性檢查(對照 CONFIG.feedbackCategories,避免亂塞未定義分類) */
   function isValidCategory(id) {
     return QF.data.CONFIG.feedbackCategories.some((x) => x.id === id);
   }
 
+  /** 本機提交紀錄(每日計數 / 冷卻 / 內容 hash / 累計有效數) */
+  function log() {
+    const s = save();
+    const l = s.feedback || (s.feedback = { date: null, counts: {}, lastAt: 0, hashes: [], total: {} });
+    if (!l.counts) l.counts = {};
+    if (!l.total) l.total = {};
+    if (!Array.isArray(l.hashes)) l.hashes = [];
+    const today = QF.core.utils.todayStr();
+    if (l.date !== today) { l.date = today; l.counts = {}; }
+    return l;
+  }
+  /** 簡易字串 hash(擋同帳號重複貼同一段內容;不需要密碼學強度) */
+  function hashOf(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    return String(h);
+  }
+  /** 單一字元重複佔比過高 → 低品質 */
+  function lowQuality(msg) {
+    const map = {};
+    let max = 0;
+    for (const ch of msg) { if (/\s/.test(ch)) continue; map[ch] = (map[ch] || 0) + 1; if (map[ch] > max) max = map[ch]; }
+    const len = msg.replace(/\s/g, '').length || 1;
+    return max / len > G().maxRepeatRatio;
+  }
+
+  /** 提交前檢查(§21.3);回傳 null 表通過,否則回傳阻擋原因 */
+  function gateCheck(category, message) {
+    const g = G(); const l = log(); const msg = (message || '').trim();
+    const ch = QF.core.state.char();
+    if (!isValidCategory(category)) return '未知的回饋分類';
+    if ((ch.level || 1) < g.minLevel) return QF.i18n.fmt('需 Lv.{n} 以上才能送出回饋', { n: g.minLevel });
+    if (msg.length < g.minLength) return QF.i18n.fmt('請至少輸入 {n} 個字,描述得越具體越有幫助', { n: g.minLength });
+    if (lowQuality(msg)) return '內容看起來不是具體描述,請再說明清楚一點';
+    const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
+    if ((l.counts[category] || 0) >= limit) return QF.i18n.fmt('此分類今日已達上限({n} 則),明天再來', { n: limit });
+    const wait = g.cooldownMs - (Date.now() - (l.lastAt || 0));
+    if (wait > 0) return QF.i18n.fmt('送出太頻繁,請 {n} 分鐘後再試', { n: Math.ceil(wait / 60000) });
+    if (l.hashes.includes(hashOf(msg))) return '這則內容你已經回報過了';
+    return null;
+  }
+
+  /** 通過閘門後記錄,並回傳本次新獲得的徽章(§21.2) */
+  function record(category, message) {
+    const l = log();
+    l.counts[category] = (l.counts[category] || 0) + 1;
+    l.total[category] = (l.total[category] || 0) + 1;
+    l.lastAt = Date.now();
+    l.hashes.push(hashOf(message.trim()));
+    if (l.hashes.length > 200) l.hashes = l.hashes.slice(-200); // 只留近期,避免存檔膨脹
+    return grantBadges(category);
+  }
+
+  /** 參與制徽章:累積有效回報數達門檻 → 銅/銀/金(拿到就停,超額無意義) */
+  function grantBadges(category) {
+    const s = save(); const l = log(); const got = [];
+    const n = l.total[category] || 0;
+    (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
+      if (n < tier.count) return;
+      const id = 'fb:' + category + ':' + tier.id;
+      if (s.codex.badges.includes(id)) return;
+      s.codex.badges.push(id);
+      if (QF.systems.achievements) QF.systems.achievements.markCodex(id);
+      got.push({ id, tier, category });
+    });
+    return got;
+  }
+
+  /** 某分類目前的進度(UI 顯示「已計入 3 / 5」,規則透明玩家就不會亂灌) */
+  function progress(category) {
+    const l = log(); const n = l.total[category] || 0;
+    const tiers = QF.data.CONFIG.feedbackBadges || [];
+    const next = tiers.find((t) => n < t.count);
+    return { count: n, next: next || null, target: next ? next.count : (tiers.length ? tiers[tiers.length - 1].count : 0) };
+  }
+  /** 今日該分類還能送幾則 */
+  function remainingToday(category) {
+    const g = G(); const l = log();
+    const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
+    return Math.max(0, limit - (l.counts[category] || 0));
+  }
+
   /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
    *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。 */
   async function submit(category, message) {
     const msg = (message || '').trim();
-    if (!isValidCategory(category)) throw new Error('未知的回饋分類');
-    if (msg.length < 2) throw new Error('請輸入具體內容');
+    const blocked = gateCheck(category, msg);
+    if (blocked) throw new Error(blocked);
     const s = await QF.systems.cloud.getSession();
     const uid = s && s.user && s.user.id;
     if (!uid) throw new Error('尚未登入');
-    return QF.systems.cloud.withNet(c().from(T()).insert({
+    await QF.systems.cloud.withNet(c().from(T()).insert({
       owner: uid,
       email: s.user.email || null,
       character_name: (QF.core.state.char() || {}).名稱 || null,
@@ -5101,9 +6102,13 @@ QF.systems.feedback = (() => {
       message: msg,
       app_version: QF.data.CONFIG.version,
     }).then(({ error }) => { if (error) throw error; }));
+    const badges = record(category, msg);
+    QF.core.state.persist();
+    if (badges.length) QF.core.events.emit('feedback:badge', { badges });
+    return { badges, progress: progress(category) };
   }
 
-  return { submit, isValidCategory };
+  return { submit, isValidCategory, gateCheck, progress, remainingToday, grantBadges };
 })();
 
 /* ===== ui/components.js ===== */
@@ -5253,6 +6258,9 @@ QF.ui.components = (() => {
   /** 開啟疊層(清空內容 + 鎖背景);回傳 layer */
   function openLayer(extraClass) {
     const layer = document.getElementById('modal-layer');
+    // #modal-layer 是全域唯一疊層,開新的會清掉舊的。這在正常流程不該發生;
+    // 若發生就是有東西被無聲吃掉(§6.6.1 的成因之一),留下線索方便追。
+    if (!layer.hidden && layer.children.length) console.warn('疊層被覆蓋:已有開啟中的浮窗又開新的');
     layer.hidden = false;
     layer.innerHTML = '';
     layer.className = extraClass || '';
@@ -5424,7 +6432,13 @@ QF.ui.components = (() => {
     ];
     if (doneToday) {
       kids.push(h('span', { class: 'task-done-mark', html: '✓' }));
-    } else if (opts.showComplete !== false && task.類型 !== '里程碑' && !QF.systems.tasks.hasChildren(task)) {
+    } else if (opts.showComplete !== false && QF.systems.tasks.isParentReady(task)) {
+      // §4.2.1 子任務全完成、設為手動結算的母任務 → 這裡就是「完成大目標」的入口
+      kids.push(h('button', {
+        class: 'task-check ready', 'aria-label': '完成大目標', html: '🏁',
+        onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },
+      }));
+    } else if (opts.showComplete !== false && !QF.systems.tasks.hasChildren(task)) {
       kids.push(h('button', {
         class: 'task-check', 'aria-label': '完成任務', html: '✓',
         onClick: (e) => { e.stopPropagation(); (opts.onComplete || defaultComplete)(task); },
@@ -5561,6 +6575,7 @@ QF.ui.components = (() => {
       描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
+      autoSettle: task ? task.autoSettle !== false : true,
     };
     // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
@@ -5587,6 +6602,14 @@ QF.ui.components = (() => {
     }));
     const wdRow = h('div', { class: 'field cond' }, [h('label', { text: '每週指定(空=每天)' }), h('div', { class: 'wd-row' }, wdBtns)]);
     const intervalRow = h('div', { class: 'field cond' }, [h('label', { text: '週期間隔(天)' }), intervalIn]);
+    // §4.2.1 子任務全完成後的結算方式(只有「已經是母任務」時才有意義,故動態顯示)
+    const autoBox = h('span', { class: 'chk-box' + (f.autoSettle ? ' on' : '') });
+    const autoRow = h('div', { class: 'field cond' }, [
+      h('div', { class: 'chk-row', onClick: () => { f.autoSettle = !f.autoSettle; autoBox.classList.toggle('on', f.autoSettle); } },
+        [autoBox, h('span', { text: '子任務全部完成時自動結算' })]),
+      h('div', { class: 'muted small', text: '取消勾選 → 改為解鎖「完成大目標」由你親手按下' }),
+    ]);
+    autoRow.style.display = (isEdit && T.hasChildren(task)) ? '' : 'none';
     const rewardNote = h('div', { class: 'reward-note' });
     function updateReward() {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
@@ -5611,10 +6634,11 @@ QF.ui.components = (() => {
       intervalRow, wdRow,
       h('div', { class: 'field-row' }, [
         h('div', { class: 'field' }, [h('label', { text: '截止日(選填)' }), dateIn]),
-        h('div', { class: 'field' }, [h('label', { text: '母任務(里程碑)' }), parentSel]),
+        h('div', { class: 'field' }, [h('label', { text: '母任務' }), parentSel]),
       ]),
       h('div', { class: 'field' }, [h('label', { text: '標籤' }), tagIn]),
       h('div', { class: 'field' }, [h('label', { text: '描述' }), descIn]),
+      autoRow,
       rewardNote,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
@@ -5629,6 +6653,7 @@ QF.ui.components = (() => {
               母任務id: parentSel.value || null,
               intervalDays: typeSel.value === '週期' ? Math.max(1, parseInt(intervalIn.value, 10) || 1) : null,
               weekdays: typeSel.value === '每日' ? f.weekdays.slice() : [],
+              autoSettle: f.autoSettle,
             };
             if (!fields.名稱) { toast('請輸入任務名稱', 'error'); return; }
             const rv = T.relationViolation(fields, isEdit ? task.id : null); // §4 母子級別/類型規則
@@ -5686,29 +6711,54 @@ QF.ui.components = (() => {
 
   /** 意見回饋表單(設定頁「意見回饋」卡片觸發,僅 online 模式);分類 + 內容,送出到 systems/feedback */
   function feedbackModal() {
-    const cats = QF.data.CONFIG.feedbackCategories;
+    const FB = QF.systems.feedback, CFG = QF.data.CONFIG;
+    const cats = CFG.feedbackCategories;
     const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
-    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500', placeholder: '請描述你遇到的問題或建議…' });
+    const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500',
+      placeholder: '請描述你遇到的問題或建議（越具體越有幫助）…' });
+    // §21.3 規則透明：次數、進度、今日剩餘都直接寫出來，玩家知道規則就不會亂灌
+    const hint = h('div', { class: 'muted small fb-hint' });
+    function refresh() {
+      const cat = catSel.value;
+      const p = FB.progress(cat);
+      const left = FB.remainingToday(cat);
+      const tierTxt = p.next
+        ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
+        : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count });
+      hint.textContent = tierTxt + ' · ' + QF.i18n.fmt('今日還可送 {n} 則', { n: left });
+    }
+    catSel.addEventListener('change', refresh);
+    msgIn.addEventListener('input', refresh);
+    refresh();
+
     const submitBtn = h('button', {
       class: 'btn primary', text: '送出',
       onClick: async () => {
         const msg = msgIn.value.trim();
-        if (msg.length < 2) { toast('請輸入具體內容', 'error'); return; }
+        const blocked = FB.gateCheck(catSel.value, msg);   // 先在本機擋下，不浪費一次網路來回
+        if (blocked) { toast(blocked, 'error'); return; }
         submitBtn.disabled = true; submitBtn.textContent = QF.i18n.t('送出中…');
         try {
-          await QF.systems.feedback.submit(catSel.value, msg);
-          toast('感謝回饋!', 'success');
+          const r = await FB.submit(catSel.value, msg);
+          if (r && r.badges && r.badges.length) {
+            const b = r.badges[r.badges.length - 1];
+            celebrate('task', QF.i18n.fmt('獲得徽章：{i}{n}', { i: b.tier.圖示, n: QF.i18n.t(b.tier.名稱) }));
+          }
+          toast('感謝回饋！', 'success');
           close();
         } catch (e) {
-          toast(QF.systems.cloud.isNetErr(e) ? '網路異常,請稍後再試' : '送出失敗,請稍後再試', 'error');
+          const net = QF.systems.cloud.isNetErr(e);
+          toast(net ? '網路異常，請稍後再試' : (e.message || '送出失敗，請稍後再試'), 'error');
           submitBtn.disabled = false; submitBtn.textContent = QF.i18n.t('送出');
         }
       },
     });
     const form = h('div', { class: 'form' }, [
       h('h3', { text: '意見回饋' }),
+      h('p', { class: 'muted small', text: '回饋不發任何遊戲資源，只給榮譽徽章；三個分類各自累積，拿到就停。' }),
       h('div', { class: 'field' }, [h('label', { text: '分類' }), catSel]),
       h('div', { class: 'field' }, [h('label', { text: '內容' }), msgIn]),
+      hint,
       h('div', { class: 'form-actions' }, [
         h('button', { class: 'btn ghost', text: '取消', onClick: () => close() }),
         submitBtn,
@@ -5717,9 +6767,97 @@ QF.ui.components = (() => {
     const close = modal(form, { fullPage: true, title: '意見回饋' });
   }
 
+  /* ---------- 物品說明彈窗(§14;圖鑑與鍛造製作頁共用)----------
+   * 原本只寫在圖鑑頁的 render 閉包裡,製作頁想預覽產出裝備時無法重用(§9.8.1)。 */
+  const CX_COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
+  const CX_CONT = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
+  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+  const CX_PART = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
+  function cxRarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
+
+  function itemFlavor(it) {
+    const L = QF.data.LORE || {};
+    if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
+    const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
+    /* 每段先各自翻譯再組合。若先組合再翻,拼出來的整句永遠查不到字典 key;
+     * {稱謂} 也必須等 tone 翻完才代入,否則英文句子裡會留下中文詞。 */
+    const T = (s) => QF.i18n.t(s);
+    const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
+    if (it.類型 === '寵物') {
+      const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
+      return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
+    }
+    const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
+    const tone = T((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
+    return `「${base}${tone}」`;
+  }
+  function itemEffectText(it) {
+    if (!it.效果) return '—';
+    if (it.效果.unlockClass) {
+      const cls = QF.systems.classes.classById(it.效果.unlockClass);
+      return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
+    }
+    return '特殊';
+  }
+  function itemSourceText(it) {
+    if (it.稀有度 === '禁忌') return '達成後現蹤';
+    if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+    const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
+    return CX_CONT(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+  }
+  function itemStatRows(it) {
+    const F = QF.systems.forge;
+    if (it.類型 === '防具') {
+      return [
+        ['部位', CX_PART[it.部位] || it.部位],
+        ['攻擊力', String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸))), 'atk'],
+        ['特殊效果', itemEffectText(it)],
+        ['獲得途徑', CX_CONT(it.所屬大陸) + ' Boss 掉落'],
+      ];
+    }
+    if (it.類型 === '寵物') {
+      const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+      return [
+        ['被動', `${CX_PET[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+        ['獲得途徑', itemSourceText(it)],
+      ];
+    }
+    const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸)));
+    return [
+      ['攻擊力', atk, 'atk'],
+      ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
+      ['突破所需', F.btStoneNameForItem(it) || '—'],
+      ['特殊效果', itemEffectText(it)],
+      ['獲得途徑', itemSourceText(it)],
+    ];
+  }
+  /** opts.extraRows:[[標題, 值, class?]] 追加列(製作頁的「vs 目前裝備」等);opts.title:彈窗標題 */
+  function itemPopup(it, opts = {}) {
+    if (!document.getElementById('modal-layer')) return () => {};
+    let close = () => {};
+    const rc = 'r-' + cxRarClass(it.稀有度);
+    const sub = it.類型 === '寵物' ? ('寵物 · ' + CX_CONT(it.所屬大陸))
+      : it.類型 === '防具' ? ((CX_PART[it.部位] || '防具') + ' · ' + CX_CONT(it.所屬大陸))
+      : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CX_CONT(it.所屬大陸)));
+    const table = h('table', { class: 'cx-table' });
+    itemStatRows(it).concat(opts.extraRows || []).forEach(([k, v, cls]) => table.appendChild(
+      h('tr', {}, [h('td', { class: 'cx-k', text: k }), h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
+    const box = [
+      h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+      h('div', { class: 'cx-icon', text: it.圖示 }),
+      h('div', { class: 'cx-name', text: it.名稱 }),
+      h('div', { class: 'cx-sub' }, [rarityBadge(it.稀有度), h('span', { class: 'muted small', text: ' ' + sub })]),
+      h('div', { class: 'cx-flavor', text: itemFlavor(it) }),
+      table,
+      h('div', { class: 'rp-actions' }, [h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
+    ];
+    close = modal(box, { fullPage: true, title: opts.title || '圖鑑', className: 'codex-pop ' + rc });
+    return close;
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
-    progressBar, rarityBadge, continentBanner, diffClass, diffSummary };
+    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete };
 })();
 
 /* ===== ui/legal.js ===== */
@@ -5965,6 +7103,63 @@ QF.ui.pages.home = {
       return group;
     }
 
+    /** §14.3 角色卡職業列:職業 + 本職武器類型。
+     *  裝備非本職武器時轉為警示色 —— 流派被動與 Boss +10% 都不會生效,
+     *  而這個資訊過去只藏在背包裡,玩家常常不知道自己白白少吃兩個加成(§8.2)。 */
+    function classChips(c) {
+      const cls = c.class ? QF.systems.classes.classById(c.class) : null;
+      if (!cls) return C.h('div', { class: 'char-chips' }, [C.h('span', { class: 'chip chip-dim', text: '流浪者' })]);
+      const main = QF.systems.forge.isMainClassWeapon();
+      const pct = Math.round(cfg.mainClassWeaponBossBonus * 100);
+      return C.h('div', { class: 'char-chips' }, [
+        C.h('span', { class: 'chip chip-class', text: '⚔ ' + QF.i18n.t(cls.名稱) }),
+        C.h('span', {
+          class: 'chip ' + (main ? 'chip-dim' : 'chip-warn'),
+          title: main ? QF.i18n.t('本職武器 · 流派被動生效') : QF.i18n.fmt('未裝備本職武器:流派被動未生效 · Boss 傷害 −{pct}%', { pct }),
+          text: (main ? '' : '⚠ ') + QF.i18n.t(cls.武器類型),
+        }),
+      ]);
+    }
+
+    /** §14.2 進行中的大目標:大目標最大的心理阻力是「不知道從哪繼續」,
+     *  所以每張卡都直接把最近的待辦子任務(下一步)撈出來。 */
+    function goalBlock() {
+      const goals = T.goalList();
+      if (!goals.length) return null;
+      const box = C.h('div', { class: 'goal-box' }, [
+        C.h('div', { class: 'section-head' }, [
+          C.h('span', { text: '🏁 進行中的大目標' }),
+          C.h('button', { class: 'btn mini-btn ghost', text: '查看全部 ›', onClick: () => QF.ui.router.goto('tasks') }),
+        ]),
+      ]);
+      goals.slice(0, cfg.homeGoalLimit).forEach((g) => {
+        const pct = g.total ? Math.round(g.done / g.total * 100) : 0;
+        const state = g.ready ? 'ready' : (g.overdue ? 'late' : '');
+        const card = C.h('div', { class: 'goal-card ' + state, onClick: () => QF.ui.router.goto('tasks') }, [
+          C.h('div', { class: 'goal-head' }, [
+            C.h('span', { class: 'goal-name', text: g.task.名稱, raw: true }),
+            C.h('span', { class: 'goal-count', text: g.ready ? `${g.done} / ${g.total} ✓` : `${g.done} / ${g.total}` }),
+          ]),
+          C.h('div', { class: 'bar goal-bar' }, [C.h('div', { class: 'bar-fill', style: { width: pct + '%' } })]),
+        ]);
+        if (g.ready) {
+          card.appendChild(C.h('button', { class: 'btn primary goal-btn', text: '完成大目標 · 領取結算',
+            onClick: (e) => { e.stopPropagation(); completeGoal(g.task); } }));
+        } else if (g.next) {
+          const due = g.next.截止日 ? ' · ' + QF.i18n.t('截止') + ' ' + g.next.截止日.slice(5) : '';
+          card.appendChild(C.h('div', { class: 'goal-next muted small', raw: true,
+            text: QF.i18n.t('下一步') + ':' + g.next.名稱 + due }));
+        }
+        box.appendChild(card);
+      });
+      return box;
+    }
+    function completeGoal(t) {
+      const r = T.complete(t.id);
+      if (r) { C.celebrate('task', QF.i18n.t('大目標達成!')); C.defaultComplete && QF.core.events.emit('task:changed'); }
+      draw();
+    }
+
     function draw() {
       const c = S.char();
       container.innerHTML = '';
@@ -5981,6 +7176,7 @@ QF.ui.pages.home = {
           C.h('div', { class: 'char-id' }, [
             C.h('div', { class: 'char-name', text: c.名稱, raw: true }),
             C.h('div', { class: 'char-title', text: QF.i18n.t(P.currentTitle()) + ' · Lv.' + c.level }),
+            classChips(c), // §14.3 職業 + 本職武器類型
           ]),
           C.h('div', { class: 'char-res' }, [
             C.h('div', { class: 'res', text: '💰 ' + U.fmt(c.gold) }),
@@ -6016,6 +7212,8 @@ QF.ui.pages.home = {
           ]),
         ]));
       }
+      const goals = goalBlock(); // §14.2 進行中的大目標
+      if (goals) leftKids.push(goals);
       leftKids.push(showcase(c));
       const leftCol = C.h('div', { class: 'home-left' }, leftKids);
 
@@ -6148,14 +7346,14 @@ QF.ui.pages.home = {
 /* ===== ui/pages/tasks.js ===== */
 /**
  * 任務管理(§14):全部任務(篩選:類型/標籤/狀態)、新增/編輯表單、
- * 里程碑樹狀顯示、逾期標紅、封存。
+ * 母任務樹狀顯示、逾期標紅、封存。
  * 編輯難度時顯示「難度與獎勵連動,無法單獨調整獎勵」(§12.3)。
  */
 QF.ui.pages.tasks = {
   render(container, params) {
     const C = QF.ui.components, S = QF.core.state, T = QF.systems.tasks, evs = QF.core.events;
     const filter = { 狀態: '待辦', 類型: '全部', 標籤: '全部' };
-    const expanded = new Set(); // 展開中的里程碑母任務 id(跨重繪保留)
+    const expanded = new Set(); // 展開中的母任務 id(跨重繪保留)
 
     function draw() {
       const c = S.char();
@@ -6181,7 +7379,7 @@ QF.ui.pages.tasks = {
         ['全部', ...tags].map((v) => C.h('option', { value: v, text: v === '全部' ? '全部標籤' : '#' + v, selected: filter.標籤 === v ? 'selected' : null })));
       page.appendChild(C.h('div', { class: 'filters' }, [statusChips, typeSel, tagSel]));
 
-      // 清單:遞迴巢狀樹 —— 任何「有子任務」的母任務(不限里程碑)皆可摺疊,預設收合。
+      // 清單:遞迴巢狀樹 —— 任何「有子任務」的母任務皆可摺疊,預設收合。
       const rows = T.query(filter);
       const list = C.h('div', { class: 'task-list' });
       if (!rows.length) {
@@ -6230,7 +7428,7 @@ QF.ui.pages.tasks = {
     /** 母任務標頭:完整任務卡(可完成/編輯/封存/刪除)+ 摺疊鈕 + 子任務完成數 */
     function parentHeader(t, kids) {
       const doneKids = kids.filter((k) => T.isRecurring(k) ? T.isDoneToday(k) : k.狀態 === '完成').length;
-      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' && t.類型 !== '里程碑' });
+      const card = C.taskCard(t, { onClick: () => openForm(t), showComplete: t.狀態 === '待辦' });
       card.classList.add('milestone-head');
       const toggle = C.h('button', { class: 'ms-toggle', 'aria-label': '展開/收合子任務', html: '▸',
         onClick: (e) => { e.stopPropagation(); if (expanded.has(t.id)) expanded.delete(t.id); else expanded.add(t.id); draw(); } });
@@ -6347,7 +7545,7 @@ CSV(首行表頭):
 
 簡易文字(一行一任務):
 [黃金][每日] 背50個NLP單字 @2026-08-01 #學習
-[史詩][里程碑] 完成論文第三章 @2026-09-15 #研究
+[史詩] 完成論文第三章 @2026-09-15 #研究
 [黃金] 撰寫第三章大綱 @2026-08-05 #研究 >完成論文第三章
 [白銀][週期:3] 整理實驗紀錄 #研究
 [黃金] 分析資料 #研究 >完成論文第三章 // 這串在 // 之後會存成任務描述
@@ -6724,6 +7922,10 @@ QF.ui.pages.tower = {
 /**
  * Boss 戰(§6.4、§14):Boss HP、玩家 ATK/AP、6 技能格(顯示預估傷害)、
  * 點技能格即出招、戰鬥記錄、增益/減益、撤退、結算。
+ *
+ * §6.6.1:結算是「頁面狀態」而非彈窗 —— 舊版把勝利結果放進全域 #modal-layer,
+ * 任何同時開啟的疊層(如雲端衝突彈窗)都會無聲清掉它,結算函式一拋錯更是直接
+ * 讓結算畫面永遠不出現,玩家只看到畫面卡在最後一招。
  */
 QF.ui.pages.battle = {
   render(container, params) {
@@ -6731,31 +7933,51 @@ QF.ui.pages.battle = {
     const back = (params && params.back) || S.char().currentContinent || 'c1';
     const goBack = () => back === 'tower' ? QF.ui.router.goto('tower') : QF.ui.router.goto('continent', { id: back });
 
+    let resultView = null;   // 有值 = 目前顯示結算畫面
+    let timer = null;        // 最後一擊 → 結算畫面的過場
+    let settling = false;    // 本頁正在結算(過場中),battle:end 由本頁自己處理
+    let disposed = false;
+
     if (!K.battle) {
-      if (params && params.bossRef) { const r = K.start(params.bossRef); if (!r.ok) { C.toast(r.msg, 'error'); goBack(); return; } }
-      else { QF.ui.router.goto('worldmap'); return; }
+      if (params && params.bossRef) {
+        const r = K.start(params.bossRef);
+        if (!r.ok) { C.toast(r.msg, 'error'); goBack(); return; }
+      } else if (K.lastResult) {
+        resultView = K.lastResult; // 切走再回來:補顯示上一場結算,而不是空白或彈回
+      } else { QF.ui.router.goto('worldmap'); return; }
     }
 
     function draw() {
+      if (disposed) return;
+      if (resultView) return drawResult(resultView);
       const b = K.battle;
-      if (!b) return;
+      if (!b) { // 沒有戰鬥也沒有結算可顯示 → 不要停在死畫面
+        if (K.lastResult) { resultView = K.lastResult; return drawResult(resultView); }
+        goBack(); return;
+      }
       container.innerHTML = '';
       const atk = P.totalATK();
       const page = C.h('div', { class: 'page battle' });
+      const over = !!b.result;
 
       // Boss
       const hpPct = b.bossHp / b.maxHp * 100;
       page.appendChild(C.h('div', { class: 'boss-head' }, [
-        C.h('div', { class: 'boss-title' }, [C.h('span', { text: (b.boss.圖示 || '☠') + ' ' + b.boss.名稱 }), C.h('span', { class: 'muted small', text: '大陸關主' })]),
+        C.h('div', { class: 'boss-title' }, [C.h('span', { text: (b.boss.圖示 || '☠') + ' ' + b.boss.名稱 }), C.h('span', { class: 'muted small', text: b.bossRef.kind === 'tower' ? '塔層主' : '大陸關主' })]),
         C.h('div', { class: 'bar-label' }, [C.h('span', { text: 'HP' }), C.h('span', { text: Math.max(0, Math.round(b.bossHp)).toLocaleString() + ' / ' + b.maxHp.toLocaleString() })]),
         C.h('div', { class: 'bar boss-hp' }, [C.h('div', { class: 'bar-fill', style: { width: Math.max(0, hpPct) + '%' } })]),
+        b.baseDef ? C.h('div', { class: 'muted small', text: QF.i18n.fmt('防禦力 {d}(減傷 {p}%)', {
+          d: Math.max(0, b.baseDef - (b.defDown || 0)),
+          p: Math.round(QF.data.CONFIG.combat.mitigation(Math.max(0, b.baseDef - (b.defDown || 0))) * 100),
+        }) }) : null,
         effectsRow(b),
       ]));
 
       // log
       const log = C.h('div', { class: 'battle-log' });
       if (!b.log.length) log.appendChild(C.h('div', { class: 'muted small', text: '點技能格出招。無敵方攻擊,純攻略。' }));
-      b.log.forEach((l) => log.appendChild(C.h('div', { html: `你使用 <b>${l.name}</b>,造成 <span class="dmg">${l.dmg.toLocaleString()}</span> 傷害。` })));
+      b.log.forEach((l) => log.appendChild(C.h('div', { html: `你使用 <b>${l.name}</b>,造成 <span class="dmg">${l.dmg.toLocaleString()}</span> 傷害。`
+        + (l.dot ? ` 灼傷 <span class="dmg">${l.dot.toLocaleString()}</span>。` : '') })));
       page.appendChild(log);
 
       // status
@@ -6764,30 +7986,45 @@ QF.ui.pages.battle = {
         C.h('span', { class: 'muted', html: `本場 AP <b class="ap-val">${b.apSpent}</b> / ${b.apCap}` }),
       ]));
 
-      // skill slots
+      // skill slots(§7.1.1 冷卻中顯示剩餘招數並灰化)
       const grid = C.h('div', { class: 'skill-grid' });
       K.loadout().forEach((sk) => {
         const est = K.estimate(sk.id);
+        const cd = K.cdLeft(sk.id);
+        const ready = K.skillReady(sk);
         const afford = b.apSpent + sk.AP消耗 <= b.apCap;
-        grid.appendChild(C.h('button', { class: 'skill-slot' + (afford ? '' : ' disabled'),
-          onClick: () => cast(sk.id) }, [
+        const usable = ready && afford && !over;
+        const meta = cd === Infinity ? '本場已用過'
+          : cd > 0 ? QF.i18n.fmt('冷卻 {n} 招', { n: cd })
+            : `AP${sk.AP消耗} · ×${sk.倍率}` + (K.cdOf(sk) ? QF.i18n.fmt(' · CD{n}', { n: K.cdOf(sk) }) : '');
+        grid.appendChild(C.h('button', { class: 'skill-slot' + (usable ? '' : ' disabled') + (cd > 0 ? ' cooling' : ''),
+          onClick: usable ? () => cast(sk.id) : null }, [
           C.h('div', { class: 'sk-name', text: sk.名稱 }),
-          C.h('div', { class: 'sk-meta', text: `AP${sk.AP消耗} · ×${sk.倍率}` }),
-          C.h('div', { class: 'sk-est', text: '≈ ' + est.toLocaleString() }),
+          C.h('div', { class: 'sk-meta', text: meta }),
+          C.h('div', { class: 'sk-est', text: ready ? '≈ ' + est.toLocaleString() : '—' }),
         ]));
       });
       page.appendChild(grid);
 
-      page.appendChild(C.h('div', { class: 'form-actions' }, [
-        C.h('button', { class: 'btn', text: '撤退', onClick: () => { const r = K.retreat(); showResult(r); } }),
-      ]));
+      const actions = [];
+      // 所有技能都在冷卻 → 允許等待一招(不耗 AP,但什麼都沒打到),避免卡死(§7.1.1)
+      if (!over && K.canRest()) actions.push(C.h('button', { class: 'btn primary', text: '等待冷卻', onClick: () => { K.rest(); draw(); } }));
+      actions.push(over
+        ? C.h('span', { class: 'muted small', text: '結算中…' })
+        : C.h('button', { class: 'btn', text: '撤退', onClick: () => finish('lose') }));
+      page.appendChild(C.h('div', { class: 'form-actions' }, actions));
 
       container.appendChild(page);
     }
 
     function effectsRow(b) {
       const chips = [];
-      b.effects.forEach((e) => { if (e.type === 'debuff_amp') chips.push(C.h('span', { class: 'fx-chip buff', text: `破甲 +${Math.round(e.value * 100)}% ·剩${e.remaining}` })); });
+      b.effects.forEach((e) => {
+        if (e.type === 'debuff_amp') chips.push(C.h('span', { class: 'fx-chip buff', text: `增傷 +${Math.round(e.value * 100)}% ·剩${e.remaining}` }));
+        if (e.type === 'def_down') chips.push(C.h('span', { class: 'fx-chip debuff', text: `破甲 −${e.value} DEF ·剩${e.remaining}` }));
+      });
+      (b.dots || []).forEach((d) => chips.push(C.h('span', { class: 'fx-chip debuff', text: `灼傷 ·剩${d.remaining}` })));
+      if (b.critMark) chips.push(C.h('span', { class: 'fx-chip buff', text: `下招暴擊 ×${b.critMark}` }));
       if (b.comboStack > 0) chips.push(C.h('span', { class: 'fx-chip', text: `連段 +${Math.round(b.comboStack * 100)}%` }));
       if (b.pendingSelfStun) chips.push(C.h('span', { class: 'fx-chip debuff', text: `硬直 下招 −${Math.round(b.pendingSelfStun * 100)}%` }));
       if (b.pendingDouble) chips.push(C.h('span', { class: 'fx-chip buff', text: '下招 ×2' }));
@@ -6797,25 +8034,77 @@ QF.ui.pages.battle = {
     function cast(skillId) {
       const r = K.useSkill(skillId);
       if (!r.ok) { C.toast(r.msg || '無法出招', 'error'); return; }
-      if (r.result === 'win') { showResult(K.settleVictory()); return; }
-      if (r.result === 'lose') { showResult(K.settleDefeat()); return; }
-      draw();
+      draw(); // 先把最後一擊畫出來(HP 歸零 + 進戰鬥紀錄),再決定要不要結算
+      if (r.result) finish(r.result);
     }
 
-    function showResult(res) {
-      if (!res) { goBack(); return; }
-      const win = res.result === 'win';
-      const body = [C.h('h3', { text: win ? '⚔ 勝利!' : '戰敗' })];
-      if (win) {
-        const r = res.rewards || {};
-        body.push(C.h('p', { class: 'muted', text: `擊破 ${res.boss.名稱}!` }));
-        body.push(C.h('p', { text: `獎勵:💰 ${r.gold || 0} · 🪨 ${r.stones || 0} · 💠 ${r.rareStones || 0} · 🎟 ${r.tickets || QF.data.CONFIG.gacha.ticketRewards.continentBoss}` }));
-      } else {
-        body.push(C.h('p', { class: 'muted', text: `AP 損耗 ${res.loss};其餘退回戰意槽。Boss 滿血重生,可再次挑戰。` }));
-      }
-      body.push(C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn primary', text: back === 'tower' ? '返回攻略塔' : '返回大陸', onClick: () => { close(); goBack(); } })]));
-      const close = C.modal(C.h('div', { class: 'form' }, body));
+    /** 結算:獎勵立刻入帳(切頁也不會遺失),畫面切換稍等一拍讓玩家看見最後一擊 */
+    function finish(result) {
+      if (settling) return;
+      settling = true;
+      const res = K.settle(result);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; settling = false; if (disposed) return; resultView = res; draw(); }, 650);
     }
+
+    function drawResult(res) {
+      container.innerHTML = '';
+      const win = res.result === 'win';
+      const boss = res.boss || {};
+      const page = C.h('div', { class: 'page battle-result' });
+
+      page.appendChild(C.h('div', { class: 'result-banner ' + (win ? 'win' : 'lose') }, [
+        C.h('div', { class: 'result-icon', text: win ? '⚔' : '💀' }),
+        C.h('div', { class: 'result-title', text: win ? '勝利!' : '戰敗' }),
+        C.h('div', { class: 'result-sub muted', text: win
+          ? (boss.名稱 ? `擊破 ${boss.名稱}!` : '擊破關主!')
+          : `${boss.名稱 || 'Boss'} 滿血重生,可再次挑戰。` }),
+      ]));
+
+      if (res.error) {
+        page.appendChild(C.h('div', { class: 'card sect' }, [
+          C.h('p', { class: 'muted small', text: '獎勵已入帳,但結算明細顯示異常。可到背包/世界地圖確認進度。' }),
+        ]));
+      } else if (win) {
+        const r = res.rewards || {};
+        const rows = [];
+        const add = (k, v) => { if (v) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: k }), C.h('span', { class: 'cost-v', text: '+' + v.toLocaleString() })])); };
+        add('💰 金幣', r.gold); add('🪨 強化石', r.stones); add('💠 稀有強化石', r.rareStones);
+        add('🎟 抽卡券', r.tickets || (res.tower ? res.tower.tickets : QF.data.CONFIG.gacha.ticketRewards.continentBoss));
+        if (r.blueprint) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: '📜 設計圖紙' }), C.h('span', { class: 'cost-v', text: '×1' })]));
+        if (r.armorDropped) { const it = QF.systems.forge.itemRef(r.armorDropped); if (it) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: (it.圖示 || '🛡') + ' 防具' }), C.h('span', { class: 'cost-v', text: it.名稱 })])); }
+        if (r.materials) { const n = Object.values(r.materials).reduce((a, b) => a + b, 0); add('⛓️ 製作材料', n); }
+        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '獲得獎勵' }), C.h('div', { class: 'cost-box' }, rows)]));
+        if (res.tower) {
+          page.appendChild(C.h('div', { class: 'card sect' }, [C.h('p', { class: 'muted small',
+            text: res.final ? '攻略塔 100 層全數通關!' : `已推進至第 ${res.tower.floor + 1} 層。` })]));
+        }
+      } else {
+        page.appendChild(C.h('div', { class: 'card sect' }, [C.h('div', { class: 'cost-box' }, [
+          C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: '⚡ AP 損耗' }), C.h('span', { class: 'cost-v cost-res', text: '−' + (res.loss || 0) })]),
+          C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: '其餘 AP' }), C.h('span', { class: 'cost-v', text: '退回戰意槽' })]),
+        ])]));
+      }
+
+      const actions = [];
+      if (!win && res.bossRef) {
+        actions.push(C.h('button', { class: 'btn primary', text: '再次挑戰', onClick: () => {
+          const r = K.start(res.bossRef);
+          if (!r.ok) { C.toast(r.msg, 'error'); return; }
+          resultView = null; draw();
+        } }));
+      }
+      actions.push(C.h('button', { class: 'btn' + (win ? ' primary' : ''), text: back === 'tower' ? '返回攻略塔' : '返回大陸',
+        onClick: () => { K.clearResult(); goBack(); } }));
+      page.appendChild(C.h('div', { class: 'form-actions' }, actions));
+
+      container.appendChild(page);
+    }
+
+    // 其他路徑結束戰鬥時(非本頁觸發)也要切到結算畫面
+    const onEnd = (res) => { if (disposed || settling || resultView) return; resultView = res; draw(); };
+    QF.core.events.on('battle:end', onEnd);
+    this._off = () => { disposed = true; if (timer) clearTimeout(timer); QF.core.events.off('battle:end', onEnd); };
 
     draw();
   },
@@ -7049,13 +8338,43 @@ QF.ui.pages.inventory = {
       return group;
     }
 
+    /** §9.6.2 詞條列:已解鎖的顯示效果,未解鎖的顯示還差幾次突破 */
+    function affixRow(w, nextSlotAt, btMax) {
+      const got = F.affixesOf(w);
+      const kids = got.map((a) => C.h('span', { class: 'affix-chip', title: a.說明, text: '✦ ' + QF.i18n.t(a.名稱) }));
+      if (nextSlotAt <= btMax) {
+        kids.push(C.h('span', { class: 'affix-chip empty', text: QF.i18n.fmt('✦ 詞條槽(突破 {n} 解鎖)', { n: nextSlotAt }) }));
+      }
+      return kids.length ? C.h('div', { class: 'affix-row' }, kids) : null;
+    }
+
+    /** §9.8.2 拆解明細:分「基礎(依稀有度)」與「強化返還(依投入)」兩段,玩家看得懂虧在哪 */
+    function dismantleLines(inst) {
+      const y = F.dismantleYield(inst);
+      const lines = [{ k: '基礎材料', v: matsStr(y.base) || '—' }];
+      const refundParts = [];
+      if (y.stones) refundParts.push(`🪨 ×${y.stones}`);
+      if (y.rareStones) refundParts.push(`💠 ×${y.rareStones}`);
+      if (y.gold) refundParts.push(`💰 ×${y.gold}`);
+      const rm = matsStr(y.refund.mats);
+      if (rm) refundParts.push(rm);
+      lines.push({ k: '強化返還', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無(尚未投入)') });
+      return lines;
+    }
+
     function weaponActions(w, c) {
       const item = F.itemRef(w.ref); const cap = F.enhanceCap(w); const cost = F.enhanceCost(w);
       const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
       const bt = F.btInfo(w);
       const btCostHtml = bt.need.map((x) => `${x.圖示}${x.have}/${x.need}`).join(' ');
+      const CFG = QF.data.CONFIG;
+      const btMax = CFG.forge.breakthroughMax;
+      const nextSlotAt = ((Math.floor((w.breakthrough || 0) / CFG.forge.affixPerBreakthrough) + 1) * CFG.forge.affixPerBreakthrough);
       return C.h('div', { class: 'inv-exp' }, [
-        C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax}` }),
+        C.h('div', { class: 'muted small', text: `強化 +${w.level || 0}/${cap} · 突破 ${w.breakthrough || 0}/${btMax}`
+          + (cap > F.baseCap(w) ? QF.i18n.fmt('(突破 +{n})', { n: cap - F.baseCap(w) }) : '') }),
+        // §9.6.2 詞條:突破的「質變」層,每 2 次突破解一格
+        affixRow(w, nextSlotAt, btMax),
         C.h('div', { class: 'fp-actions' }, [
           isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
@@ -7077,11 +8396,16 @@ QF.ui.pages.inventory = {
                   title: `突破「${item.名稱}」 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax} → ${(w.breakthrough || 0) + 1}/${QF.data.CONFIG.forge.breakthroughMax}`,
                   lines: [{ k: '消耗', v: bt.need.map((x) => `${x.圖示}${x.名稱 || ''} ×${x.need}`).join(' · ') }],
                   okText: '突破',
-                }, () => { const r = F.breakthrough(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('突破成功!', 'success'); }) }),
+                }, () => {
+                  const r = F.breakthrough(w.iid);
+                  if (!r.ok) C.toast(r.msg, 'error');
+                  else if (r.affix) C.celebrate('task', QF.i18n.fmt('突破成功!獲得詞條「{n}」', { n: QF.i18n.t(r.affix.名稱) }));
+                  else C.toast('突破成功!', 'success');
+                }) }),
           isEq ? null : C.h('button', { class: 'btn', text: '拆解',
             onClick: () => C.confirmAction({
               title: `拆解「${item.名稱}」`,
-              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(item.稀有度)) }],
+              lines: dismantleLines(w),
               danger: true, okText: '拆解',
             }, () => { const r = F.dismantle(w.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已拆解為材料', 'success'); }) }),
         ]),
@@ -7144,7 +8468,7 @@ QF.ui.pages.inventory = {
             onClick: () => C.confirmAction({
               title: `分解「${it.名稱}」`,
               message: '此動作無法復原。',
-              lines: [{ k: '預計獲得', v: matsStr(F.dismantlePreview(it.稀有度)) }],
+              lines: dismantleLines(a),
               danger: true, okText: '分解',
             }, () => { const r = F.dismantleArmor(a.iid); if (!r.ok) C.toast(r.msg, 'error'); else C.toast('已分解為材料', 'success'); }) }),
         ]));
@@ -7264,17 +8588,54 @@ QF.ui.pages.inventory = {
       }
       return parts.join(' · ');
     }
+    /** §9.8.1 產出裝備預覽:玩家在按下「製作」之前就該知道做出來的東西強不強。
+     *  回傳 { atk, cur, diff, mainClass, owned } —— 全部由既有資料推導,不需要新資料欄位。 */
+    function craftPreview(item) {
+      const c = S.char();
+      const atk = F.previewATK(item);
+      const eq = F.equippedInstance();
+      const cur = eq ? F.weaponATK(eq) : 0;
+      const cls = c.class ? QF.systems.classes.classById(c.class) : null;
+      return {
+        atk, cur, diff: atk - cur,
+        mainClass: !!(cls && cls.武器類型 === item.子類型),
+        hasClass: !!cls,
+        owned: (c.inventory.weapons || []).some((w) => w.ref === item.id),
+      };
+    }
+    function openCraftPreview(item) {
+      const p = craftPreview(item);
+      const cfg = QF.data.CONFIG;
+      const rows = [
+        ['目前裝備', p.cur ? String(p.cur) : '未裝備武器'],
+        ['換裝差異', (p.diff >= 0 ? '+' : '') + p.diff, p.diff >= 0 ? 'atk' : 'bad'],
+        ['本職判定', !p.hasClass ? '尚未轉職(無流派被動)'
+          : p.mainClass ? `本職武器 · 流派被動生效 · Boss 傷害 +${Math.round(cfg.mainClassWeaponBossBonus * 100)}%`
+            : '非本職武器 · 流派被動不生效'],
+      ];
+      if (p.owned) rows.push(['已擁有', '你已有同款,再製作只會多一把']);
+      C.itemPopup(item, { extraRows: rows, title: '製作預覽' });
+    }
     function drawCraft(page, c) {
       const bps = c.inventory.blueprints || [];
       if (!bps.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無圖紙。擊破 Boss 可獲得圖紙;拆解武器可得材料。' })])); return; }
       const list = C.h('div', { class: 'inv-list' });
       bps.forEach((bpId) => {
         const r = F.recipeById(bpId); if (!r) return;
-        const item = F.itemRef(r.產出武器); const ok = F.canCraft(r);
+        const item = F.itemRef(r.產出武器); if (!item) return;
+        const ok = F.canCraft(r); const p = craftPreview(item);
+        const diffTxt = p.cur ? ` · ${QF.i18n.t('目前裝備')} ${p.cur} → ${p.diff >= 0 ? '+' : ''}${p.diff}` : '';
         list.appendChild(C.h('div', { class: 'inv-card' }, [
           C.h('div', { class: 'wp-icon', text: item.圖示 }),
           C.h('div', { class: 'inv-body' }, [
-            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度)]),
+            C.h('div', { class: 'wp-name' }, [document.createTextNode(item.名稱 + ' '), C.rarityBadge(item.稀有度),
+              C.h('button', { class: 'sk-info', 'aria-label': '產出裝備說明', text: 'ⓘ', onClick: (e) => { e.stopPropagation(); openCraftPreview(item); } })]),
+            // 一行摘要:不點開也能判斷值不值得做(§9.8.1)
+            C.h('div', { class: 'craft-atk small' }, [
+              C.h('span', { class: 'cx-atk', text: '⚔ ' + p.atk + ' ATK' }),
+              C.h('span', { class: 'muted', text: diffTxt }),
+              p.mainClass ? C.h('span', { class: 'craft-main', text: ' · 本職' }) : null,
+            ]),
             C.h('div', { class: 'muted small', raw: true, html: matReq(r, c) }),
           ]),
           C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),
@@ -7544,6 +8905,7 @@ QF.ui.pages.codex = {
   render(container) {
     const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
     let tab = '武器';
+    let achCat = '全部';
 
     function allItems(type) {
       const out = [];
@@ -7557,7 +8919,7 @@ QF.ui.pages.codex = {
       const codex = S.save.codex;
       const page = C.h('div', { class: 'page codex' });
       page.appendChild(C.h('div', { class: 'toolbar' }, [C.h('div', { class: 'toolbar-title', text: '圖鑑' })]));
-      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '材料', '稱號', '徽章'].map((t) =>
+      page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '材料', '稱號', '徽章', '成就'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
       if (tab === '武器') drawCollectibles(page, allItems('武器'), codex.weapons, true);
@@ -7565,7 +8927,8 @@ QF.ui.pages.codex = {
       else if (tab === '寵物') drawCollectibles(page, allItems('寵物'), codex.pets, false);
       else if (tab === '材料') drawMaterialsRef(page);
       else if (tab === '稱號') drawTitles(page, codex);
-      else drawBadges(page, codex);
+      else if (tab === '徽章') drawBadges(page, codex);
+      else drawAchievements(page);
 
       container.appendChild(page);
     }
@@ -7621,120 +8984,170 @@ QF.ui.pages.codex = {
       page.appendChild(scard);
     }
 
-    // ---------- 物品說明彈窗(§14)----------
-    const COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
-    const CONT_NAME = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
-    const PET_DESC = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
-    const PART_NAME = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
-
-    function describeFlavor(it) {
-      const L = QF.data.LORE || {};
-      if (L.items && L.items[it.id]) return L.items[it.id]; // 手寫專屬(傳說/禁忌)
-      const cont = (QF.data.CONTINENTS || []).find((x) => x.id === it.所屬大陸) || {};
-      /* 每段先各自翻譯再組合。若先組合再翻,拼出來的整句永遠查不到字典 key;
-       * {稱謂} 也必須等 tone 翻完才代入,否則英文句子裡會留下中文詞。 */
-      const T = (s) => QF.i18n.t(s);
-      const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
-      if (it.類型 === '寵物') {
-        const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
-        return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
-      }
-      const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
-      const tone = T((L.rarityTone || {})[it.稀有度] || '').replace('{稱謂}', term);
-      return `「${base}${tone}」`;
-    }
-    function effectText(it) {
-      if (!it.效果) return '—';
-      if (it.效果.unlockClass) {
-        const cls = QF.systems.classes.classById(it.效果.unlockClass);
-        return '解鎖' + (cls ? cls.名稱 : '隱藏職業');
-      }
-      return '特殊';
-    }
-    function sourceText(it) {
-      if (it.稀有度 === '禁忌') return '達成後現蹤';
-      if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
-      const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
-      return CONT_NAME(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
-    }
-    function statRows(it) {
-      const F = QF.systems.forge;
-      if (it.類型 === '防具') {
-        return [
-          ['部位', PART_NAME[it.部位] || it.部位],
-          ['攻擊力', String(Math.round(it.基礎ATK * COEFF(it.所屬大陸))), 'atk'],
-          ['特殊效果', effectText(it)],
-          ['獲得途徑', CONT_NAME(it.所屬大陸) + ' Boss 掉落'],
-        ];
-      }
-      if (it.類型 === '寵物') {
-        const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
-        return [
-          ['被動', `${PET_DESC[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
-          ['獲得途徑', sourceText(it)],
-        ];
-      }
-      const atk = it.所屬大陸 === 'tower' ? `${it.基礎ATK} · 依層數縮放` : String(Math.round(it.基礎ATK * COEFF(it.所屬大陸)));
-      return [
-        ['攻擊力', atk, 'atk'],
-        ['強化上限', '＋' + ((QF.data.CONFIG.forge.enhanceCap[it.稀有度]) || 10)],
-        ['突破所需', F.btStoneNameForItem(it) || '—'],
-        ['特殊效果', effectText(it)],
-        ['獲得途徑', sourceText(it)],
-      ];
-    }
-    function openItemPopup(it) {
-      if (!document.getElementById('modal-layer')) return;
-      let close = () => {};
-      const rc = 'r-' + rarClass(it.稀有度);
-      const sub = it.類型 === '寵物' ? ('寵物 · ' + CONT_NAME(it.所屬大陸))
-        : it.類型 === '防具' ? ((PART_NAME[it.部位] || '防具') + ' · ' + CONT_NAME(it.所屬大陸))
-        : (it.子類型 + ' · ' + (it.所屬大陸 === 'tower' ? '攻略塔' : CONT_NAME(it.所屬大陸)));
-      const table = C.h('table', { class: 'cx-table' });
-      statRows(it).forEach(([k, v, cls]) => table.appendChild(
-        C.h('tr', {}, [C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v' + (cls ? ' cx-' + cls : ''), text: v })])));
-      const box = [
-        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
-        C.h('div', { class: 'cx-icon', text: it.圖示 }),
-        C.h('div', { class: 'cx-name', text: it.名稱 }),
-        C.h('div', { class: 'cx-sub' }, [C.rarityBadge ? C.rarityBadge(it.稀有度) : C.h('span', { class: 'rarity ' + rc, text: it.稀有度 }), C.h('span', { class: 'muted small', text: ' ' + sub })]),
-        C.h('div', { class: 'cx-flavor', text: describeFlavor(it) }),
-        table,
-        C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]),
-      ];
-      close = C.modal(box, { fullPage: true, title: '圖鑑', className: 'codex-pop ' + rc });
-    }
+    // ---------- 物品說明彈窗(§14):共用實作在 components.itemPopup ----------
+    const openItemPopup = (it) => C.itemPopup(it);
 
     function drawTitles(page, codex) {
       const c = S.char();
       const guild = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '公會階級' })]);
-      QF.data.CONFIG.titles.forEach(([min, name]) => {
-        const reached = c.level >= min;
-        guild.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: reached ? '' : 'muted', text: (reached ? '✓ ' : '🔒 ') + name }), C.h('span', { class: 'muted small', text: 'Lv.' + min })]));
+      QF.data.CONFIG.titles.forEach((row) => {
+        const min = row[0], name = row[1];
+        guild.appendChild(detailRow({ id: 'guild:' + min, kind: 'title', has: c.level >= min, 圖示: '✓',
+          名稱: name, 類別: '公會階級', 描述: '達到指定等級後自動獲得。',
+          條件文字: 'Lv.' + min, 短條件: 'Lv.' + min }));
       });
       page.appendChild(guild);
+
       const conq = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '征服稱號' })]);
       (QF.data.CONTINENTS || []).forEach((ct) => {
-        const has = codex.titles.includes('conquer:' + ct.id);
-        conq.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '✓ ' : '🔒 ') + ct.名稱 + '的征服者' }), C.h('span', { class: 'muted small', text: has ? '已獲得' : '擊破 Boss' })]));
+        conq.appendChild(detailRow({ id: 'conquer:' + ct.id, kind: 'title', has: codex.titles.includes('conquer:' + ct.id), 圖示: '✓',
+          名稱: ct.名稱 + '的征服者', 類別: '征服稱號', 描述: '擊破該大陸的關主後獲得。',
+          條件文字: '擊破 ' + ct.名稱 + ' Boss', 短條件: '擊破 Boss' }));
       });
       page.appendChild(conq);
+
+      const achT = (QF.data.ACHIEVEMENTS || []).filter((a) => (a.獎勵 || {}).title);
+      if (achT.length) {
+        const box = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '成就稱號' })]);
+        achT.forEach((a) => box.appendChild(detailRow({ id: 'ach:' + a.id, kind: 'title', has: codex.titles.includes('ach:' + a.id), 圖示: '⭐',
+          名稱: a.獎勵.title, 類別: '成就稱號', 描述: a.描述,
+          條件文字: '達成成就「' + a.名稱 + '」', 短條件: a.名稱 })));
+        page.appendChild(box);
+      }
     }
 
     function drawBadges(page, codex) {
       const card = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '冒險者挑戰徽章' })]);
       (QF.data.CONTINENTS || []).forEach((ct) => {
-        const has = codex.badges.includes(ct.id);
-        card.appendChild(C.h('div', { class: 'kv' }, [C.h('span', { class: has ? '' : 'muted', text: (has ? '🏅 ' : '🔒 ') + ct.名稱 + ' 挑戰徽章' }), C.h('span', { class: 'muted small', text: has ? '已通過' : '通過挑戰' })]));
+        card.appendChild(detailRow({ id: ct.id, kind: 'badge', has: codex.badges.includes(ct.id), 圖示: '\ud83c\udfc5',
+          名稱: ct.名稱 + ' 挑戰徽章', 類別: '冒險者挑戰', 描述: '在期限內完成該大陸的任務門檻。',
+          條件文字: '通過 ' + ct.名稱 + ' 的冒險者挑戰', 短條件: '通過挑戰' }));
       });
       page.appendChild(card);
+
+      const achB = (QF.data.ACHIEVEMENTS || []).filter((a) => (a.獎勵 || {}).badge);
+      const box = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '成就徽章' })]);
+      achB.forEach((a) => {
+        const has = codex.badges.includes('ach:' + a.id);
+        if (a.隱藏 && !has) return; // 隱藏成就未達成前不列於此（成就頁已有佔位）
+        box.appendChild(detailRow({ id: 'ach:' + a.id, kind: 'badge', has, 圖示: '\ud83c\udfc6',
+          名稱: a.名稱, 類別: '成就 · ' + a.類別, 描述: a.描述,
+          條件文字: a.描述, 短條件: a.類別 }));
+      });
+      page.appendChild(box);
+
+      // §21.2 回饋徽章（參與制：三類各自累積，拿到就停）
+      const fbBox = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '回饋徽章' })]);
+      (QF.data.CONFIG.feedbackCategories || []).forEach((cat) => {
+        if (cat.id === 'other') return; // 「其他」不計入徽章
+        (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
+          const id = 'fb:' + cat.id + ':' + tier.id;
+          fbBox.appendChild(detailRow({ id, kind: 'badge', has: codex.badges.includes(id), 圖示: tier.圖示,
+            名稱: cat.名稱 + ' · ' + tier.名稱, 類別: '意見回饋',
+            描述: '回饋不發任何遊戲資源，只給榮譽徽章。',
+            條件文字: QF.i18n.fmt('累積 {n} 則有效回饋', { n: tier.count }),
+            短條件: QF.i18n.fmt('{n} 則', { n: tier.count }) }));
+        });
+      });
+      page.appendChild(fbBox);
+    }
+
+    // ---------- §14.4 稱號/徽章詳情彈窗 ----------
+    /** codexMeta 記的取得時間；舊存檔沒有 → 誠實顯示「未記錄」而不是造假資料 */
+    function gotAt(id) {
+      const meta = (S.save.codexMeta || {})[id];
+      return meta && meta.at ? meta.at.slice(0, 10) : null;
+    }
+    function openBadgePopup(o) {
+      let close = () => {};
+      const at = gotAt(o.id);
+      const rows = [
+        ['類別', o.類別],
+        ['取得條件', o.條件文字],
+        ['達成時間', o.has ? (at || '未記錄（版本更新前取得）') : '尚未取得'],
+      ];
+      const table = C.h('table', { class: 'cx-table' });
+      rows.forEach(([k, v]) => table.appendChild(C.h('tr', {}, [
+        C.h('td', { class: 'cx-k', text: k }), C.h('td', { class: 'cx-v', text: v })])));
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+        C.h('div', { class: 'cx-icon', text: o.has ? o.圖示 : '\ud83d\udd12' }),
+        C.h('div', { class: 'cx-name', text: o.名稱 }),
+        C.h('div', { class: 'cx-flavor', text: o.描述 || '' }),
+        table,
+      ];
+      if (o.has && o.kind === 'title') {
+        box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '設為顯示稱號',
+          onClick: () => { S.save.settings.displayTitle = o.id; S.persist(); C.toast('已設為顯示稱號', 'success'); close(); } })]));
+      }
+      box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn', text: '關閉', onClick: () => close() })]));
+      close = C.modal(box, { fullPage: true, title: o.kind === 'title' ? '稱號' : '徽章', className: 'codex-pop' });
+    }
+    /** 可點開的一列（稱號/徽章共用） */
+    function detailRow(o) {
+      return C.h('div', { class: 'kv kv-click', onClick: () => openBadgePopup(o) }, [
+        C.h('span', { class: o.has ? '' : 'muted', text: (o.has ? o.圖示 + ' ' : '\ud83d\udd12 ') + o.名稱 }),
+        C.h('span', { class: 'muted small', text: o.has ? (gotAt(o.id) || '已獲得') : o.短條件 }),
+      ]);
+    }
+
+    // ---------- §20.5 成就子頁 ----------
+    function drawAchievements(page) {
+      const A = QF.systems.achievements;
+      const sum = A.summary();
+      page.appendChild(C.h('div', { class: 'section-head' }, [
+        C.h('span', { text: '成就' }), C.h('span', { class: 'muted', text: sum.done + ' / ' + sum.total })]));
+      page.appendChild(C.progressBar(sum.done, sum.total || 1, 'exp'));
+      const cats = ['全部'].concat(A.categories());
+      page.appendChild(C.h('div', { class: 'chip-row' }, cats.map((k) =>
+        C.h('button', { class: 'tab mini' + (achCat === k ? ' on' : ''), text: k, onClick: () => { achCat = k; draw(); } }))));
+
+      const list = A.visibleList().filter((a) => achCat === '全部' || a.類別 === achCat);
+      // 排序：未完成且進度高的排最前面 —— 玩家一打開就看到「再做 2 個就達成」
+      const rows = list.map((a) => ({ a, p: A.progressOf(a) }))
+        .sort((x, y) => (x.p.done - y.p.done) || (y.p.pct - x.p.pct));
+      const box = C.h('div', { class: 'ach-list' });
+      rows.forEach((row) => {
+        const a = row.a, p = row.p;
+        const hidden = a.隱藏 && !p.done;
+        const pct = Math.round(p.pct * 100);
+        box.appendChild(C.h('div', { class: 'ach-card' + (p.done ? ' done' : '') + (hidden ? ' secret' : ''),
+          onClick: () => openAchPopup(a, p, hidden) }, [
+          C.h('div', { class: 'ach-head' }, [
+            C.h('span', { class: 'ach-name', text: hidden ? '？？？' : a.名稱 }),
+            C.h('span', { class: 'ach-state', text: p.done ? '✓' : (p.cur + '/' + p.target + (p.unit || '')) }),
+          ]),
+          C.h('div', { class: 'muted small', text: hidden ? QF.i18n.fmt('隱藏成就 · {c}', { c: a.類別 }) : a.描述 }),
+          p.done ? null : C.h('div', { class: 'bar ach-bar' }, [C.h('div', { class: 'bar-fill', style: { width: pct + '%' } })]),
+        ]));
+      });
+      page.appendChild(box);
+      page.appendChild(C.h('p', { class: 'muted small', style: { marginTop: '10px' },
+        text: '註：累計型成就（任務數、等級、圖鑑…）會回溯既有進度；需要時間區間的成就（N 天內完成 M 個、連續 N 天）自本版起算。' }));
+    }
+    function openAchPopup(a, p, hidden) {
+      const A = QF.systems.achievements;
+      const rew = a.獎勵 || {};
+      const parts = [];
+      if (rew.badge) parts.push(QF.i18n.t('徽章') + '「' + a.名稱 + '」');
+      if (rew.title) parts.push(QF.i18n.t('稱號') + '「' + rew.title + '」');
+      if (rew.tickets) parts.push(QF.i18n.fmt('\ud83c\udf9f 抽卡券 ×{n}', { n: rew.tickets }));
+      openBadgePopup({
+        id: 'ach:' + a.id, kind: 'badge', has: p.done, 圖示: '\ud83c\udfc6',
+        名稱: hidden ? '？？？' : a.名稱,
+        描述: hidden ? QF.i18n.t('達成後揭曉') : a.描述,
+        類別: a.類別 + (A.isRetroactive(a) ? QF.i18n.t('（可回溯）') : QF.i18n.t('（自本版起算）')),
+        條件文字: hidden ? '？？？' : (a.描述 + (p.done ? '' : ' · ' + p.cur + '/' + p.target + (p.unit || ''))),
+        短條件: '',
+        獎勵文字: parts.join(' · '),
+      });
     }
 
     function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
 
     const handler = () => draw();
-    ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.on(e, handler));
-    this._off = () => ['gacha:result', 'save:written', 'boss:defeated'].forEach((e) => evs.off(e, handler));
+    ['gacha:result', 'save:written', 'boss:defeated', 'achievement:done'].forEach((e) => evs.on(e, handler));
+    this._off = () => ['gacha:result', 'save:written', 'boss:defeated', 'achievement:done'].forEach((e) => evs.off(e, handler));
     draw();
   },
 };
@@ -7835,7 +9248,7 @@ QF.ui.pages.guide = {
       ['一次性', '做完就結束的事。'],
       ['每日', '每天要做的習慣。可指定星期幾;設了截止日就只到那天為止。'],
       ['週期', '每隔幾天做一次,例如每 3 天運動。'],
-      ['里程碑', '大目標,底下可掛子任務;子任務全完成後自動結算。'],
+      ['母任務', '任何任務都能掛子任務成為大目標;子任務全完成後自動結算(也可改成親手按下結算)。'],
     ];
     page.appendChild(C.h('div', { class: 'card sect' }, [
       C.h('h3', { text: '任務的四種類型' }),
@@ -7843,7 +9256,7 @@ QF.ui.pages.guide = {
         C.h('span', { text: t }), C.h('span', { class: 'muted small', text: d }),
       ])),
       C.h('p', { class: 'muted small', style: { margin: '10px 0 0' },
-        text: '把大事拆成里程碑加子任務,是這個遊戲最好用的地方。' }),
+        text: '把大事拆成母任務加子任務,是這個遊戲最好用的地方。' }),
     ]));
 
     /* 6. 新手順序建議 */
@@ -7961,9 +9374,19 @@ QF.ui.pages.friends = {
 
       // 好友排行榜
       const myId = me && me.owner;
-      const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : '') }, [
+      /* §21.4 展示徽章：手機/桌面都能「點」開詳情—— hover 在觸控裝置完全無效，
+         所以點擊是主要互動，hover 只是桌面的快速預覽。 */
+      const badgeEls = (p) => (p.badges || []).map((id) => {
+        const info = QF.systems.social.badgeInfo(id);
+        if (!info) return null;
+        return C.h('span', { class: 'lb-badge', title: info.名稱 + ' · ' + info.說明, text: info.圖示,
+          onClick: (e) => { e.stopPropagation(); C.toast(info.名稱 + ' · ' + info.說明); } });
+      }).filter(Boolean);
+      const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : ''),
+        onClick: () => openProfile(p) }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
         C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+        C.h('span', { class: 'lb-badges' }, badgeEls(p)),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', raw: true, text: QF.i18n.fmt('塔 {n}', { n: p.tower_floor || 0 }) }),
       ]));
@@ -7976,6 +9399,36 @@ QF.ui.pages.friends = {
       ]));
     }
 
+
+    /** 點擊好友 → 詳情面板（稱號 / 展示徽章 / 戰績） */
+    function openProfile(p) {
+      let close = () => {};
+      const rows = [
+        ['稱號', p.title || '—'],
+        ['等級', 'Lv.' + p.level],
+        ['攻略塔', QF.i18n.fmt('第 {n} 層', { n: p.tower_floor || 0 })],
+        ['完成任務', String(p.tasks_completed || 0)],
+        ['擊破 Boss', String(p.bosses_killed || 0)],
+      ];
+      const table = C.h('table', { class: 'cx-table' });
+      rows.forEach((r) => table.appendChild(C.h('tr', {}, [
+        C.h('td', { class: 'cx-k', text: r[0] }), C.h('td', { class: 'cx-v', text: r[1] })])));
+      const badges = (p.badges || []).map((id) => QF.systems.social.badgeInfo(id)).filter(Boolean);
+      const box = [
+        C.h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+        C.h('div', { class: 'cx-name', text: p.display_name, raw: true }),
+        table,
+      ];
+      if (badges.length) {
+        box.push(C.h('h3', { text: '展示徽章' }));
+        box.push(C.h('div', { class: 'badge-detail' }, badges.map((b) => C.h('div', { class: 'kv' }, [
+          C.h('span', { text: b.圖示 + ' ' + b.名稱 }),
+          C.h('span', { class: 'muted small', text: b.說明 }),
+        ]))));
+      }
+      box.push(C.h('div', { class: 'rp-actions' }, [C.h('button', { class: 'btn primary', text: '關閉', onClick: () => close() })]));
+      close = C.modal(box, { fullPage: true, title: '冒險者', className: 'codex-pop' });
+    }
     draw();
   },
 };
@@ -7987,6 +9440,7 @@ QF.ui.pages.friends = {
  */
 QF.ui.pages.settings = {
   render(container) {
+    const P_ = QF.systems.progression;
     const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
 
     function draw() {
@@ -8020,6 +9474,8 @@ QF.ui.pages.settings = {
             C.h('button', { class: 'btn', text: '寫意見回饋', onClick: () => C.feedbackModal() }),
           ]),
         ]));
+
+        page.appendChild(displaySection(c)); // §21.4 展示設定(好友列表看得到的稱號 + 徽章)
       }
 
       // 角色
@@ -8215,6 +9671,58 @@ QF.ui.pages.settings = {
     const handler = () => draw();
     evs.on('save:written', handler);
     this._off = () => evs.off('save:written', handler);
+
+    /** §21.4 展示設定：只能從「已擁有」的稱號/徽章中挑選。
+     *  沒有自由文字輸入 → 不可能出現騂話、仇恨言論或冒充官方，零內容審核風險。 */
+    function displaySection(c) {
+      const save = S.save;
+      const st = save.settings;
+      const MAX = QF.data.CONFIG.displayBadgeMax;
+
+      // 可選稱號：公會階級 + 已獲得的征服/成就稱號
+      const opts = [{ id: 'guild', text: QF.i18n.t('公會階級') + '（' + QF.i18n.t(P_.currentTitle()) + '）' }];
+      (save.codex.titles || []).forEach((id) => {
+        const t = QF.systems.social.titleText(id);
+        if (t) opts.push({ id, text: t });
+      });
+      const sel = C.h('select', { class: 'in' }, opts.map((o) =>
+        C.h('option', { value: o.id, text: o.text, raw: true })));
+      sel.value = st.displayTitle || 'guild';
+      sel.addEventListener('change', () => { st.displayTitle = sel.value; S.persist(); C.toast('已更新顯示稱號', 'success'); });
+
+      // 可選徽章：已擁有的全部，最多選 MAX 枚
+      const owned = QF.systems.social.ownedBadges();
+      const picked = (st.displayBadges || []).filter((id) => owned.some((b) => b.id === id));
+      const row = C.h('div', { class: 'chip-row' });
+      function redraw() {
+        row.innerHTML = '';
+        if (!owned.length) { row.appendChild(C.h('span', { class: 'muted small', text: '尚未取得任何徽章。完成成就、冒險者挑戰或送出回饋都能取得。' })); return; }
+        owned.forEach((b) => {
+          const on = picked.includes(b.id);
+          row.appendChild(C.h('button', {
+            class: 'tab mini' + (on ? ' on' : ''), title: b.說明,
+            text: b.圖示 + ' ' + b.名稱,
+            onClick: () => {
+              const i = picked.indexOf(b.id);
+              if (i >= 0) picked.splice(i, 1);
+              else if (picked.length >= MAX) { C.toast(QF.i18n.fmt('最多展示 {n} 枚', { n: MAX }), 'error'); return; }
+              else picked.push(b.id);
+              st.displayBadges = picked.slice();
+              S.persist(); redraw();
+            },
+          }));
+        });
+      }
+      redraw();
+
+      return C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '展示設定' }),
+        C.h('p', { class: 'muted small', text: '選你想讓好友看到的稱號與徽章（徽章最多 3 枚）。' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '顯示稱號' }), sel]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: QF.i18n.fmt('展示徽章（{a}/{b}）', { a: picked.length, b: MAX }) }), row]),
+      ]);
+    }
+
     draw();
   },
 };

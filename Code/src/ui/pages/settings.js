@@ -4,6 +4,7 @@
  */
 QF.ui.pages.settings = {
   render(container) {
+    const P_ = QF.systems.progression;
     const C = QF.ui.components, S = QF.core.state, evs = QF.core.events;
 
     function draw() {
@@ -37,6 +38,8 @@ QF.ui.pages.settings = {
             C.h('button', { class: 'btn', text: '寫意見回饋', onClick: () => C.feedbackModal() }),
           ]),
         ]));
+
+        page.appendChild(displaySection(c)); // §21.4 展示設定(好友列表看得到的稱號 + 徽章)
       }
 
       // 角色
@@ -232,6 +235,58 @@ QF.ui.pages.settings = {
     const handler = () => draw();
     evs.on('save:written', handler);
     this._off = () => evs.off('save:written', handler);
+
+    /** §21.4 展示設定：只能從「已擁有」的稱號/徽章中挑選。
+     *  沒有自由文字輸入 → 不可能出現騂話、仇恨言論或冒充官方，零內容審核風險。 */
+    function displaySection(c) {
+      const save = S.save;
+      const st = save.settings;
+      const MAX = QF.data.CONFIG.displayBadgeMax;
+
+      // 可選稱號：公會階級 + 已獲得的征服/成就稱號
+      const opts = [{ id: 'guild', text: QF.i18n.t('公會階級') + '（' + QF.i18n.t(P_.currentTitle()) + '）' }];
+      (save.codex.titles || []).forEach((id) => {
+        const t = QF.systems.social.titleText(id);
+        if (t) opts.push({ id, text: t });
+      });
+      const sel = C.h('select', { class: 'in' }, opts.map((o) =>
+        C.h('option', { value: o.id, text: o.text, raw: true })));
+      sel.value = st.displayTitle || 'guild';
+      sel.addEventListener('change', () => { st.displayTitle = sel.value; S.persist(); C.toast('已更新顯示稱號', 'success'); });
+
+      // 可選徽章：已擁有的全部，最多選 MAX 枚
+      const owned = QF.systems.social.ownedBadges();
+      const picked = (st.displayBadges || []).filter((id) => owned.some((b) => b.id === id));
+      const row = C.h('div', { class: 'chip-row' });
+      function redraw() {
+        row.innerHTML = '';
+        if (!owned.length) { row.appendChild(C.h('span', { class: 'muted small', text: '尚未取得任何徽章。完成成就、冒險者挑戰或送出回饋都能取得。' })); return; }
+        owned.forEach((b) => {
+          const on = picked.includes(b.id);
+          row.appendChild(C.h('button', {
+            class: 'tab mini' + (on ? ' on' : ''), title: b.說明,
+            text: b.圖示 + ' ' + b.名稱,
+            onClick: () => {
+              const i = picked.indexOf(b.id);
+              if (i >= 0) picked.splice(i, 1);
+              else if (picked.length >= MAX) { C.toast(QF.i18n.fmt('最多展示 {n} 枚', { n: MAX }), 'error'); return; }
+              else picked.push(b.id);
+              st.displayBadges = picked.slice();
+              S.persist(); redraw();
+            },
+          }));
+        });
+      }
+      redraw();
+
+      return C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '展示設定' }),
+        C.h('p', { class: 'muted small', text: '選你想讓好友看到的稱號與徽章（徽章最多 3 枚）。' }),
+        C.h('div', { class: 'field' }, [C.h('label', { text: '顯示稱號' }), sel]),
+        C.h('div', { class: 'field' }, [C.h('label', { text: QF.i18n.fmt('展示徽章（{a}/{b}）', { a: picked.length, b: MAX }) }), row]),
+      ]);
+    }
+
     draw();
   },
 };
