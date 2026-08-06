@@ -115,6 +115,7 @@
 **平衡待調(都在 CONFIG,試玩後調)**
 - **攻略塔低層偏硬**:`tower.bossHp(1)≈68k` 但 `apCapPerBattle.tower(1)≈82`,低層需 c6 頂裝 + 高效連段才過。可調 `tower.bossHp`/`apCapPerBattle.tower`。
 - 等級縮放 `level^0.7`、區間 ±18%、Bonus 機率/獎池 → 依手感調 `CONFIG.reward`。
+- **塔期材料荒(v1.3.3 已知取捨,待觀察)**:大陸關主重複挑戰(§6.6.2)採「進度前緣」鎖,踏入攻略塔後六個大陸**全數關閉**重複挑戰;但塔本身的獎勵表(`combat.settleTowerVictory`)只給金幣/強化石/稀有石/塔券,**不產材料**。代表玩家一旦進塔,精魂(`mat_essence`)與一般材料(鐵料/皮革等)在整個 100 層期間**完全沒有產出管道**。目前是刻意選擇的嚴格版本(避免進塔後還能回頭刷大陸),真人試玩若反映材料卡關,應在**塔的獎勵表**(`towerRewards()`,[combat.js](Code/src/systems/combat.js))補上材料掉落,而不是放寬前緣鎖(見 spec §6.6.2 已知取捨段)。
 
 **技術債 / 痛點**
 - **尚未真人實測**:目前僅 Node + **自製 DOM shim** 冒煙(`Code/test/`,14 套件)。shim 限制:不支援兩層 CSS selector、無 `<select>.value`、`boot()` 會重載存檔使先前抓的 `c` 參照失效(測試需重抓 `S.char()`)。仍建議在真實瀏覽器完整走一遍。

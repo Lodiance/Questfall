@@ -49,6 +49,31 @@
     已卸下武器: 'Weapon unequipped', 已卸下防具: 'Armor unequipped',
     '突破成功!': 'Breakthrough success!', '合成成功!': 'Combine success!',
     已達強化上限: 'Enhance limit reached', 已達突破上限: 'Breakthrough limit reached',
+    本場狀態: 'This battle', '本場 AP': 'Battle AP',
+    /* Boss 情報 / 重複挑戰(§6.4、§6.6.2) */
+    情報: 'Intel', 再戰: 'Fight again', 戰鬥情報: 'Battle intel', 'Boss 情報': 'Boss intel',
+    首次擊破獎勵: 'First-kill rewards', 重複挑戰獎勵: 'Re-challenge rewards',
+    防禦力: 'Defense', 建議等級: 'Recommended level', '本場 AP 上限': 'AP cap this battle',
+    你的總攻擊力: 'Your total attack', '目前戰意(AP)': 'Current AP',
+    '🛡 防具(隨機 1 件)': '🛡 Armor (1 random piece)',
+    '這次沒有掉落。': 'Nothing dropped this time.',
+    '重複挑戰不再給圖紙/防具/抽卡券,只給消耗性素材。':
+      'Re-challenges no longer grant blueprints, armor, or tickets — consumable materials only.',
+    '可重複挑戰(不限次數)。推進到下個大陸或踏入攻略塔後,此關主將關閉重複挑戰。':
+      'Re-challengeable, with no limit. Beating the next continent’s boss or entering the Tower closes this one for good.',
+    '已踏入攻略塔,大陸關主不再開放重複挑戰': 'You have entered the Tower — continent bosses can no longer be re-challenged',
+    '已推進到更後面的大陸,此關主不再開放重複挑戰': 'You have pushed past this continent — its boss can no longer be re-challenged',
+    '探索度達 90% 後開放挑戰。': 'Unlocks at 90% exploration.',
+    '再次擊破 {n}!': 'Defeated {n} again!',
+    '{d}(全傷害 −{p}%)': '{d} (−{p}% to all damage)',
+    ' · 防禦 {d}(−{p}%)': ' · DEF {d} (−{p}%)',
+    '{p}% 機率': '{p}% chance',
+    '攻略塔 第 {n} 層 · {label}': 'Tower floor {n} · {label}',
+    '本層探索度達 {n}% 後開放挑戰。': 'Unlocks at {n}% exploration on this floor.',
+    '本場已用過,無法再使用。': 'Already used this battle — unavailable.',
+    '冷卻中,還需 {n} 招才能再使用。': 'On cooldown — {n} more strike(s) before it is ready.',
+    '本場可用 AP 不足(需 {need},剩 {left})。': 'Not enough AP this battle (needs {need}, {left} left).',
+    '可使用 · 預估傷害 ≈ {d}': 'Ready · est. damage ≈ {d}',
     需先強化至目前上限才能突破: 'Enhance to the current limit before breaking through',
     '強化至 +{cap} 才能突破': 'Enhance to +{cap} to break through',
 
@@ -712,6 +737,22 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.3.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去':
+      'Continent bosses can be re-challenged after you beat them — no limit on how often, and the rewards never shrink, so there is somewhere to go when you want extra fights for materials',
+    '重複挑戰只掉消耗品(金幣、強化石、鐵料皮革,以及低機率的稀有強化石與精魂),不會再掉圖紙、防具或抽卡券':
+      'Re-challenges drop consumables only (gold, enhance stones, iron and leather, plus a small chance of rare enhance stones and essence) — never blueprints, armor, or summon tickets',
+    '重複挑戰只開放在「你目前推進到的那個大陸」:一旦打通下一個大陸的關主、或踏進攻略塔,先前的關主就會關閉再戰,不能回頭挑軟的打':
+      'Re-challenging is only available on the continent you have currently pushed to: once you beat the next continent’s boss or enter the Tower, earlier bosses close for good — no farming easier targets',
+    '越後面的大陸,重複挑戰的獎勵越好':
+      'The further along the continent, the better its re-challenge rewards',
+    '關主挑戰前新增「情報」按鈕:防禦力與實際減傷、建議等級、本場 AP 上限、你的攻擊力與戰意,還有完整的獎勵明細,全部打之前就看得到':
+      'Bosses gain an "Intel" button you can open before fighting: defense and the damage reduction it actually causes, recommended level, the AP cap for the battle, your attack and current AP, plus the full reward breakdown',
+    '戰鬥中每個技能格新增 ⓘ 說明:看得到這招的實際效果範圍,以及本場的冷卻、AP 夠不夠、預估傷害':
+      'Every skill slot in battle gains an ⓘ info button showing exactly what the skill does, plus its cooldown, whether you can afford it, and its estimated damage this battle',
+    '修正部分職業(秘術師、月蝕)的技能 AP 折扣沒有反映在戰鬥技能格上,導致明明付得起的技能被顯示成不能用':
+      'Fixed AP discounts for some classes (Mage, Eclipse) not being applied to the battle skill grid, which greyed out skills you could actually afford',
 
     /* ---- Changelog v1.3.2(data/changelog.js;每次新增版本記得補譯)---- */
     '武器突破改為必須先把當前強化上限「打滿」才能進行下一次突破,不再能用低強化等級的武器連續突破':

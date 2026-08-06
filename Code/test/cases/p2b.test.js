@@ -40,7 +40,10 @@ let res=null; for(let i=0;i<30;i++){const r=K.useSkill('sk_heavy'); if(r.result=
 assert(res&&res.result==='win','高等級 60AP 內擊殺 Boss');
 assert(c.continents.c1.bossDefeated===true,'Boss 標記已擊破');
 assert(c.gold===800 && (c.tickets.c1||0)>=3,'勝利獎勵:金幣 800 + 券 3');
-assert(!K.start({kind:'continent',id:'boss_c1'}).ok,'已擊破 Boss 不可再挑戰');
+// §6.6.2 已擊破後改為「可重複挑戰」,但僅限進度前緣的大陸(c1 目前就是前緣)
+assert(K.start({kind:'continent',id:'boss_c1'}).ok,'已擊破的前緣 Boss 可重複挑戰');
+assert(K.battle.repeat===true,'重複挑戰的戰鬥標記 repeat');
+K.settleDefeat();
 
 // UI
 document._dom && document._dom(); c=S.char();
@@ -52,8 +55,23 @@ c.continents.c1.bossDefeated=false; c.ap=30;
 K.start({kind:'continent',id:'boss_c1'});
 QF.ui.router.goto('battle',{bossRef:{kind:'continent',id:'boss_c1'},back:'c1'});
 assert(qsa(byId['page-container'],'.skill-slot').length>=4,'Boss 戰頁:技能格渲染');
+// 技能說明:文案與彈窗抽到 components 供公會頁/戰鬥頁共用
+const CP=QF.ui.components;
+assert(typeof CP.skillInfoPopup==='function' && typeof CP.effectScopeText==='function','components 匯出共用技能說明');
+assert(qsa(byId['page-container'],'.sk-info').length>=4,'戰鬥技能格有 ⓘ 說明鈕');
+const skAll=K.loadout();
+assert(CP.effectScopeText(null)!=='' && CP.effectScopeText({type:'不存在的效果'})!=='','未知/無效果一律有預設說明文字');
+assert(skAll.every((s)=>CP.effectScopeText(s.效果)!==''),'配置中每個技能都有效果說明');
+// AP 折扣:技能格與 useSkill 都必須走 apCostOf,否則有折扣的職業會被誤判付不起
+assert(typeof K.apCostOf==='function' && skAll.every((s)=>K.apCostOf(s)<=s.AP消耗),'apCostOf 已匯出且不高於原始 AP');
 const before=K.battle.log.length;
 qsa(byId['page-container'],'.skill-slot')[0].click();
 assert(K.battle && K.battle.log.length>before,'點技能格 → 出招並記錄');
+// ⓘ 開說明彈窗,且不可觸發出招(stopPropagation)
+const n2=K.battle.log.length;
+byId['modal-layer'].innerHTML='';
+qsa(byId['page-container'],'.sk-info')[0].click();
+assert(byId['modal-layer'].children.length>0,'點 ⓘ 開啟技能說明彈窗');
+assert(K.battle.log.length===n2,'點 ⓘ 不會出招');
 
 console.log('\nP2b 冒煙完成。');

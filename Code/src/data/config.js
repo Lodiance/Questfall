@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.2',
+  version: '1.3.3',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -129,6 +129,22 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §6.6.2 大陸關主重複挑戰(v1.3.3)
+   * 不設每日次數上限、也不遞減:AP 只從完成現實任務取得(§0 唯一輸入),
+   * 它本身就是最誠實的節流閥 —— 再加日限只會變成「記得上線點一下」的簽到壓力。
+   * 改以「進度前緣」限制:只有最後擊破的那個大陸可重複打,一旦更後面的關主或
+   * 任一塔層主被首次通關,先前所有大陸即關閉(避免挑軟柿子刷素材)。
+   * 掉落只給消耗品:圖紙/防具/抽卡券是進度物件,可重複取得會破壞抽卡與製作的稀缺性。 */
+  bossRepeat: {
+    ratio: { gold: 0.18, stones: 0.25, materials: 0.30 }, // 相對首殺獎勵的比例
+    rankBonus: 0.06,        // 每往後一個大陸,上述比例再 +6%(後段大陸的重複獎勵相應調高)
+    // 機率型掉落:精魂與稀有強化石是全遊戲唯二沒有再生管道的資源(首殺 24 顆用完就沒有),
+    // 且 v1.3.2 的「強化滿上限才能突破」把稀有石需求推得更高,這裡是它們的長期faucet。
+    chance: { rareStones: 0.35, mat_essence: 0.20 },
+    chanceRankBonus: 0.03,  // 機率同樣隨大陸序遞增
+    chanceMax: 0.60,
+  },
 
   /* §6.8 Boss 防禦力(v1.3.0):百分比減傷 defK/(defK+DEF)。
    * 不用減法(傷害−DEF)是因為多段技能每段都會被扣一次,會直接廢掉影舞者/幻刃/遊俠整條技能線。

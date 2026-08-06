@@ -33,47 +33,8 @@ QF.ui.pages.guild = {
         instructor_ap_discount: '只對「來源=教官」的技能生效,且有下限保護(最低仍需 1 AP),已經是 1 AP 的教官技能不會再變便宜。',
       })[p.type] || '');
     }
-    /** 技能效果(§7.1 效果引擎)通用範圍說明,依 type 產生,新效果類型自動落到預設文字 */
-    function effectScopeText(fx) {
-      if (!fx || fx.type === 'none') return T18('純傷害,無額外效果。');
-      const nameOf = (id) => { const s = K.skillById(id); return T18(s ? s.名稱 : id); };
-      const pct = (v) => Math.round((v || 0) * 100);
-      const E = {
-        debuff_amp: ['不影響本招自身,只對你「接下來 {d} 招」生效,傷害 +{p}%。', { d: fx.duration, p: pct(fx.value) }],
-        combo_stack: ['每次使用會疊加連段值,本招按目前疊加量加成;疊加會在你使用非連段技能時中斷歸零。'],
-        combo_consume: ['會吃掉目前已疊加的連段值換算成本招加成,使用後疊加歸零(打斷連段)。'],
-        self_stun: ['只影響「本招之後的下一招」,傷害 −{p}%;若連續使用本技能,每一招都會吃到硬直。', { p: pct(fx.value) }],
-        double_next: ['下一招傷害 ×2,整場戰鬥限觸發一次。'],
-        ap_refund: ['施放時有 {p}% 機率退回本招消耗的 AP,其餘機率正常扣除。', { p: pct(fx.chance) }],
-        once_per_battle: ['整場戰鬥只能使用一次,用過後本場無法再選它。'],
-        follow_up: ['只有在「上一招是{name}」時才生效,傷害 +{p}%;上一招是其他技能則無加成。', { name: nameOf(fx.after), p: pct(fx.value) }],
-        first_strike_mult: ['只有本場戰鬥的第一次出招才生效,傷害 ×{v};之後使用回到原本倍率。', { v: fx.value }],
-        ap_spent_scaling: ['依「本場已消耗的 AP」計算,每滿 {per} 點,傷害額外 +{p}%。', { per: fx.per, p: pct(fx.value) }],
-        low_ap_mult: ['只有當「本場剩餘可用 AP < {th}」時才生效,傷害 ×{v};AP 充足時無加成。', { th: fx.threshold, v: fx.value }],
-        buff_synergy: ['只有場上還有其他增益效果進行中(如破甲/詠唱的加成)才生效,額外加成疊加在原本傷害上。'],
-        vs_tower_bonus: ['只對攻略塔層主生效,額外 +{p}%;大陸 Boss 無此加成。', { p: pct(fx.value) }],
-        vs_elite_bonus: ['只對塔強化層主(每 10 層)/最終王生效,額外 +{p}%;一般層主無此加成。', { p: pct(fx.value) }],
-      }[fx.type];
-      return E ? FMT(E[0], E[1]) : T18('特殊效果,詳見技能敘述。');
-    }
-    /** 技能來源標籤:歸一化成「通用/教官/職業」三類,教官技能原始值含大陸id(如 教官:c1)不適合直接當翻譯 key */
-    function srcLabel(sk) {
-      const src = sk.來源 || '';
-      if (src.indexOf('教官') === 0) return '教官';
-      if (src === '通用') return '通用';
-      return '職業';
-    }
-    /** 點擊技能/被動彈出範圍說明(沿用圖鑑物品說明彈窗的手機/桌面雙佈局) */
-    function openSkillInfo(sk, sourceLabel) {
-      const hits = sk.hits ? FMT(' × {n}段', { n: sk.hits }) : '';
-      const box = C.h('div', { class: 'form' }, [
-        C.h('h3', { text: sk.名稱 }),
-        C.h('div', { class: 'muted small', text: FMT('來源:{src} · AP{ap} · 倍率 ×{mult}{hits}', { src: T18(sourceLabel || srcLabel(sk)), ap: sk.AP消耗, mult: sk.倍率, hits }) }),
-        C.h('p', { class: 'modal-msg', text: effectScopeText(sk.效果) }),
-        C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]),
-      ]);
-      const close = C.modal(box, { fullPage: true, title: '技能說明' });
-    }
+    /** 技能說明彈窗與效果文案已抽到 components(戰鬥頁共用,§7.1);此處只轉呼叫 */
+    const openSkillInfo = (sk, sourceLabel) => C.skillInfoPopup(sk, { sourceLabel });
     function openPassiveInfo(name, p) {
       const box = C.h('div', { class: 'form' }, [
         C.h('h3', { raw: true, text: FMT('{name} · 流派被動', { name: T18(name) }) }),

@@ -65,19 +65,27 @@ QF.ui.pages.battle = {
         C.h('span', { class: 'muted', html: `本場 AP <b class="ap-val">${b.apSpent}</b> / ${b.apCap}` }),
       ]));
 
-      // skill slots(§7.1.1 冷卻中顯示剩餘招數並灰化)
+      // skill slots(§7.1.1 冷卻中顯示剩餘招數並灰化;ⓘ 開技能說明)
       const grid = C.h('div', { class: 'skill-grid' });
       K.loadout().forEach((sk) => {
         const est = K.estimate(sk.id);
         const cd = K.cdLeft(sk.id);
         const ready = K.skillReady(sk);
-        const afford = b.apSpent + sk.AP消耗 <= b.apCap;
+        // AP 一律走 apCostOf:秘術師/月蝕有 AP 折扣,用原始 AP消耗 判斷會把付得起的技能誤鎖
+        const apCost = K.apCostOf(sk);
+        const afford = b.apSpent + apCost <= b.apCap;
         const usable = ready && afford && !over;
         const meta = cd === Infinity ? '本場已用過'
           : cd > 0 ? QF.i18n.fmt('冷卻 {n} 招', { n: cd })
-            : `AP${sk.AP消耗} · ×${sk.倍率}` + (K.cdOf(sk) ? QF.i18n.fmt(' · CD{n}', { n: K.cdOf(sk) }) : '');
-        grid.appendChild(C.h('button', { class: 'skill-slot' + (usable ? '' : ' disabled') + (cd > 0 ? ' cooling' : ''),
-          onClick: usable ? () => cast(sk.id) : null }, [
+            : `AP${apCost} · ×${sk.倍率}` + (K.cdOf(sk) ? QF.i18n.fmt(' · CD{n}', { n: K.cdOf(sk) }) : '');
+        // 外層保留整格可點(出招),ⓘ 以 stopPropagation 攔下自己的點擊 → 看說明不會誤觸出招。
+        // 外層改用 div(button 不可巢狀 button),故補回 role/tabindex 維持鍵盤可操作。
+        grid.appendChild(C.h('div', { class: 'skill-slot' + (usable ? '' : ' disabled') + (cd > 0 ? ' cooling' : ''),
+          role: 'button', tabindex: usable ? '0' : '-1', 'aria-disabled': usable ? null : 'true',
+          onClick: usable ? () => cast(sk.id) : null,
+          onKeydown: usable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cast(sk.id); } } : null }, [
+          C.h('button', { class: 'sk-info', 'aria-label': '技能說明', text: 'ⓘ',
+            onClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); C.skillInfoPopup(sk, { battle: b }); } }),
           C.h('div', { class: 'sk-name', text: sk.名稱 }),
           C.h('div', { class: 'sk-meta', text: meta }),
           C.h('div', { class: 'sk-est', text: ready ? '≈ ' + est.toLocaleString() : '—' }),
@@ -136,7 +144,8 @@ QF.ui.pages.battle = {
         C.h('div', { class: 'result-icon', text: win ? '⚔' : '💀' }),
         C.h('div', { class: 'result-title', text: win ? '勝利!' : '戰敗' }),
         C.h('div', { class: 'result-sub muted', text: win
-          ? (boss.名稱 ? `擊破 ${boss.名稱}!` : '擊破關主!')
+          ? (res.repeat ? QF.i18n.fmt('再次擊破 {n}!', { n: boss.名稱 || '關主' })
+            : (boss.名稱 ? `擊破 ${boss.名稱}!` : '擊破關主!'))
           : `${boss.名稱 || 'Boss'} 滿血重生,可再次挑戰。` }),
       ]));
 
@@ -149,10 +158,13 @@ QF.ui.pages.battle = {
         const rows = [];
         const add = (k, v) => { if (v) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: k }), C.h('span', { class: 'cost-v', text: '+' + v.toLocaleString() })])); };
         add('💰 金幣', r.gold); add('🪨 強化石', r.stones); add('💠 稀有強化石', r.rareStones);
-        add('🎟 抽卡券', r.tickets || (res.tower ? res.tower.tickets : QF.data.CONFIG.gacha.ticketRewards.continentBoss));
+        // 重複挑戰不發抽卡券,這裡不能沿用「沒有就補預設值」的寫法,否則會顯示根本沒拿到的券
+        if (!res.repeat) add('🎟 抽卡券', r.tickets || (res.tower ? res.tower.tickets : QF.data.CONFIG.gacha.ticketRewards.continentBoss));
         if (r.blueprint) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: '📜 設計圖紙' }), C.h('span', { class: 'cost-v', text: '×1' })]));
         if (r.armorDropped) { const it = QF.systems.forge.itemRef(r.armorDropped); if (it) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: (it.圖示 || '🛡') + ' 防具' }), C.h('span', { class: 'cost-v', text: it.名稱 })])); }
-        if (r.materials) { const n = Object.values(r.materials).reduce((a, b) => a + b, 0); add('⛓️ 製作材料', n); }
+        // 逐項列出材料:重複挑戰的精魂/稀有石是重點掉落,併成一行「製作材料 N」會看不到
+        for (const m in (r.materials || {})) add(C.bossDropLabel(m), r.materials[m]);
+        if (!rows.length) rows.push(C.h('div', { class: 'muted small', text: '這次沒有掉落。' }));
         page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '獲得獎勵' }), C.h('div', { class: 'cost-box' }, rows)]));
         if (res.tower) {
           page.appendChild(C.h('div', { class: 'card sect' }, [C.h('p', { class: 'muted small',
@@ -166,8 +178,10 @@ QF.ui.pages.battle = {
       }
 
       const actions = [];
-      if (!win && res.bossRef) {
-        actions.push(C.h('button', { class: 'btn primary', text: '再次挑戰', onClick: () => {
+      // 戰敗可再挑戰;重複挑戰勝利也直接給「再戰」,不必繞回大陸頁(§6.6.2 不限次數)
+      const canRefight = res.bossRef && (!win || (res.repeat && P.canRepeatBoss(boss.大陸)));
+      if (canRefight) {
+        actions.push(C.h('button', { class: 'btn primary', text: win ? '再戰' : '再次挑戰', onClick: () => {
           const r = K.start(res.bossRef);
           if (!r.ok) { C.toast(r.msg, 'error'); return; }
           resultView = null; draw();

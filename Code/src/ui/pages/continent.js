@@ -66,23 +66,33 @@ QF.ui.pages.continent = {
       else chBody.push(C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn primary', text: '開始挑戰', onClick: () => P.startChallenge(id) })]));
       page.appendChild(C.h('div', { class: 'card sect' }, chBody));
 
-      // Boss
+      // Boss(§6.4 挑戰前可看完整情報;§6.6.2 前緣大陸可重複挑戰)
       const boss = (QF.data.BOSSES || []).find((b) => b.大陸 === id);
       if (boss) {
-        const canFight = st.explore >= M.boss && !st.bossDefeated;
-        page.appendChild(C.h('div', { class: 'card sect boss-card' }, [
-          C.h('h3', { text: '大陸關主' }),
+        const def = boss.def || 0;
+        const mit = Math.round(QF.data.CONFIG.combat.mitigation(def) * 100);
+        const canRepeat = P.canRepeatBoss(id);
+        const canFight = st.explore >= M.boss && (!st.bossDefeated || canRepeat);
+        const blocked = st.bossDefeated ? P.repeatBlockedReason(id) : null;
+        const rows = [
           C.h('div', { class: 'boss-row' }, [
             C.h('div', { class: 'boss-emoji', text: boss.圖示 || '☠' }),
             C.h('div', { class: 'boss-info' }, [
               C.h('div', { class: 'boss-name', text: boss.名稱 }),
-              C.h('div', { class: 'muted small', text: `HP ${boss.hp.toLocaleString()} · 建議 Lv.${boss.預期等級}` }),
+              C.h('div', { class: 'muted small', text: `HP ${boss.hp.toLocaleString()} · 建議 Lv.${boss.預期等級}`
+                + (def ? QF.i18n.fmt(' · 防禦 {d}(−{p}%)', { d: def, p: mit }) : '') }),
             ]),
-            st.bossDefeated ? C.h('span', { class: 'wm-status st-conq', text: '已擊破' })
-              : (canFight ? C.h('button', { class: 'btn danger', text: '挑戰', onClick: () => tryFight(boss) })
-                : C.h('span', { class: 'muted small', text: '探索度 90%' })),
+            C.h('button', { class: 'btn boss-info-btn', text: '情報', onClick: () => openBossInfo(boss, canFight, canRepeat) }),
+            st.bossDefeated ? C.h('span', { class: 'wm-status st-conq', text: '已擊破' }) : null,
+            canFight
+              ? C.h('button', { class: 'btn danger', text: st.bossDefeated ? '再戰' : '挑戰', onClick: () => tryFight(boss) })
+              : (st.bossDefeated ? null : C.h('span', { class: 'muted small', text: '探索度 90%' })),
           ]),
-        ]));
+        ];
+        // 重複挑戰的規則對玩家不是自明的,直接寫在卡片上,不要讓人打完才發現關掉了
+        if (canRepeat) rows.push(C.h('div', { class: 'muted small', text: '可重複挑戰(不限次數)。推進到下個大陸或踏入攻略塔後,此關主將關閉重複挑戰。' }));
+        else if (blocked) rows.push(C.h('div', { class: 'muted small', text: blocked }));
+        page.appendChild(C.h('div', { class: 'card sect boss-card' }, [C.h('h3', { text: '大陸關主' })].concat(rows)));
       }
 
       // 掉落圖鑑
@@ -105,6 +115,19 @@ QF.ui.pages.continent = {
       return C.h('span', { class: 'mstone ' + state, text: label + (done ? ' ✓' : ' ' + thr + '%') });
     }
     function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend' })[n] || 'common'; }
+    /** 挑戰前的完整情報彈窗;可挑戰時直接從彈窗開打。重複挑戰改顯示重複掉落表 */
+    function openBossInfo(boss, canFight, isRepeat) {
+      const st = S.char().continents[id] || {};
+      C.bossInfoPopup(boss, {
+        repeat: isRepeat,
+        rewards: isRepeat ? QF.systems.combat.bossRepeatRewards(boss) : null,
+        onFight: canFight ? () => tryFight(boss) : null,
+        fightText: st.bossDefeated ? '再戰' : '挑戰',
+        note: canFight
+          ? (isRepeat ? '重複挑戰不再給圖紙/防具/抽卡券,只給消耗性素材。' : null)
+          : (st.bossDefeated ? P.repeatBlockedReason(id) : '探索度達 90% 後開放挑戰。'),
+      });
+    }
     function tryFight(boss) {
       const c = S.char();
       if (c.ap < 1) { C.toast('AP 不足,先完成任務累積戰意', 'error'); return; }
