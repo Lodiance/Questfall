@@ -118,6 +118,14 @@ QF.ui.pages.settings = {
               () => { S.save.settings.confirmActions = false; S.persist(); draw(); }, { danger: true, okText: '關閉確認' });
           } else { S.save.settings.confirmActions = true; S.persist(); draw(); }
         } }, [C.h('i')]);
+      /* §4.2.1 母任務自動結算 —— 這是「新建母任務時的預設值」,不是全域強制:
+       * 每個任務仍可在任務表單各自勾選,既有任務一律不受影響。 */
+      const autoOn = save.settings.parentAutoSettle === true;
+      const autoSw = C.h('div', { class: 'toggle-sw' + (autoOn ? ' on' : ''), role: 'switch', 'aria-checked': autoOn ? 'true' : 'false',
+        onClick: () => {
+          S.save.settings.parentAutoSettle = !(S.save.settings.parentAutoSettle === true);
+          S.persist(); draw();
+        } }, [C.h('i')]);
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '遊戲' }),
         C.h('div', { class: 'set-row' }, [
@@ -126,6 +134,15 @@ QF.ui.pages.settings = {
             C.h('div', { class: 'muted small', text: '關閉後,強化 / 突破 / 合成等消耗操作不再跳確認;轉職、拆解等破壞性操作仍會確認。' }),
           ]),
           sw,
+        ]),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '大目標自動結算' }),
+            C.h('div', { class: 'muted small', text: autoOn
+              ? '子任務全部完成時,母任務自動結算並發獎。這是新建任務的預設值,每個任務仍可各自調整。'
+              : '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。' }),
+          ]),
+          autoSw,
         ]),
       ]));
 

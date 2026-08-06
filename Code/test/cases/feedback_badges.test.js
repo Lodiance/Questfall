@@ -58,4 +58,30 @@ assert(info && info.名稱.indexOf('Bug') >= 0, '徽章 id → 顯示名稱');
 assert(QF.systems.social.badgeInfo('fb:bug:nonexistent') === null, '無效徽章 id 不會被顯示');
 assert(QF.systems.social.titleText('guild') === QF.systems.progression.currentTitle(), 'guild → 公會階級稱號');
 
+// ---- v1.3.1「其他」分類不計徽章:圖鑑一向跳過它,發放端以前卻沒跳過 → 幽靈徽章 ----
+assert(!FB.badgeEligible('other'), '「其他」分類不計入徽章');
+assert(FB.badgeEligible('bug') && FB.badgeEligible('feature') && FB.badgeEligible('balance'), '其餘三類照常計徽章');
+S.save.feedback.total.other = 999;
+assert(FB.grantBadges('other').length === 0, '「其他」累積再多也不發徽章');
+assert(!S.save.codex.badges.some((id) => id.indexOf('fb:other:') === 0), '存檔裡不會出現 fb:other:* 徽章');
+assert(FB.progress('other').noBadge === true, '進度回報標明此分類不計徽章(UI 才不會顯示誤導的進度)');
+
+// 既有存檔殘留的幽靈徽章要在 migrate 時清掉(含展示設定,否則好友列表會出現空徽章)
+const dirty = JSON.parse(JSON.stringify(S.save));
+dirty.codex.badges.push('fb:other:bronze');
+dirty.settings.displayBadges = ['fb:other:bronze', 'fb:bug:bronze'];
+const cleaned = S.migrate(dirty);
+assert(!cleaned.codex.badges.includes('fb:other:bronze'), 'migrate 清除既有存檔的幽靈徽章');
+assert(cleaned.codex.badges.includes('fb:bug:bronze'), '正常徽章不受影響');
+assert(cleaned.settings.displayBadges.join() === 'fb:bug:bronze', '展示設定裡的幽靈徽章一併移除');
+
+// ---- v1.3.1 冷卻文字:縮短到 1 分鐘後,只用「分」會永遠顯示 1 分鐘 ----
+assert(CFG.feedbackGate.cooldownMs === 60 * 1000, '冷卻為 1 分鐘');
+assert(/秒/.test(FB.cooldownText(20 * 1000)), '未滿一分鐘 → 以秒顯示');
+assert(/分/.test(FB.cooldownText(90 * 1000)), '超過一分鐘 → 以分顯示');
+S.save.feedback.lastAt = Date.now();
+assert(FB.cooldownLeft() > 0 && FB.cooldownLeft() <= CFG.feedbackGate.cooldownMs, '冷卻剩餘落在合理區間');
+S.save.feedback.lastAt = 0;
+assert(FB.cooldownLeft() === 0, '未送出過 → 無冷卻');
+
 console.log('feedback_badges.test 完成');

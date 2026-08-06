@@ -252,6 +252,9 @@ p { margin: 0 0 8px; }
 .reward-pop.has-milestones { max-width: 340px; }
 .rp-scroll { max-height: 56vh; overflow-y: auto; }
 .rp-section + .rp-section { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+/* §4.2.1「大目標已可結算」提示:這段沒有獎勵數字,靠底色與金色標題跟獎勵段落區隔 */
+.rp-ready .rp-title { color: var(--gold); }
+.rp-ready .rp-lines { color: var(--text-dim); font-size: 12px; line-height: 1.5; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 @media (hover: hover) { .rp-close:hover { color: var(--text); } }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }

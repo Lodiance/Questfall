@@ -264,6 +264,9 @@ p { margin: 0 0 8px; }
 .reward-pop.has-milestones { max-width: 340px; }
 .rp-scroll { max-height: 56vh; overflow-y: auto; }
 .rp-section + .rp-section { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+/* §4.2.1「大目標已可結算」提示:這段沒有獎勵數字,靠底色與金色標題跟獎勵段落區隔 */
+.rp-ready .rp-title { color: var(--gold); }
+.rp-ready .rp-lines { color: var(--text-dim); font-size: 12px; line-height: 1.5; }
 .rp-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; }
 @media (hover: hover) { .rp-close:hover { color: var(--text); } }
 .rp-actions { display: flex; justify-content: center; margin-top: 16px; }
@@ -1067,6 +1070,19 @@ QF.i18n = (() => {
     '網路異常,請稍後再試': 'Network issue, please try again later',
     '送出失敗,請稍後再試': 'Failed to send, please try again later',
     'Bug 回報': 'Bug report', 功能建議: 'Feature request', 平衡調整: 'Balance', 其他: 'Other',
+    '字數 {a} / {b}': '{a} / {b} characters',
+    '已計入 {n} / {t}（下一枚：{name}徽章）': 'Counted {n} / {t} (next: {name} badge)',
+    '已計入 {n}（該分類徽章已全數集齊）': 'Counted {n} (all badges in this category collected)',
+    '今日還可送 {n} 則': '{n} left today',
+    '冷卻中，{t} 後可再送': 'Cooling down — {t} until you can send again',
+    '送出太頻繁,請 {t} 後再試': 'Too frequent — try again in {t}',
+    /* 伺服器端閘門(trg_feedback_rate_limit)擋下時的訊息;部分與前端共用 */
+    '送出太頻繁,請稍後再試': 'Too frequent — please try again shortly',
+    '今日的回饋數量已達上限,明天再來': 'You have hit today’s feedback limit — come back tomorrow',
+    '這則內容你已經回報過了': 'You have already sent this exact message',
+    '內容太短,請描述得具體一點': 'Too short — please be a bit more specific',
+    未知的回饋分類: 'Unknown feedback category',
+    '{n} 秒': '{n}s', '{n} 分鐘': '{n} min',
 
     /* ---- 錯誤 / 提示 ---- */
     '失敗:': 'Failed: ', '送出失敗:': 'Send failed: ', '匯入失敗:': 'Import failed: ',
@@ -1181,6 +1197,17 @@ QF.i18n = (() => {
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
     '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
+    '🏁 大目標「{n}」已可結算': '🏁 Big goal "{n}" is ready to settle',
+    '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。':
+      'All sub-quests are done. Head back to the quest list and hit 🏁 to claim the rewards — or keep adding sub-quests first.',
+    '子任務全部完成時自動結算': 'Settle automatically when all sub-quests are done',
+    '不勾選 → 子任務全部完成後出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務':
+      'Unchecked → once every sub-quest is done a 🏁 button appears, and you decide whether to settle or keep adding sub-quests',
+    大目標自動結算: 'Auto-settle big goals',
+    '子任務全部完成時,母任務自動結算並發獎。這是新建任務的預設值,每個任務仍可各自調整。':
+      'Parent quests settle and pay out the moment their sub-quests are all done. This is the default for new quests; each quest can still be set individually.',
+    '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。':
+      'Parent quests do not settle on their own — a 🏁 button appears instead so you decide whether to settle or keep adding sub-quests. This is the default for new quests; each quest can still be set individually.',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
@@ -1448,6 +1475,7 @@ QF.i18n = (() => {
     '持有 ×': 'Owned ×', 已獲得: 'Obtained', 的征服者: ' Conqueror', 隱藏職業: 'Hidden class',
     冒險者挑戰徽章: "Adventurer's Trial Badges", ' 挑戰徽章': ' Trial Badges',
     ' Boss 掉落': ' boss drop', 攻略塔專屬抽卡: 'Tower-exclusive summon', ' · 亦可製作': ' · also craftable',
+    '{c} Boss 掉落 · {c}抽卡(防具池)': '{c} boss drop · {c} summon (armor pool)',
     '寵物 · ': 'Pet · ',
     '武器製作材料;拆解武器取得': 'Weapon crafting material; obtained by salvaging weapons',
     '武器/防具製作、突破消耗;拆解武器或任務掉落取得': 'Used for weapon/armor crafting and breakthroughs; from salvaging weapons or quest drops',
@@ -1632,6 +1660,48 @@ QF.i18n = (() => {
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
 
+    /* ---- Changelog v1.3.0(data/changelog.js;v1.3.1 補譯,發版當時漏了)---- */
+    '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰':
+      'Fixed the screen freezing on the final blow after a boss kill and never showing the results; the summary is now a full results page, and you can retry straight away after a defeat',
+    '傷害計算改為四捨五入：以往強化武器加的攻擊力常常被取整吃掉，現在每一點投入都看得到':
+      'Damage now rounds to the nearest whole number: attack from weapon enhancement used to get swallowed by truncation, so every point you invest is visible',
+    'Boss 新增「防禦力」，技能新增「冷卻」：破甲現在真的是降敌人防禦（對所有攻擊都生效），蓄力斬也改成「先蓄勢、下一招雙倍」':
+      'Bosses gain Defense and skills gain Cooldowns: Sunder now genuinely lowers enemy defense (affecting every attack), and Charged Slash becomes "wind up, then double damage on the next hit"',
+    '技能全面重新調整：燼日爆改灼傷、冰晶棘改暴擊、熔火怒改空視防禦、星隕擊大幅強化；所有「打完下一招變弱」的硬直改成冷卻':
+      'Sweeping skill rework: Emberburst now burns, Frost Thorn forces a crit, Magma Fury ignores defense entirely, and Starfall hits far harder; every "your next hit is weaker" penalty is now a cooldown instead',
+    '強化改為階梯式成長（越高級每級加得越多）；突破除了加攻擊力，還會提高強化上限，並每 2 次解鎖一個武器詞條':
+      'Enhancement now scales in tiers (higher levels give more per level); breakthroughs raise attack, lift the enhancement cap, and unlock a weapon affix every 2 breakthroughs',
+    '拆解改為依投入返還：強化過的武器拆解會退回部分強化石與材料，舊有武器的歷史投入也已補登記':
+      'Dismantling now refunds what you put in: enhanced weapons return a share of their stones and materials, and past investment in older weapons has been backfilled',
+    '大目標（有子任務的任務）結算現在會計入探索度、冒險者挑戰、教官試煉與職業進度；可改成「親手按下結算」，完成還額外給抽卡券':
+      'Settling a big goal (any quest with sub-quests) now counts toward exploration, adventurer trials, instructor trials and class progress; it can be switched to manual settling, and completing one grants an extra summon ticket',
+    '主頁新增「進行中的大目標」區塊（進度條 + 下一步要做什麼），角色卡也加上職業與本職武器提示':
+      'The home page gains an "Active big goals" section (progress bar plus what to do next), and the character card now shows your class and its weapon type',
+    '圖鑑新增「成就」分頁（近 40 項，按進度排序）；稱號與徽章也可點開看取得條件與達成時間':
+      'The codex gains an Achievements tab (nearly 40 entries, sorted by progress); titles and badges can be tapped to see their unlock conditions and the date you earned them',
+    '製作頁新增產出裝備預覽（含「與目前裝備比較」），不用再盲賭':
+      'The crafting page now previews the gear you will get, including a comparison against what you have equipped — no more blind gambles',
+    '意見回饋新增參與徽章（三類各分銅/銀/金），可選擇展示在好友列表；回饋不發任何遊戲資源':
+      'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
+    '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
+      'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.3.1(data/changelog.js;每次新增版本記得補譯)---- */
+    '大目標改為預設「親手按下結算」:子任務全部完成後會出現 🏁 按鈕,由你決定要結算、還是繼續加子任務;做完最後一個子任務時也會明確告訴你大目標已經可以領了':
+      'Big goals now default to manual settling: once every sub-quest is done a 🏁 button appears and you decide whether to settle or keep adding sub-quests — and finishing the last sub-quest now tells you plainly that the goal is ready to claim',
+    '「大目標自動結算」可在設定頁切換,任務表單裡也一律看得到這個選項(以前只有編輯已有子任務的任務時才會出現)':
+      '"Auto-settle big goals" can be toggled in Settings, and the per-quest option is now always visible in the quest form (previously it only appeared when editing a quest that already had sub-quests)',
+    '意見回饋:送出冷卻由 5 分鐘縮短為 1 分鐘,並加上即時字數與冷卻倒數':
+      'Feedback: the send cooldown drops from 5 minutes to 1 minute, with a live character count and cooldown timer',
+    '修正手機與電腦的回饋累積數量不一致:數量改以伺服器為準,先前因為多裝置同步而遺失的進度與徽章會在下次開啟回饋表單時補回來':
+      'Fixed feedback counts differing between phone and desktop: the count now comes from the server, and any progress or badges lost to multi-device syncing are restored the next time you open the feedback form',
+    '突破石的圖示改為 🧿,不再與稀有強化石 💠 在部分裝置上長得一模一樣':
+      'Breakthrough stones now use the 🧿 icon, so they no longer look identical to rare enhance stones 💠 on some devices',
+    '防具圖鑑的「獲得途徑」補上抽卡防具池(以前只寫 Boss 掉落)':
+      'Armor codex entries now list the summon armor pool under "How to obtain" (previously only boss drops were shown)',
+    '修正「其他」分類的回饋會發出一枚圖鑑查不到的徽章,既有存檔會自動清除':
+      'Fixed feedback in the "Other" category granting a badge that never appeared in the codex; existing saves are cleaned up automatically',
+
     /* ---- Changelog v1.2.0(data/changelog.js;每次新增版本記得補譯)---- */
     '職業被動平衡調整:破軍/霸王/狂戰的「史詩以上任務 AP 加成」改為百分比計算;已轉職玩家補發 1 張免費轉職券,下次轉職時可選擇要用免費券還是花金幣':
       'Class-passive rebalance: the Great Sword line (Warbreaker/Overlord/Berserker) "AP bonus on Epic+ quests" is now percentage-based; players who already picked a class get 1 free class-change ticket — choose to use it or pay gold next time you change class',
@@ -1687,7 +1757,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.0',
+  version: '1.3.1',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1719,7 +1789,7 @@ QF.data.CONFIG = {
   /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
   feedbackGate: {
     dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
-    cooldownMs: 5 * 60 * 1000,   // 單則冷卻 5 分鐘
+    cooldownMs: 1 * 60 * 1000,   // 單則冷卻 1 分鐘(閘門是 UX 而非防作弊;真正的防灌水是「不發遊戲資源」)
     minLength: 30,               // 內容至少 30 字
     maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
     minLevel: 5,                 // 帳號門檻,擋小號農場
@@ -1736,8 +1806,17 @@ QF.data.CONFIG = {
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
-   * 可用欄位:blueprints[] / materials{id:數量} / gold /
+   *
+   * 發放內容:blueprints[] / materials{id:數量} / gold / stones(強化石,角色欄位,與 materials 分開) /
    *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補)
+   * 發放對象:owners[](選填,Supabase 的 User UID 陣列)—— 省略 = 全服;有值 = 只發給這些帳號。
+   *          個人補償流程:Supabase → Authentication → Users 用玩家 email 搜到 UID,貼進 owners。
+   *          ⚠️ 離線版沒有帳號,拿不到 owners 指定的補償(全服補償照常拿得到)。
+   * 有效期限:expiresAt(選填,YYYY-MM-DD)—— 過期後不再發放,方便定期清理舊補償。
+   *
+   * 為什麼補償做在 App 端而不是用 SQL 改雲端存檔:見 core/state.applyGrants 的說明
+   * (會與 rev 樂觀鎖打架,且離線版玩家拿不到)。
+   *
    * 注意:id 一旦上線就不可再改動或重用,它是「誰領過」的唯一依據;
    *      各筆內容視為歷史紀錄,即使日後起始配置調整也不應回頭修改。 */
   grants: [
@@ -1746,6 +1825,9 @@ QF.data.CONFIG = {
     { id: 'wp_iron_sword_v1', 說明: '補發起始武器 鐵製長劍', weaponsIfMissing: ['wp_iron_sword'] },
     // 職業被動平衡調整補償:已轉職角色各發 1 張免費轉職券(不計入 classChangeCount、免金幣)
     { id: 'free_class_change_v1.2', 說明: '職業平衡調整補償:免費轉職券 ×1(已轉職角色)', freeClassChangeIfClassed: 1 },
+    // 個人補償(§13.5;不進 changelog):玩家「青衫」
+    { id: 'comp_qingshan_20260806', 說明: '個人補償:玩家「青衫」', owners: ['eb45aae1-bb32-4a35-8a52-8cfbce3dd8f2'],
+      stones: 8, materials: { mat_iron: 2, bt_uni_coarse: 2 } },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
@@ -1983,6 +2065,15 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.3.1': [
+    '大目標改為預設「親手按下結算」:子任務全部完成後會出現 🏁 按鈕,由你決定要結算、還是繼續加子任務;做完最後一個子任務時也會明確告訴你大目標已經可以領了',
+    '「大目標自動結算」可在設定頁切換,任務表單裡也一律看得到這個選項(以前只有編輯已有子任務的任務時才會出現)',
+    '意見回饋:送出冷卻由 5 分鐘縮短為 1 分鐘,並加上即時字數與冷卻倒數',
+    '修正手機與電腦的回饋累積數量不一致:數量改以伺服器為準,先前因為多裝置同步而遺失的進度與徽章會在下次開啟回饋表單時補回來',
+    '突破石的圖示改為 🧿,不再與稀有強化石 💠 在部分裝置上長得一模一樣',
+    '防具圖鑑的「獲得途徑」補上抽卡防具池(以前只寫 Boss 掉落)',
+    '修正「其他」分類的回饋會發出一枚圖鑑查不到的徽章,既有存檔會自動清除',
+  ],
   '1.3.0': [
     '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰',
     '傷害計算改為四捨五入：以往強化武器加的攻擊力常常被取整吃掉，現在每一點投入都看得到',
@@ -2403,7 +2494,9 @@ QF.data.MATERIALS = {
 (() => {
   const TIERS = { coarse: '粗製', fine: '精製', myth: '神祕' };
   const CATS = {
-    uni:    { 名: '通用石', 圖: '🔷' },
+    // 🧿 刻意避開菱形系:🔷/💠 在 Windows 與 Android 的 emoji 字型下幾乎同形,
+    // 而 💠 是稀有強化石(見 ui/pages/inventory 頂端資源列),同畫面並列會分不出來。
+    uni:    { 名: '通用石', 圖: '🧿' },
     sword:  { 名: '劍石',   圖: '🗡️' },
     blade:  { 名: '刃石',   圖: '🔪' },
     bow:    { 名: '弓石',   圖: '🏹' },
@@ -2440,7 +2533,9 @@ QF.data.RECIPES = [
 /* ===== data/armor.js ===== */
 /**
  * ARMOR — 防具(頭盔/胸甲/鞋子)§人物圖裝備欄
- * 提供 ATK(依大陸難度係數;與武器共用 forge.weaponATK 計算)。v1 由大陸 Boss 掉整套。
+ * 提供 ATK(依大陸難度係數;與武器共用 forge.weaponATK 計算)。
+ * 來源有兩條:大陸 Boss 掉「單件」(systems/combat,armorPieceDropRate)+ 各大陸抽卡的防具池
+ * (systems/gacha.pools)。圖鑑的「獲得途徑」由 ui/components.itemSourceText 統一產生。
  * 條目:{ id, 名稱, 類型:'防具', 部位:head|chest|feet, 稀有度, 所屬大陸, 圖示, 基礎ATK, 效果 }
  */
 QF.data.ARMOR = [
@@ -2790,7 +2885,7 @@ QF.core.state = (() => {
       characters: [newCharacter(characterName)],
       // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
       codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
-      settings: { displayTitle: 'guild', theme: 'dark' },
+      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false },
       importedPools: [],
       // 新角色的起始配置已是最新,既往的補償發放一律標記為已發,避免重複入手
       grants: ((C() && C().grants) || []).reduce((m, g) => { if (g && g.id) m[g.id] = 'new'; return m; }, {}),
@@ -2881,6 +2976,10 @@ QF.core.state = (() => {
     delete inv.breakMats;
   }
 
+  /** 目前登入帳號 uid。指定帳號的補償(grants[].owners)需要它;離線版恆為 null。 */
+  let cloudUid = null;
+  function setCloudUid(id) { cloudUid = id || null; }
+
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
   /**
    * 一次性發放(§CONFIG.grants):每個 grant id 只發一次,記錄於 save.grants。
@@ -2892,6 +2991,12 @@ QF.core.state = (() => {
     save.grants = save.grants || {};
     list.forEach((g) => {
       if (!g || !g.id || save.grants[g.id]) return;
+      // 過期的補償不再發放(避免清單無限膨脹);刻意不標記已發,讓它單純消失
+      if (g.expiresAt && Date.parse(g.expiresAt) < Date.now()) return;
+      /* 指定帳號的補償(owners):不是目標就跳過,且**不標記已發** ——
+       * 首次 load() 時還沒登入、cloudUid 為 null,標記下去這筆就永遠發不出來了。
+       * 離線版沒有 uid,拿不到指定帳號的補償(全服補償照常);見 §CONFIG.grants。 */
+      if (Array.isArray(g.owners) && !(cloudUid && g.owners.indexOf(cloudUid) >= 0)) return;
       (save.characters || []).forEach((ch) => {
         const inv = ch.inventory || (ch.inventory = {});
         (g.blueprints || []).forEach((bp) => {
@@ -2919,6 +3024,7 @@ QF.core.state = (() => {
           for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
         }
         if (g.gold) ch.gold = (ch.gold || 0) + g.gold;
+        if (g.stones) ch.stones = (ch.stones || 0) + g.stones; // 強化石(角色欄位,與 materials 分開存)
         // 職業被動平衡調整補償:僅發給「已經有職業」的角色
         if (g.freeClassChangeIfClassed && ch.class) {
           ch.freeClassChangeTickets = (ch.freeClassChangeTickets || 0) + g.freeClassChangeIfClassed;
@@ -2926,6 +3032,38 @@ QF.core.state = (() => {
       });
       save.grants[g.id] = new Date().toISOString();
     });
+    return save;
+  }
+
+  /**
+   * 登入後以已知 uid 重跑一次發放(指定帳號的補償用)。
+   * 首次 load() 發生在登入前,那時 cloudUid 還是 null,owners 指定的補償一定被跳過。
+   * 不在這裡補跑的話就得等下次啟動 —— 而 cloudsync.reconcile() 走「本機較新」那條分支時
+   * 根本不會重新 migrate,那筆補償可能拖上好幾天才到玩家手上。
+   */
+  function applyGrantsNow(uid) {
+    if (uid) setCloudUid(uid);
+    if (!save) return null;
+    const before = Object.keys(save.grants || {}).length;
+    applyGrants(save);
+    if (Object.keys(save.grants || {}).length !== before) persist(); // 有真的發出東西才寫檔
+    return save;
+  }
+
+  /**
+   * 清除「幽靈回饋徽章」(v1.3.1)。
+   * v1.3.0 的 grantBadges 沒有排除「其他」分類,但圖鑑的回饋徽章區塊一向跳過它,
+   * 於是 fb:other:* 這種圖鑑查不到、卻能被選進展示徽章的徽章會留在存檔裡。
+   * 發放端已修,這裡把既有存檔的殘留一併清掉(含展示設定,否則好友列表會顯示空徽章)。
+   */
+  function pruneGhostBadges(save) {
+    const fb = QF.systems && QF.systems.feedback;
+    if (!fb || !fb.badgeEligible) return save;
+    const ghost = (id) => typeof id === 'string' && id.indexOf('fb:') === 0 && !fb.badgeEligible(id.split(':')[1]);
+    const codex = save.codex || {};
+    if (Array.isArray(codex.badges)) codex.badges = codex.badges.filter((id) => !ghost(id));
+    const st = save.settings || {};
+    if (Array.isArray(st.displayBadges)) st.displayBadges = st.displayBadges.filter((id) => !ghost(id));
     return save;
   }
 
@@ -2946,7 +3084,7 @@ QF.core.state = (() => {
     const chars = Array.isArray(raw.characters) && raw.characters.length
       ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateTaskTypes(ch); migrateBreakMats(ch); migrateSpent(ch); return ch; })
       : [newCharacter('冒險者')];
-    return applyGrants({
+    return applyGrants(pruneGhostBadges({
       version: C().version,
       playerId: raw.playerId || utils().uuid(),
       createdAt: raw.createdAt || new Date().toISOString(),
@@ -2959,10 +3097,13 @@ QF.core.state = (() => {
       codexMeta: (raw.codexMeta && typeof raw.codexMeta === 'object') ? raw.codexMeta : {},
       // guideSeen 預設 'migrated':既有存檔不再自動彈新手指南(仍可從設定頁開啟);
       // 全新角色的 settings 不含此鍵,因此只有新玩家會被自動帶一次。
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated' }, raw.settings),
+      // parentAutoSettle:新建母任務的預設結算方式(§4.2.1)。預設 false = 子任務全完成後解鎖
+      // 「完成大目標」由玩家親手按下。這只影響「之後新建的任務」;既有任務各自的 autoSettle
+      // 由 migrateTaskTypes 保留原值,行為不變。
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
       grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
-    });
+    }));
   }
 
   /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
@@ -3030,6 +3171,7 @@ QF.core.state = (() => {
 
   return {
     newSave, newCharacter, load, persist, migrate, char, exportSave, importSave, replaceSave,
+    setCloudUid, applyGrantsNow,
     get save() { return save; },
   };
 })();
@@ -3318,9 +3460,10 @@ QF.systems.tasks = (() => {
     if (!t || t.狀態 === '封存') return null;
     if (hasChildren(t)) {
       // 已解鎖的母任務:玩家手動按下 → 立刻結算(仍走同一套打折與封頂)
-      if (t.parentReady && t.狀態 !== '完成') {
-        const list = settleParent(t.id);
-        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list }); }
+      if (isParentReady(t)) {
+        const ready = [];
+        const list = settleParent(t.id, null, ready);
+        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list, readyParents: ready }); }
       }
       return null;
     }
@@ -3338,14 +3481,15 @@ QF.systems.tasks = (() => {
     }
 
     applyCompletionCounters(t, 1);
-    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
+    const readyParents = [];
+    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id, null, readyParents) : [];
     recomputeStreakOnComplete();
 
     const bonus = rollBonus(t, rewards);            // §4.7 完成 Bonus
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
     state().persist();
     events().emit('task:completed', { task: t, rewards, bonus });
-    return Object.assign({}, rewards, { bonus, milestones });
+    return Object.assign({}, rewards, { bonus, milestones, readyParents });
   }
 
   /** 母任務是否「子任務全部完成」(§4.2.1) */
@@ -3354,8 +3498,13 @@ QF.systems.tasks = (() => {
     if (!kids.length) return false;
     return kids.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
   }
-  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用) */
-  function isParentReady(t) { return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady; }
+  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用)。
+   *  除了 parentReady 旗標,這裡再即時確認一次「子任務真的全部完成」——
+   *  旗標只在「有子任務被完成」時才會重算,玩家在解鎖後又補掛一個新子任務時不會經過那條路徑,
+   *  少了這道檢查就會出現「還有子任務沒做完,🏁 卻還按得下去」。 */
+  function isParentReady(t) {
+    return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady && childrenAllDone(t.id);
+  }
 
   /**
    * §4.2.1 母任務獎勵封頂:防「神話母任務 + 一個青銅子任務」灌水。
@@ -3374,9 +3523,9 @@ QF.systems.tasks = (() => {
     return rew;
   }
 
-  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖 */
-  function settleParent(parentId, acc) {
-    acc = acc || [];
+  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖。ready 為「本次新解鎖待手動結算」的收集器 */
+  function settleParent(parentId, acc, ready) {
+    acc = acc || []; ready = ready || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc;
@@ -3393,20 +3542,29 @@ QF.systems.tasks = (() => {
     c.stats.parentGoalsCompleted = (c.stats.parentGoalsCompleted || 0) + 1;
     events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
     acc.push({ task: parent, rewards: rew, bonus });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc, ready); // 多層:往上層層結算
     return acc;
   }
 
   /** 子步驟全部完成 → 依 autoSettle 自動結算或解鎖手動結算(§4.2.1)
-   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
-  function settleMilestoneIfDone(parentId, acc) {
-    acc = acc || [];
+   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。
+   *  ready:本次由「未解鎖」轉為「可手動結算」的母任務,交給 UI 明講,否則玩家做完最後一個
+   *  子任務後畫面毫無變化,會以為大目標壞掉了。 */
+  function settleMilestoneIfDone(parentId, acc, ready) {
+    acc = acc || []; ready = ready || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
     if (!childrenAllDone(parentId)) { if (parent.parentReady) parent.parentReady = false; return acc; }
-    if (parent.autoSettle === false) { parent.parentReady = true; return acc; } // 解鎖,等玩家按下
-    return settleParent(parentId, acc);
+    if (parent.autoSettle === false) {
+      if (!parent.parentReady) {
+        parent.parentReady = true;
+        ready.push(parent);
+        events().emit('task:parentReady', { task: parent });
+      }
+      return acc; // 解鎖,等玩家按下
+    }
+    return settleParent(parentId, acc, ready);
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
@@ -4235,7 +4393,7 @@ QF.systems.gacha = (() => {
     if (withBasic) { const b = cnt * 2; m.mat_iron = (m.mat_iron || 0) + b; extra = QF.i18n.fmt(' + ⛓️鐵料 ×{n}', { n: b }); }
     QF.core.state.persist();
     const meta = (QF.data.MATERIALS || {})[sid] || {};
-    const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🔷', 稀有度: rarity, 類型: '材料' };
+    const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🧿', 稀有度: rarity, 類型: '材料' };
     const res = { ok: true, rarity, item, isNew: false, dup: true, kind: 'material' };
     QF.core.events.emit('gacha:result', res);
     return res;
@@ -5946,13 +6104,22 @@ QF.systems.social = (() => {
  *    成本全部轉嫁到人力最稀缺的地方 —— 與「沒有人力審核」的前提自相矛盾。
  *  - 閘門全部是純程式判定(每日上限 / 冷卻 / 長度 / 重複 hash / 低品質 / 帳號等級),零人力。
  *
- * ⚠️ 前端閘門擋的是 UX 與誤用;真正的作弊防線要在 Supabase 端補上 policy 或 trigger(§21.3)。
+ * v1.3.1 兩層閘門(§21.3):
+ *  - **伺服器是權威**:累計筆數與冷卻改讀 rpc feedback_stats(),硬限制由 feedback 表的
+ *    trg_feedback_rate_limit 強制。理由是本機計數存在 save.feedback,而存檔是「整包 jsonb +
+ *    rev 樂觀鎖」—— 兩台裝置各送一筆就撞衝突,玩家二選一之後落選那台的計數直接消失
+ *    (這就是玩家回報「手機跟電腦數字不一樣」的真正原因);且冷卻/每日上限在本機,換裝置就繞過。
+ *  - **前端仍先擋一次**:省一次網路來回,並給出具體的錯誤訊息。讀不到伺服器統計時
+ *    (離線、RPC 失敗)一律降級回本機值繼續運作 —— 統計讀不到不該讓玩家連回饋都送不出去。
  */
 QF.systems.feedback = (() => {
   const c = () => QF.systems.cloud.getClient();
   const T = () => QF.data.CONFIG.cloud.feedbackTable;
   const G = () => QF.data.CONFIG.feedbackGate;
   const save = () => QF.core.state.save;
+
+  /** 伺服器統計快取 { byCat: {cat: {total, today, last_at}}, at } ;null = 尚未取得/取得失敗 */
+  let stats = null;
 
   /** 分類 id 合法性檢查(對照 CONFIG.feedbackCategories,避免亂塞未定義分類) */
   function isValidCategory(id) {
@@ -5985,6 +6152,56 @@ QF.systems.feedback = (() => {
     return max / len > G().maxRepeatRatio;
   }
 
+  /** 從伺服器同步自己的回饋統計,並把累計數寫回本機存檔(§21.3)。
+   *  伺服器是累計數的權威來源:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,
+   *  順帶把當時該拿而沒拿到的徽章補發。失敗一律靜默降級,不阻斷送出流程。 */
+  async function syncStats() {
+    if (!QF.systems.cloud || !QF.systems.cloud.isOnline()) return null;
+    try {
+      const { data, error } = await c().rpc('feedback_stats');
+      if (error) throw error;
+      const byCat = {};
+      (data || []).forEach((r) => { byCat[r.category] = r; });
+      stats = { byCat, at: Date.now() };
+      const l = log();
+      let changed = false;
+      QF.data.CONFIG.feedbackCategories.forEach((cat) => {
+        const n = byCat[cat.id] ? Number(byCat[cat.id].total) : 0;
+        if ((l.total[cat.id] || 0) !== n) { l.total[cat.id] = n; changed = true; }
+      });
+      const got = [];
+      QF.data.CONFIG.feedbackCategories.forEach((cat) => { grantBadges(cat.id).forEach((b) => got.push(b)); });
+      if (changed || got.length) QF.core.state.persist();
+      if (got.length) QF.core.events.emit('feedback:badge', { badges: got });
+      return stats;
+    } catch (e) {
+      console.warn('回饋統計讀取失敗,暫用本機計數', e);
+      return null;
+    }
+  }
+
+  /** 最後一次提交時間:本機與伺服器取較晚者,換裝置也擋得住冷卻 */
+  function lastSubmitAt() {
+    let t = log().lastAt || 0;
+    if (stats) {
+      Object.keys(stats.byCat).forEach((k) => {
+        const v = Date.parse(stats.byCat[k].last_at || '');
+        if (!isNaN(v) && v > t) t = v;
+      });
+    }
+    return t;
+  }
+
+  /** 冷卻剩餘毫秒(0 = 可送出);UI 倒數與 gateCheck 共用同一計算 */
+  function cooldownLeft() {
+    return Math.max(0, G().cooldownMs - (Date.now() - lastSubmitAt()));
+  }
+  /** 冷卻剩餘的可讀文字。冷卻已縮短到 1 分鐘,只用「分」會永遠顯示「1 分鐘」→ 未滿一分鐘改用秒。 */
+  function cooldownText(ms) {
+    const s = Math.ceil(ms / 1000);
+    return s < 60 ? QF.i18n.fmt('{n} 秒', { n: s }) : QF.i18n.fmt('{n} 分鐘', { n: Math.ceil(s / 60) });
+  }
+
   /** 提交前檢查(§21.3);回傳 null 表通過,否則回傳阻擋原因 */
   function gateCheck(category, message) {
     const g = G(); const l = log(); const msg = (message || '').trim();
@@ -5995,8 +6212,8 @@ QF.systems.feedback = (() => {
     if (lowQuality(msg)) return '內容看起來不是具體描述,請再說明清楚一點';
     const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
     if ((l.counts[category] || 0) >= limit) return QF.i18n.fmt('此分類今日已達上限({n} 則),明天再來', { n: limit });
-    const wait = g.cooldownMs - (Date.now() - (l.lastAt || 0));
-    if (wait > 0) return QF.i18n.fmt('送出太頻繁,請 {n} 分鐘後再試', { n: Math.ceil(wait / 60000) });
+    const wait = cooldownLeft();
+    if (wait > 0) return QF.i18n.fmt('送出太頻繁,請 {t} 後再試', { t: cooldownText(wait) });
     if (l.hashes.includes(hashOf(msg))) return '這則內容你已經回報過了';
     return null;
   }
@@ -6012,9 +6229,16 @@ QF.systems.feedback = (() => {
     return grantBadges(category);
   }
 
+  /* 不計入徽章的分類。圖鑑的回饋徽章區塊同樣跳過「其他」(ui/pages/codex),
+   * 這裡若不一起排除,就會發出一枚圖鑑查不到、卻能被選為展示徽章的幽靈徽章。 */
+  const NO_BADGE_CATEGORIES = ['other'];
+  /** 某分類是否計入參與徽章(圖鑑與發放共用同一判定) */
+  function badgeEligible(category) { return !NO_BADGE_CATEGORIES.includes(category); }
+
   /** 參與制徽章:累積有效回報數達門檻 → 銅/銀/金(拿到就停,超額無意義) */
   function grantBadges(category) {
     const s = save(); const l = log(); const got = [];
+    if (!badgeEligible(category)) return got;
     const n = l.total[category] || 0;
     (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
       if (n < tier.count) return;
@@ -6027,9 +6251,10 @@ QF.systems.feedback = (() => {
     return got;
   }
 
-  /** 某分類目前的進度(UI 顯示「已計入 3 / 5」,規則透明玩家就不會亂灌) */
+  /** 某分類目前的進度(UI 顯示「已計入 3 / 5」,規則透明玩家就不會亂灌);不計徽章的分類回傳 next=null */
   function progress(category) {
     const l = log(); const n = l.total[category] || 0;
+    if (!badgeEligible(category)) return { count: n, next: null, target: 0, noBadge: true };
     const tiers = QF.data.CONFIG.feedbackBadges || [];
     const next = tiers.find((t) => n < t.count);
     return { count: n, next: next || null, target: next ? next.count : (tiers.length ? tiers[tiers.length - 1].count : 0) };
@@ -6039,6 +6264,23 @@ QF.systems.feedback = (() => {
     const g = G(); const l = log();
     const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
     return Math.max(0, limit - (l.counts[category] || 0));
+  }
+
+  /* trg_feedback_rate_limit 擲出的例外 → 玩家看得懂的訊息。
+   * 伺服器的門檻刻意比前端寬鬆(見 schema.sql §5.2),所以正常情況下前端會先擋下來;
+   * 會走到這裡的多半是「換了另一台裝置繞過本機冷卻」,訊息要講得跟前端一致。 */
+  const SERVER_GATE_MSG = {
+    feedback_cooldown: '送出太頻繁,請稍後再試',
+    feedback_daily_limit: '今日的回饋數量已達上限,明天再來',
+    feedback_duplicate: '這則內容你已經回報過了',
+    feedback_too_short: '內容太短,請描述得具體一點',
+    feedback_bad_category: '未知的回饋分類',
+  };
+  /** 把 Supabase 回傳的錯誤轉成玩家看得懂的字;認不出來就回 null 交給呼叫端處理 */
+  function serverGateMessage(e) {
+    const raw = (e && (e.message || e.details || e.hint)) || '';
+    const key = Object.keys(SERVER_GATE_MSG).find((k) => raw.indexOf(k) >= 0);
+    return key ? SERVER_GATE_MSG[key] : null;
   }
 
   /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
@@ -6057,14 +6299,26 @@ QF.systems.feedback = (() => {
       category,
       message: msg,
       app_version: QF.data.CONFIG.version,
-    }).then(({ error }) => { if (error) throw error; }));
+    }).then(({ error }) => {
+      if (!error) return;
+      const friendly = serverGateMessage(error);   // trigger 擋下來的 → 換成玩家看得懂的字
+      throw friendly ? new Error(friendly) : error;
+    }));
     const badges = record(category, msg);
+    // 本次提交同步進統計快取,UI 不必為了正確的倒數與計數再跑一次 RPC
+    if (stats) {
+      const cur = stats.byCat[category] || (stats.byCat[category] = { category, total: 0, today: 0, last_at: null });
+      cur.total = Number(cur.total || 0) + 1;
+      cur.today = Number(cur.today || 0) + 1;
+      cur.last_at = new Date().toISOString();
+    }
     QF.core.state.persist();
     if (badges.length) QF.core.events.emit('feedback:badge', { badges });
     return { badges, progress: progress(category) };
   }
 
-  return { submit, isValidCategory, gateCheck, progress, remainingToday, grantBadges };
+  return { submit, isValidCategory, gateCheck, progress, remainingToday, grantBadges, badgeEligible,
+    cooldownLeft, cooldownText, syncStats, lastSubmitAt };
 })();
 
 /* ===== ui/components.js ===== */
@@ -6454,6 +6708,12 @@ QF.ui.components = (() => {
     const sections = [rewardSection('任務完成', rew, rew.bonus)];
     milestones.forEach((m) => sections.push(
       rewardSection(QF.i18n.fmt('母任務「{n}」自動結算', { n: m.task.名稱 }), m.rewards, m.bonus, true)));
+    /* §4.2.1 設為手動結算的母任務:子任務剛好全數完成 → 這裡是唯一會告知玩家的地方。
+     * 少了這段,玩家做完最後一個子任務只會看到子任務獎勵,不知道大目標已經可以領了。 */
+    (rew.readyParents || []).forEach((p) => sections.push(h('div', { class: 'rp-section rp-ready' }, [
+      h('div', { class: 'rp-title', raw: true, text: QF.i18n.fmt('🏁 大目標「{n}」已可結算', { n: p.名稱 }) }),
+      h('div', { class: 'rp-lines', text: '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。' }),
+    ])));
     const hasBonus = !!rew.bonus || milestones.some((m) => m.bonus);
     const kids = [
       h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
@@ -6531,7 +6791,8 @@ QF.ui.components = (() => {
       描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
-      autoSettle: task ? task.autoSettle !== false : true,
+      // 新建時採用設定頁的「母任務自動結算」預設(§4.2.1);編輯時沿用該任務自己的設定
+      autoSettle: task ? task.autoSettle !== false : (S.save.settings || {}).parentAutoSettle === true,
     };
     // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
@@ -6558,14 +6819,16 @@ QF.ui.components = (() => {
     }));
     const wdRow = h('div', { class: 'field cond' }, [h('label', { text: '每週指定(空=每天)' }), h('div', { class: 'wd-row' }, wdBtns)]);
     const intervalRow = h('div', { class: 'field cond' }, [h('label', { text: '週期間隔(天)' }), intervalIn]);
-    // §4.2.1 子任務全完成後的結算方式(只有「已經是母任務」時才有意義,故動態顯示)
+    /* §4.2.1 子任務全完成後的結算方式。
+     * v1.3.0 只在「編輯一個已經有子任務的任務」時才顯示這一列 —— 但母任務都是先建立、
+     * 之後才掛子任務的,等於玩家在建立當下永遠看不到這個選項,實質上等於沒有。
+     * 改成:除了不可能有子任務的每日/週期以外一律顯示,預設值取自設定頁。 */
     const autoBox = h('span', { class: 'chk-box' + (f.autoSettle ? ' on' : '') });
     const autoRow = h('div', { class: 'field cond' }, [
       h('div', { class: 'chk-row', onClick: () => { f.autoSettle = !f.autoSettle; autoBox.classList.toggle('on', f.autoSettle); } },
         [autoBox, h('span', { text: '子任務全部完成時自動結算' })]),
-      h('div', { class: 'muted small', text: '取消勾選 → 改為解鎖「完成大目標」由你親手按下' }),
+      h('div', { class: 'muted small', text: '不勾選 → 子任務全部完成後出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務' }),
     ]);
-    autoRow.style.display = (isEdit && T.hasChildren(task)) ? '' : 'none';
     const rewardNote = h('div', { class: 'reward-note' });
     function updateReward() {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
@@ -6576,6 +6839,9 @@ QF.ui.components = (() => {
     function updateCond() {
       wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
       intervalRow.style.display = typeSel.value === '週期' ? '' : 'none';
+      // 每日/週期不可作為母任務(§4.2.1 relationViolation),結算方式對它們沒有意義
+      const recurring = typeSel.value === '每日' || typeSel.value === '週期';
+      autoRow.style.display = recurring ? 'none' : '';
     }
     diffSel.addEventListener('change', updateReward);
     typeSel.addEventListener('change', updateCond);
@@ -6672,20 +6938,38 @@ QF.ui.components = (() => {
     const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
     const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500',
       placeholder: '請描述你遇到的問題或建議（越具體越有幫助）…' });
-    // §21.3 規則透明：次數、進度、今日剩餘都直接寫出來，玩家知道規則就不會亂灌
+    // §21.3 規則透明：字數、次數、進度、今日剩餘、冷卻倒數都直接寫出來，玩家知道規則就不會亂灌
     const hint = h('div', { class: 'muted small fb-hint' });
+    const MIN = CFG.feedbackGate.minLength;
     function refresh() {
       const cat = catSel.value;
       const p = FB.progress(cat);
-      const left = FB.remainingToday(cat);
-      const tierTxt = p.next
-        ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
-        : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count });
-      hint.textContent = tierTxt + ' · ' + QF.i18n.fmt('今日還可送 {n} 則', { n: left });
+      const len = msgIn.value.trim().length;
+      const parts = [QF.i18n.fmt('字數 {a} / {b}', { a: len, b: MIN })];
+      // 「其他」不計入徽章，講進度反而誤導
+      if (!p.noBadge) {
+        parts.push(p.next
+          ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
+          : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count }));
+      }
+      parts.push(QF.i18n.fmt('今日還可送 {n} 則', { n: FB.remainingToday(cat) }));
+      const cd = FB.cooldownLeft();
+      if (cd > 0) parts.push(QF.i18n.fmt('冷卻中，{t} 後可再送', { t: FB.cooldownText(cd) }));
+      hint.textContent = parts.join(' · ');
     }
     catSel.addEventListener('change', refresh);
     msgIn.addEventListener('input', refresh);
     refresh();
+    /* 開啟時向伺服器要一次權威統計(§21.3):徽章進度與冷卻以伺服器為準,
+     * 換裝置也不會歸零。失敗就沿用本機值,不擋任何操作 —— 讀不到統計不該讓人送不出回饋。 */
+    FB.syncStats().then(() => { if (hint.isConnected) refresh(); });
+    /* 冷卻倒數每秒更新。刻意用 isConnected 自我了結而不是包裝 close()：
+     * 這個 modal 有多條關閉路徑（送出成功／取消／✕／fullPage 返回列／點背景），
+     * 逐一包裝一定會漏掉一條，漏掉就是一個永遠不停的計時器。 */
+    const cdTimer = setInterval(() => {
+      if (!hint.isConnected) { clearInterval(cdTimer); return; }
+      refresh();
+    }, 1000);
 
     const submitBtn = h('button', {
       class: 'btn primary', text: '送出',
@@ -6755,11 +7039,15 @@ QF.ui.components = (() => {
     }
     return '特殊';
   }
+  /** 圖鑑「獲得途徑」:所有品類共用單一出口,避免各處各寫一份而漏掉來源(防具原本就寫死只有 Boss 掉落) */
   function itemSourceText(it) {
     if (it.稀有度 === '禁忌') return '達成後現蹤';
     if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+    const cont = CX_CONT(it.所屬大陸);
+    // 防具兩條來源都成立:大陸 Boss 掉單件(combat.armorPieceDropRate)+ 該大陸抽卡的防具池(gacha.pools)
+    if (it.類型 === '防具') return QF.i18n.fmt('{c} Boss 掉落 · {c}抽卡(防具池)', { c: cont });
     const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
-    return CX_CONT(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+    return cont + '抽卡' + (craftable ? ' · 亦可製作' : '');
   }
   function itemStatRows(it) {
     const F = QF.systems.forge;
@@ -6768,7 +7056,7 @@ QF.ui.components = (() => {
         ['部位', CX_PART[it.部位] || it.部位],
         ['攻擊力', String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸))), 'atk'],
         ['特殊效果', itemEffectText(it)],
-        ['獲得途徑', CX_CONT(it.所屬大陸) + ' Boss 掉落'],
+        ['獲得途徑', itemSourceText(it)],
       ];
     }
     if (it.類型 === '寵物') {
@@ -8512,7 +8800,7 @@ QF.ui.pages.inventory = {
       const ok = cost.every((x) => x.have >= x.need);
       const outMeta = META['bt_' + stoneCat + '_' + stoneTier] || {};
       card.appendChild(C.h('div', { class: 'inv-card' }, [
-        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🔷' }),
+        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🧿' }),
         C.h('div', { class: 'inv-body' }, [
           C.h('div', { class: 'wp-name', text: outMeta.名稱 || '' }),
           C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),
@@ -8995,7 +9283,7 @@ QF.ui.pages.codex = {
       // §21.2 回饋徽章（參與制：三類各自累積，拿到就停）
       const fbBox = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '回饋徽章' })]);
       (QF.data.CONFIG.feedbackCategories || []).forEach((cat) => {
-        if (cat.id === 'other') return; // 「其他」不計入徽章
+        if (!QF.systems.feedback.badgeEligible(cat.id)) return; // 不計徽章的分類(目前為「其他」)
         (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
           const id = 'fb:' + cat.id + ':' + tier.id;
           fbBox.appendChild(detailRow({ id, kind: 'badge', has: codex.badges.includes(id), 圖示: tier.圖示,
@@ -9510,6 +9798,14 @@ QF.ui.pages.settings = {
               () => { S.save.settings.confirmActions = false; S.persist(); draw(); }, { danger: true, okText: '關閉確認' });
           } else { S.save.settings.confirmActions = true; S.persist(); draw(); }
         } }, [C.h('i')]);
+      /* §4.2.1 母任務自動結算 —— 這是「新建母任務時的預設值」,不是全域強制:
+       * 每個任務仍可在任務表單各自勾選,既有任務一律不受影響。 */
+      const autoOn = save.settings.parentAutoSettle === true;
+      const autoSw = C.h('div', { class: 'toggle-sw' + (autoOn ? ' on' : ''), role: 'switch', 'aria-checked': autoOn ? 'true' : 'false',
+        onClick: () => {
+          S.save.settings.parentAutoSettle = !(S.save.settings.parentAutoSettle === true);
+          S.persist(); draw();
+        } }, [C.h('i')]);
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '遊戲' }),
         C.h('div', { class: 'set-row' }, [
@@ -9518,6 +9814,15 @@ QF.ui.pages.settings = {
             C.h('div', { class: 'muted small', text: '關閉後,強化 / 突破 / 合成等消耗操作不再跳確認;轉職、拆解等破壞性操作仍會確認。' }),
           ]),
           sw,
+        ]),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '大目標自動結算' }),
+            C.h('div', { class: 'muted small', text: autoOn
+              ? '子任務全部完成時,母任務自動結算並發獎。這是新建任務的預設值,每個任務仍可各自調整。'
+              : '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。' }),
+          ]),
+          autoSw,
         ]),
       ]));
 
@@ -9803,8 +10108,10 @@ QF.ui.router = (() => {
   async function enterOnline(session) {
     const S = QF.core.state, sync = QF.systems.cloudsync;
     S.load(); // 本地(可能 null)
+    S.setCloudUid(session.user.id); // 先設好:reconcile 若採用雲端存檔會重新 migrate,那時就要認得 uid
     sync.setUser(session.user.id);
     await sync.reconcile();
+    S.applyGrantsNow();             // reconcile 走「本機較新」分支時不會重新 migrate,指定帳號的補償由這裡補發
     startGame();
     await sync.ensureUploaded();
     sync.startAutoSync();

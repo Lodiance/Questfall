@@ -250,6 +250,130 @@ grant execute on function
   public.list_friend_requests()
   to authenticated;
 
+-- ===========================================================================
+-- 5. 意見回饋 feedback（§21）
+-- ===========================================================================
+-- v1.3.0 之前這張表只存在於 Dashboard，沒進版控 → 環境無法重建。這裡補上完整定義。
+-- 既有資料庫執行本段是安全的：create/alter 皆為 idempotent，不會動到現有資料列。
+--
+-- 為什麼要讓客戶端讀得到自己的回饋筆數：
+--   徽章進度與冷卻原本只存在本機存檔 save.feedback。存檔是「一整包 jsonb + rev 樂觀鎖」，
+--   兩台裝置各送一筆就會撞衝突，玩家二選一之後落選那台的計數直接消失（這就是「手機跟電腦
+--   數字不一樣」的真正原因，跟快取無關）。而且每日上限與冷卻都在本機，換台裝置就全部重置。
+--   → 計數改以伺服器為準，閘門改由 trigger 強制。
+create table if not exists public.feedback (
+  id             uuid        primary key default gen_random_uuid(),
+  owner          uuid        not null default auth.uid() references auth.users (id) on delete cascade,
+  email          text,
+  character_name text,
+  category       text        not null,
+  message        text        not null,
+  app_version    text,
+  created_at     timestamptz not null default now()
+);
+
+-- 既有那張表建立時沒帶 owner 的外鍵（create table if not exists 會整段跳過，補不到），
+-- 這裡單獨補一次；已存在就略過。
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.feedback'::regclass and contype = 'f' and conname = 'feedback_owner_fkey'
+  ) then
+    alter table public.feedback
+      add constraint feedback_owner_fkey foreign key (owner) references auth.users (id) on delete cascade;
+  end if;
+end
+$$;
+
+-- 統計與 rate-limit 都以 (owner, created_at) 掃描
+create index if not exists feedback_owner_created_idx on public.feedback (owner, created_at desc);
+
+alter table public.feedback enable row level security;
+
+-- 只能新增自己 owner 的資料；select/update/delete 一律不開給客戶端。
+-- 讀取自己的統計走下方 SECURITY DEFINER 函式，客戶端永遠拿不到 message 內容本身。
+drop policy if exists "feedback_insert_own" on public.feedback;
+create policy "feedback_insert_own" on public.feedback
+  for insert with check (owner = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- 5.1 自己的回饋統計（徽章進度 / 冷卻的權威來源）
+-- ---------------------------------------------------------------------------
+-- today 以 UTC 日計算，與客戶端的「本地日」會有時差。這是刻意的：
+-- 客戶端的每日上限是 UX 提示（仍用本地日顯示），伺服器端的硬限制改用「滾動 24 小時」
+-- （見 5.2），完全避開時區問題；today 只是給 UI 參考，不作為任何判定依據。
+create or replace function public.feedback_stats()
+returns table (category text, total bigint, today bigint, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select f.category,
+         count(*)                                                                as total,
+         count(*) filter (where f.created_at >= date_trunc('day', now()))        as today,
+         max(f.created_at)                                                       as last_at
+  from public.feedback f
+  where f.owner = auth.uid()
+  group by f.category;
+$$;
+
+grant execute on function public.feedback_stats() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5.2 提交閘門（真正的防線；前端那套只擋 UX 與誤按）
+-- ---------------------------------------------------------------------------
+-- 數值刻意比前端寬鬆：前端是「禮貌」，這裡是「硬上限」。
+-- 兩者一致的話，時鐘誤差或跨時區就會讓正常玩家被伺服器打回，體驗很差。
+create or replace function public.feedback_rate_limit()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_last  timestamptz;
+  v_cat   int;
+  v_all   int;
+  v_limit int;
+begin
+  if new.category not in ('bug', 'feature', 'balance', 'other') then
+    raise exception 'feedback_bad_category';
+  end if;
+  if length(btrim(new.message)) < 30 then
+    raise exception 'feedback_too_short';
+  end if;
+
+  -- 冷卻：前端 60 秒，這裡放寬到 45 秒吸收時鐘誤差
+  select max(created_at) into v_last from public.feedback where owner = new.owner;
+  if v_last is not null and now() - v_last < interval '45 seconds' then
+    raise exception 'feedback_cooldown';
+  end if;
+
+  -- 滾動 24 小時上限（非日曆日 → 無時區問題）。前端 bug 5 / 其餘 3，這裡放到 2 倍。
+  v_limit := case when new.category = 'bug' then 10 else 6 end;
+  select count(*) into v_cat from public.feedback
+    where owner = new.owner and category = new.category and created_at > now() - interval '24 hours';
+  if v_cat >= v_limit then
+    raise exception 'feedback_daily_limit';
+  end if;
+
+  select count(*) into v_all from public.feedback
+    where owner = new.owner and created_at > now() - interval '24 hours';
+  if v_all >= 24 then
+    raise exception 'feedback_daily_limit';
+  end if;
+
+  -- 重複內容：同帳號 30 天內送過一模一樣的內容就擋
+  if exists (
+    select 1 from public.feedback
+    where owner = new.owner and message = new.message and created_at > now() - interval '30 days'
+  ) then
+    raise exception 'feedback_duplicate';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_feedback_rate_limit on public.feedback;
+create trigger trg_feedback_rate_limit
+  before insert on public.feedback
+  for each row execute function public.feedback_rate_limit();
+
 -- ============================================================================
 -- 完成。前端用法：
 --   讀自己存檔：   select data from saves where owner = auth.uid()
@@ -258,4 +382,6 @@ grant execute on function
 --   加好友：       rpc send_friend_request(好友碼)
 --   看邀請：       rpc list_friend_requests()
 --   回應：         rpc respond_friend_request(對方uid, true/false)
+--   回饋統計：     rpc feedback_stats()   → 每個分類的 total / today / last_at
+--   送出回饋：     insert into feedback（閘門由 trg_feedback_rate_limit 強制）
 -- ============================================================================

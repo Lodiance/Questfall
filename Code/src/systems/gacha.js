@@ -110,7 +110,7 @@ QF.systems.gacha = (() => {
     if (withBasic) { const b = cnt * 2; m.mat_iron = (m.mat_iron || 0) + b; extra = QF.i18n.fmt(' + ⛓️鐵料 ×{n}', { n: b }); }
     QF.core.state.persist();
     const meta = (QF.data.MATERIALS || {})[sid] || {};
-    const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🔷', 稀有度: rarity, 類型: '材料' };
+    const item = { id: sid, 名稱: (meta.名稱 || sid) + ' ×' + cnt + extra, 圖示: meta.圖示 || '🧿', 稀有度: rarity, 類型: '材料' };
     const res = { ok: true, rarity, item, isNew: false, dup: true, kind: 'material' };
     QF.core.events.emit('gacha:result', res);
     return res;

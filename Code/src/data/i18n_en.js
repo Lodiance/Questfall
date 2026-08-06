@@ -95,6 +95,19 @@
     '網路異常,請稍後再試': 'Network issue, please try again later',
     '送出失敗,請稍後再試': 'Failed to send, please try again later',
     'Bug 回報': 'Bug report', 功能建議: 'Feature request', 平衡調整: 'Balance', 其他: 'Other',
+    '字數 {a} / {b}': '{a} / {b} characters',
+    '已計入 {n} / {t}（下一枚：{name}徽章）': 'Counted {n} / {t} (next: {name} badge)',
+    '已計入 {n}（該分類徽章已全數集齊）': 'Counted {n} (all badges in this category collected)',
+    '今日還可送 {n} 則': '{n} left today',
+    '冷卻中，{t} 後可再送': 'Cooling down — {t} until you can send again',
+    '送出太頻繁,請 {t} 後再試': 'Too frequent — try again in {t}',
+    /* 伺服器端閘門(trg_feedback_rate_limit)擋下時的訊息;部分與前端共用 */
+    '送出太頻繁,請稍後再試': 'Too frequent — please try again shortly',
+    '今日的回饋數量已達上限,明天再來': 'You have hit today’s feedback limit — come back tomorrow',
+    '這則內容你已經回報過了': 'You have already sent this exact message',
+    '內容太短,請描述得具體一點': 'Too short — please be a bit more specific',
+    未知的回饋分類: 'Unknown feedback category',
+    '{n} 秒': '{n}s', '{n} 分鐘': '{n} min',
 
     /* ---- 錯誤 / 提示 ---- */
     '失敗:': 'Failed: ', '送出失敗:': 'Send failed: ', '匯入失敗:': 'Import failed: ',
@@ -209,6 +222,17 @@
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
     '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
+    '🏁 大目標「{n}」已可結算': '🏁 Big goal "{n}" is ready to settle',
+    '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。':
+      'All sub-quests are done. Head back to the quest list and hit 🏁 to claim the rewards — or keep adding sub-quests first.',
+    '子任務全部完成時自動結算': 'Settle automatically when all sub-quests are done',
+    '不勾選 → 子任務全部完成後出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務':
+      'Unchecked → once every sub-quest is done a 🏁 button appears, and you decide whether to settle or keep adding sub-quests',
+    大目標自動結算: 'Auto-settle big goals',
+    '子任務全部完成時,母任務自動結算並發獎。這是新建任務的預設值,每個任務仍可各自調整。':
+      'Parent quests settle and pay out the moment their sub-quests are all done. This is the default for new quests; each quest can still be set individually.',
+    '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。':
+      'Parent quests do not settle on their own — a 🏁 button appears instead so you decide whether to settle or keep adding sub-quests. This is the default for new quests; each quest can still be set individually.',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
@@ -476,6 +500,7 @@
     '持有 ×': 'Owned ×', 已獲得: 'Obtained', 的征服者: ' Conqueror', 隱藏職業: 'Hidden class',
     冒險者挑戰徽章: "Adventurer's Trial Badges", ' 挑戰徽章': ' Trial Badges',
     ' Boss 掉落': ' boss drop', 攻略塔專屬抽卡: 'Tower-exclusive summon', ' · 亦可製作': ' · also craftable',
+    '{c} Boss 掉落 · {c}抽卡(防具池)': '{c} boss drop · {c} summon (armor pool)',
     '寵物 · ': 'Pet · ',
     '武器製作材料;拆解武器取得': 'Weapon crafting material; obtained by salvaging weapons',
     '武器/防具製作、突破消耗;拆解武器或任務掉落取得': 'Used for weapon/armor crafting and breakthroughs; from salvaging weapons or quest drops',
@@ -659,6 +684,48 @@
       '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
     '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
       '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+
+    /* ---- Changelog v1.3.0(data/changelog.js;v1.3.1 補譯,發版當時漏了)---- */
+    '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰':
+      'Fixed the screen freezing on the final blow after a boss kill and never showing the results; the summary is now a full results page, and you can retry straight away after a defeat',
+    '傷害計算改為四捨五入：以往強化武器加的攻擊力常常被取整吃掉，現在每一點投入都看得到':
+      'Damage now rounds to the nearest whole number: attack from weapon enhancement used to get swallowed by truncation, so every point you invest is visible',
+    'Boss 新增「防禦力」，技能新增「冷卻」：破甲現在真的是降敌人防禦（對所有攻擊都生效），蓄力斬也改成「先蓄勢、下一招雙倍」':
+      'Bosses gain Defense and skills gain Cooldowns: Sunder now genuinely lowers enemy defense (affecting every attack), and Charged Slash becomes "wind up, then double damage on the next hit"',
+    '技能全面重新調整：燼日爆改灼傷、冰晶棘改暴擊、熔火怒改空視防禦、星隕擊大幅強化；所有「打完下一招變弱」的硬直改成冷卻':
+      'Sweeping skill rework: Emberburst now burns, Frost Thorn forces a crit, Magma Fury ignores defense entirely, and Starfall hits far harder; every "your next hit is weaker" penalty is now a cooldown instead',
+    '強化改為階梯式成長（越高級每級加得越多）；突破除了加攻擊力，還會提高強化上限，並每 2 次解鎖一個武器詞條':
+      'Enhancement now scales in tiers (higher levels give more per level); breakthroughs raise attack, lift the enhancement cap, and unlock a weapon affix every 2 breakthroughs',
+    '拆解改為依投入返還：強化過的武器拆解會退回部分強化石與材料，舊有武器的歷史投入也已補登記':
+      'Dismantling now refunds what you put in: enhanced weapons return a share of their stones and materials, and past investment in older weapons has been backfilled',
+    '大目標（有子任務的任務）結算現在會計入探索度、冒險者挑戰、教官試煉與職業進度；可改成「親手按下結算」，完成還額外給抽卡券':
+      'Settling a big goal (any quest with sub-quests) now counts toward exploration, adventurer trials, instructor trials and class progress; it can be switched to manual settling, and completing one grants an extra summon ticket',
+    '主頁新增「進行中的大目標」區塊（進度條 + 下一步要做什麼），角色卡也加上職業與本職武器提示':
+      'The home page gains an "Active big goals" section (progress bar plus what to do next), and the character card now shows your class and its weapon type',
+    '圖鑑新增「成就」分頁（近 40 項，按進度排序）；稱號與徽章也可點開看取得條件與達成時間':
+      'The codex gains an Achievements tab (nearly 40 entries, sorted by progress); titles and badges can be tapped to see their unlock conditions and the date you earned them',
+    '製作頁新增產出裝備預覽（含「與目前裝備比較」），不用再盲賭':
+      'The crafting page now previews the gear you will get, including a comparison against what you have equipped — no more blind gambles',
+    '意見回饋新增參與徽章（三類各分銅/銀/金），可選擇展示在好友列表；回饋不發任何遊戲資源':
+      'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
+    '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
+      'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.3.1(data/changelog.js;每次新增版本記得補譯)---- */
+    '大目標改為預設「親手按下結算」:子任務全部完成後會出現 🏁 按鈕,由你決定要結算、還是繼續加子任務;做完最後一個子任務時也會明確告訴你大目標已經可以領了':
+      'Big goals now default to manual settling: once every sub-quest is done a 🏁 button appears and you decide whether to settle or keep adding sub-quests — and finishing the last sub-quest now tells you plainly that the goal is ready to claim',
+    '「大目標自動結算」可在設定頁切換,任務表單裡也一律看得到這個選項(以前只有編輯已有子任務的任務時才會出現)':
+      '"Auto-settle big goals" can be toggled in Settings, and the per-quest option is now always visible in the quest form (previously it only appeared when editing a quest that already had sub-quests)',
+    '意見回饋:送出冷卻由 5 分鐘縮短為 1 分鐘,並加上即時字數與冷卻倒數':
+      'Feedback: the send cooldown drops from 5 minutes to 1 minute, with a live character count and cooldown timer',
+    '修正手機與電腦的回饋累積數量不一致:數量改以伺服器為準,先前因為多裝置同步而遺失的進度與徽章會在下次開啟回饋表單時補回來':
+      'Fixed feedback counts differing between phone and desktop: the count now comes from the server, and any progress or badges lost to multi-device syncing are restored the next time you open the feedback form',
+    '突破石的圖示改為 🧿,不再與稀有強化石 💠 在部分裝置上長得一模一樣':
+      'Breakthrough stones now use the 🧿 icon, so they no longer look identical to rare enhance stones 💠 on some devices',
+    '防具圖鑑的「獲得途徑」補上抽卡防具池(以前只寫 Boss 掉落)':
+      'Armor codex entries now list the summon armor pool under "How to obtain" (previously only boss drops were shown)',
+    '修正「其他」分類的回饋會發出一枚圖鑑查不到的徽章,既有存檔會自動清除':
+      'Fixed feedback in the "Other" category granting a badge that never appeared in the codex; existing saves are cleaned up automatically',
 
     /* ---- Changelog v1.2.0(data/changelog.js;每次新增版本記得補譯)---- */
     '職業被動平衡調整:破軍/霸王/狂戰的「史詩以上任務 AP 加成」改為百分比計算;已轉職玩家補發 1 張免費轉職券,下次轉職時可選擇要用免費券還是花金幣':

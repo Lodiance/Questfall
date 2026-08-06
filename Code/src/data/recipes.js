@@ -17,7 +17,9 @@ QF.data.MATERIALS = {
 (() => {
   const TIERS = { coarse: '粗製', fine: '精製', myth: '神祕' };
   const CATS = {
-    uni:    { 名: '通用石', 圖: '🔷' },
+    // 🧿 刻意避開菱形系:🔷/💠 在 Windows 與 Android 的 emoji 字型下幾乎同形,
+    // 而 💠 是稀有強化石(見 ui/pages/inventory 頂端資源列),同畫面並列會分不出來。
+    uni:    { 名: '通用石', 圖: '🧿' },
     sword:  { 名: '劍石',   圖: '🗡️' },
     blade:  { 名: '刃石',   圖: '🔪' },
     bow:    { 名: '弓石',   圖: '🏹' },

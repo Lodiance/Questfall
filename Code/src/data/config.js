@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.0',
+  version: '1.3.1',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -35,7 +35,7 @@ QF.data.CONFIG = {
   /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
   feedbackGate: {
     dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
-    cooldownMs: 5 * 60 * 1000,   // 單則冷卻 5 分鐘
+    cooldownMs: 1 * 60 * 1000,   // 單則冷卻 1 分鐘(閘門是 UX 而非防作弊;真正的防灌水是「不發遊戲資源」)
     minLength: 30,               // 內容至少 30 字
     maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
     minLevel: 5,                 // 帳號門檻,擋小號農場
@@ -52,8 +52,17 @@ QF.data.CONFIG = {
 
   /* 一次性發放(補償 / 活動 / 補發)。存檔載入時檢查,每個 id 只發一次。
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
-   * 可用欄位:blueprints[] / materials{id:數量} / gold /
+   *
+   * 發放內容:blueprints[] / materials{id:數量} / gold / stones(強化石,角色欄位,與 materials 分開) /
    *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補)
+   * 發放對象:owners[](選填,Supabase 的 User UID 陣列)—— 省略 = 全服;有值 = 只發給這些帳號。
+   *          個人補償流程:Supabase → Authentication → Users 用玩家 email 搜到 UID,貼進 owners。
+   *          ⚠️ 離線版沒有帳號,拿不到 owners 指定的補償(全服補償照常拿得到)。
+   * 有效期限:expiresAt(選填,YYYY-MM-DD)—— 過期後不再發放,方便定期清理舊補償。
+   *
+   * 為什麼補償做在 App 端而不是用 SQL 改雲端存檔:見 core/state.applyGrants 的說明
+   * (會與 rev 樂觀鎖打架,且離線版玩家拿不到)。
+   *
    * 注意:id 一旦上線就不可再改動或重用,它是「誰領過」的唯一依據;
    *      各筆內容視為歷史紀錄,即使日後起始配置調整也不應回頭修改。 */
   grants: [
@@ -62,6 +71,9 @@ QF.data.CONFIG = {
     { id: 'wp_iron_sword_v1', 說明: '補發起始武器 鐵製長劍', weaponsIfMissing: ['wp_iron_sword'] },
     // 職業被動平衡調整補償:已轉職角色各發 1 張免費轉職券(不計入 classChangeCount、免金幣)
     { id: 'free_class_change_v1.2', 說明: '職業平衡調整補償:免費轉職券 ×1(已轉職角色)', freeClassChangeIfClassed: 1 },
+    // 個人補償(§13.5;不進 changelog):玩家「青衫」
+    { id: 'comp_qingshan_20260806', 說明: '個人補償:玩家「青衫」', owners: ['eb45aae1-bb32-4a35-8a52-8cfbce3dd8f2'],
+      stones: 8, materials: { mat_iron: 2, bt_uni_coarse: 2 } },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
