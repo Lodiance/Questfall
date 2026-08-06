@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.1',
+  version: '1.3.2',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)

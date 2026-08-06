@@ -49,6 +49,8 @@
     已卸下武器: 'Weapon unequipped', 已卸下防具: 'Armor unequipped',
     '突破成功!': 'Breakthrough success!', '合成成功!': 'Combine success!',
     已達強化上限: 'Enhance limit reached', 已達突破上限: 'Breakthrough limit reached',
+    需先強化至目前上限才能突破: 'Enhance to the current limit before breaking through',
+    '強化至 +{cap} 才能突破': 'Enhance to +{cap} to break through',
 
     /* ---- 抽卡 ---- */
     機率: 'Rates', '單抽 ×1': 'Single ×1', '十連 ×10': 'Ten-pull ×10',
@@ -710,6 +712,10 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.3.2(data/changelog.js;每次新增版本記得補譯)---- */
+    '武器突破改為必須先把當前強化上限「打滿」才能進行下一次突破,不再能用低強化等級的武器連續突破':
+      'Weapon breakthroughs now require maxing out the current enhancement cap first — you can no longer chain breakthroughs on a weapon that is still under-enhanced',
 
     /* ---- Changelog v1.3.1(data/changelog.js;每次新增版本記得補譯)---- */
     '大目標改為預設「親手按下結算」:子任務全部完成後會出現 🏁 按鈕,由你決定要結算、還是繼續加子任務;做完最後一個子任務時也會明確告訴你大目標已經可以領了':

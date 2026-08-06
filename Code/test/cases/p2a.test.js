@@ -20,7 +20,7 @@ assert(S.save.codex.weapons.length>=1,'圖鑑有記錄');
 assert(c.pity.c1.rare<=10,'稀有保底計數在門檻內');
 
 // 強化
-c.stones=20;c.gold=200;c.rareStones=0;
+c.stones=200;c.gold=2000;c.rareStones=10;
 const w=c.inventory.weapons[0];
 const r=F.enhance(w.iid);
 assert(r.ok && w.level===1 && F.weaponATK(w)===11,'強化 +1 成功,ATK 10→11');
@@ -29,7 +29,10 @@ assert(r.ok && w.level===1 && F.weaponATK(w)===11,'強化 +1 成功,ATK 10→11'
 c.inventory.materials={};
 assert(!F.breakthrough(w.iid).ok,'無突破石時突破被拒');
 c.inventory.materials['bt_sword_coarse']=1; c.inventory.materials['mat_iron']=20;
-assert(F.breakthrough(w.iid).ok && w.breakthrough===1,'備齊劍石+鐵料時突破成功');
+// §9.6.2「強化撞牆 → 突破 → 再強化」:備料齊全,但尚未強化至當前上限,突破仍應被拒
+assert(!F.breakthrough(w.iid).ok,'未強化至上限時突破被拒');
+while(w.level<F.enhanceCap(w)) assert(F.enhance(w.iid).ok,'強化至上限 +'+(w.level+1));
+assert(F.breakthrough(w.iid).ok && w.breakthrough===1,'強化滿上限、備齊劍石+鐵料時突破成功');
 assert((c.inventory.materials['bt_sword_coarse']||0)===0,'突破消耗 1 顆粗製劍石');
 // 通用石 → 類型石 合成
 c.inventory.materials['bt_uni_coarse']=2;

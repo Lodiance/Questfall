@@ -91,6 +91,8 @@ QF.systems.forge = (() => {
     const item = itemRef(inst.ref); if (!item) return null;
     const cat = btCat(item), tier = btTier(item), stoneId = btStoneId(item);
     const maxed = (inst.breakthrough || 0) >= C().forge.breakthroughMax;
+    /** §9.6.2「強化撞牆 → 突破 → 再強化」:必須先強化到當前突破階段的上限,才能進行下一次突破 */
+    const levelLocked = !maxed && (inst.level || 0) < enhanceCap(inst);
     const n = (inst.breakthrough || 0) + 1;
     const mats = char().inventory.materials || {};
     const need = [];
@@ -99,17 +101,19 @@ QF.systems.forge = (() => {
       need.push({ id: stoneId, need: cost.stone, have: mats[stoneId] || 0, 名稱: matMeta(stoneId).名稱, 圖示: matMeta(stoneId).圖示 });
       for (const m in cost.mats) need.push({ id: m, need: cost.mats[m], have: mats[m] || 0, 名稱: matMeta(m).名稱, 圖示: matMeta(m).圖示 });
     }
-    const ok = !maxed && !!stoneId && need.every((x) => x.have >= x.need);
-    return { item, cat, tier, stoneId, n, maxed, need, ok };
+    const ok = !maxed && !levelLocked && !!stoneId && need.every((x) => x.have >= x.need);
+    return { item, cat, tier, stoneId, n, maxed, levelLocked, need, ok };
   }
 
-  /** 突破:消耗對應類型突破石 + 基礎材料,ATK 上限 +10%,最多 5 次(§9.5) */
+  /** 突破:消耗對應類型突破石 + 基礎材料,ATK 上限 +10%,最多 5 次(§9.5)。
+   *  §9.6.2 需先強化至當前上限(enhanceCap)才能突破,形成「強化撞牆 → 突破 → 再強化」的循環。 */
   function breakthrough(instanceId) {
     const c = char(); const inst = findW(instanceId);
     if (!inst) return { ok: false, msg: '找不到武器' };
     const info = btInfo(inst);
     if (!info) return { ok: false, msg: '找不到武器資料' };
     if (info.maxed) return { ok: false, msg: '已達突破上限' };
+    if (info.levelLocked) return { ok: false, msg: '需先強化至目前上限才能突破' };
     if (!info.stoneId) return { ok: false, msg: '此武器類型無對應突破石' };
     const mats = c.inventory.materials || (c.inventory.materials = {});
     for (const x of info.need) if ((mats[x.id] || 0) < x.need) return { ok: false, msg: `${x.名稱}不足(需 ${x.need})` };
