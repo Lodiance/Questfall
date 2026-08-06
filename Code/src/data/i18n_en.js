@@ -738,6 +738,10 @@
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.3.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱':
+      'Fixed the "Re-challenge rewards" section of the boss intel popup showing raw internal codes like "rareStones" instead of proper item names for rare enhance stones, enhance stones, and gold',
+
     /* ---- Changelog v1.3.3(data/changelog.js;每次新增版本記得補譯)---- */
     '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去':
       'Continent bosses can be re-challenged after you beat them — no limit on how often, and the rewards never shrink, so there is somewhere to go when you want extra fights for materials',

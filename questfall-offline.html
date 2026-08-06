@@ -1719,6 +1719,10 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.3.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱':
+      'Fixed the "Re-challenge rewards" section of the boss intel popup showing raw internal codes like "rareStones" instead of proper item names for rare enhance stones, enhance stones, and gold',
+
     /* ---- Changelog v1.3.3(data/changelog.js;每次新增版本記得補譯)---- */
     '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去':
       'Continent bosses can be re-challenged after you beat them — no limit on how often, and the rewards never shrink, so there is somewhere to go when you want extra fights for materials',
@@ -1810,7 +1814,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.3',
+  version: '1.3.4',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -2134,6 +2138,9 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.3.4': [
+    '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱',
+  ],
   '1.3.3': [
     '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去',
     '重複挑戰只掉消耗品(金幣、強化石、鐵料皮革,以及低機率的稀有強化石與精魂),不會再掉圖紙、防具或抽卡券',
@@ -7354,8 +7361,12 @@ QF.ui.components = (() => {
    * 舊版大陸頁只顯示 HP 與建議等級,防禦力(§6.8 直接決定你的實際輸出)、獎勵內容、
    * 掉落的圖紙/防具全都要打完才知道 —— 玩家沒有足夠資訊決定「現在該不該打」。 */
 
-  /** 材料/圖紙/防具的顯示名稱與圖示(資料層查表,查不到就退回 id) */
+  /** 角色資源欄位(非 inventory.materials 的獨立資源)的顯示名稱,§6.6.2 重複挑戰 chance 表會用到 */
+  const RESOURCE_LABEL = { rareStones: '💠 稀有強化石', stones: '🪨 強化石', gold: '💰 金幣', tickets: '🎟 抽卡券' };
+
+  /** 材料/圖紙/防具/角色資源的顯示名稱與圖示(資料層查表,查不到就退回 id) */
   function bossDropLabel(id) {
+    if (RESOURCE_LABEL[id]) return RESOURCE_LABEL[id];
     const m = (QF.data.MATERIALS || {})[id];
     if (m) return (m.圖示 || '') + ' ' + m.名稱;
     const r = QF.systems.forge.recipeById(id);
