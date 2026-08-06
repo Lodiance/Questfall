@@ -846,8 +846,12 @@ QF.ui.components = (() => {
    * 舊版大陸頁只顯示 HP 與建議等級,防禦力(§6.8 直接決定你的實際輸出)、獎勵內容、
    * 掉落的圖紙/防具全都要打完才知道 —— 玩家沒有足夠資訊決定「現在該不該打」。 */
 
-  /** 材料/圖紙/防具的顯示名稱與圖示(資料層查表,查不到就退回 id) */
+  /** 角色資源欄位(非 inventory.materials 的獨立資源)的顯示名稱,§6.6.2 重複挑戰 chance 表會用到 */
+  const RESOURCE_LABEL = { rareStones: '💠 稀有強化石', stones: '🪨 強化石', gold: '💰 金幣', tickets: '🎟 抽卡券' };
+
+  /** 材料/圖紙/防具/角色資源的顯示名稱與圖示(資料層查表,查不到就退回 id) */
   function bossDropLabel(id) {
+    if (RESOURCE_LABEL[id]) return RESOURCE_LABEL[id];
     const m = (QF.data.MATERIALS || {})[id];
     if (m) return (m.圖示 || '') + ' ' + m.名稱;
     const r = QF.systems.forge.recipeById(id);

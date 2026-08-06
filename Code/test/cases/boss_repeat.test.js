@@ -49,6 +49,13 @@ assert(r6.chance.mat_essence > 0 && r6.chance.rareStones > 0, '精魂與稀有�
 assert(r6.materials.mat_essence == null, '精魂不走比例給予(只由機率決定)');
 assert(r6.materials.mat_iron > 0, '鐵料按比例給予');
 
+// ---- bossDropLabel 對非材料 id(rareStones/stones/gold/tickets)要顯示中文,不能漏成英文原始 key ----
+const CP = QF.ui.components;
+assert(CP.bossDropLabel('rareStones') === '💠 稀有強化石', 'rareStones 顯示為中文,不是英文 key(玩家回報過的 bug)');
+assert(CP.bossDropLabel('stones') === '🪨 強化石', 'stones 顯示為中文');
+assert(CP.bossDropLabel('gold') === '💰 金幣', 'gold 顯示為中文');
+assert(!/^(rareStones|stones|gold|tickets)$/.test(CP.bossDropLabel('mat_essence')), '精魂本身查得到材料表,不會退回原始 id');
+
 // ---- 後段大陸的重複獎勵相對調高 ----
 const r1 = K.bossRepeatRewards(bossOf('c1'));
 assert(r6.gold > r1.gold && r6.stones > r1.stones, 'c6 重複獎勵高於 c1');
