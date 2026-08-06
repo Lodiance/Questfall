@@ -131,6 +131,8 @@ QF.ui.pages.inventory = {
             : C.h('span', { class: 'muted small', text: '已達強化上限' }),
           bt.maxed
             ? C.h('span', { class: 'muted small', text: '已達突破上限' })
+            : bt.levelLocked
+            ? C.h('span', { class: 'muted small', text: QF.i18n.fmt('強化至 +{cap} 才能突破', { cap }) })
             : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
                 onClick: () => C.confirmAction({
                   tier: 2, key: 'breakthrough',
