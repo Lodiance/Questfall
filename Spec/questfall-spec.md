@@ -390,6 +390,9 @@ v1.3.2 的「強化至上限才能突破」又把稀有強化石的需求推得�
 - 數值全在 `CONFIG.bossRepeat`;掉落率上限 `chanceMax` 防止後期機率溢出。
 - 實作:`progression.frontierContinent()/canRepeatBoss()/repeatBlockedReason()` 管資格,
   `combat.bossRepeatRewards()` 管獎勵表(挑戰前預覽與實際結算共用同一份,避免顯示與實得對不上)。
+- **重複擊破不計入 `char.stats.bossesKilled`**:該欄位是成就「擊破 6 個 Boss」(稱號「大陸征服者」+ 抽卡券,§20)
+  與隱藏職 `bosses_killed` 條件(§8.5)的門檻,語意都是「六個**不同**大陸」;若重複也計數,反覆重打前緣關主
+  就能刷開,等於繞過整條進度線。重複擊破另計獨立欄位 `char.stats.bossRepeatKills`,不影響任何進度判定。
 - **已知取捨**:踏入攻略塔後大陸全數關閉,而塔本身不產材料,因此塔的 100 層期間精魂/材料**沒有任何產出管道**。
   這是刻意選擇的嚴格版本(避免回頭刷),若日後塔期出現材料荒,應在**塔的獎勵表**補上,而不是放寬前緣鎖。
 
@@ -845,6 +848,7 @@ v1.3.2 的「強化至上限才能突破」又把稀有強化石的需求推得�
 | **數值** | 有效基礎 ATK **+10%**(維持舊制) |
 | **質變** | **每 2 次突破解一個詞條槽**(突破 2 / 4 各一)。詞條沿用防具套裝的效果型別(`atk_pct` / `boss_dmg` / `exp` / `gold`,§armorSets),另加 §6.8 的**穿透**;工程量小、資料結構現成 |
 
+- **「強化撞牆 → 突破 → 再強化」是強制規則,不只是命名意象(v1.3.2 修正)**:v1.3.0 訂出這個循環的意圖後,`breakthrough()` 實作上一直沒有真的檢查強化等級,導致 +0 的武器也能連續突破 5 次,循環形同虛設。v1.3.2 補上門檻:`(inst.level || 0) < enhanceCap(inst)` 時 `breakthrough()` 拒絕執行(回傳 `需先強化至目前上限才能突破`),`btInfo(inst).levelLocked` 供 UI 判斷;背包頁未達門檻時直接顯示「強化至 +N 才能突破」,不出現可點擊卻會被拒絕的突破鈕。
 - 突破滿 5 次的武器在背包與圖鑑掛 ★ 標記,並解鎖專屬 lore 文字(`data/lore.js` 現成機制)。
 - **稀有度排序驗證**(c1、係數 1.0、取各稀有度 base 上限、滿突破滿強化):
   | 稀有度 | base | 滿突上限 | 滿強化 ATK |
@@ -1074,7 +1078,7 @@ v1.3.2 的「強化至上限才能突破」又把稀有強化石的需求推得�
   "equippedWeapon": "instance_id", "activePet": null,
   "tasks": [ ...任務物件 ],
   "streak": 0, "lastDailyCheck": "date", "lastDailyLocalDate": "YYYY-MM-DD", "lastDailyTzOffset": 0,
-  "stats": { "tasksCompleted": 0, "bossesKilled": 0, "maxDayTasks": 0 }
+  "stats": { "tasksCompleted": 0, "bossesKilled": 0, "maxDayTasks": 0, "bossRepeatKills": 0 }
 }
 ```
 
