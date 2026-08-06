@@ -775,7 +775,153 @@ QF.ui.components = (() => {
     return close;
   }
 
+  /* ----- 技能說明(§7.1 效果引擎的範圍說明;公會頁與戰鬥頁共用)-----
+   * 原本只寫在 ui/pages/guild.js 的 render closure 裡,戰鬥中反而看不到技能到底做什麼。
+   * 抽到這裡的理由:同一份文案兩處顯示,若各寫一份,調效果時一定會有一邊忘了改。 */
+
+  /** 技能效果通用範圍說明,依 type 產生,新效果類型自動落到預設文字 */
+  function effectScopeText(fx) {
+    const FMT = QF.i18n.fmt, T18 = QF.i18n.t;
+    if (!fx || fx.type === 'none') return T18('純傷害,無額外效果。');
+    const nameOf = (id) => { const s = QF.systems.combat.skillById(id); return T18(s ? s.名稱 : id); };
+    const pct = (v) => Math.round((v || 0) * 100);
+    const E = {
+      debuff_amp: ['不影響本招自身,只對你「接下來 {d} 招」生效,傷害 +{p}%。', { d: fx.duration, p: pct(fx.value) }],
+      combo_stack: ['每次使用會疊加連段值,本招按目前疊加量加成;疊加會在你使用非連段技能時中斷歸零。'],
+      combo_consume: ['會吃掉目前已疊加的連段值換算成本招加成,使用後疊加歸零(打斷連段)。'],
+      self_stun: ['只影響「本招之後的下一招」,傷害 −{p}%;若連續使用本技能,每一招都會吃到硬直。', { p: pct(fx.value) }],
+      double_next: ['下一招傷害 ×2,整場戰鬥限觸發一次。'],
+      ap_refund: ['施放時有 {p}% 機率退回本招消耗的 AP,其餘機率正常扣除。', { p: pct(fx.chance) }],
+      once_per_battle: ['整場戰鬥只能使用一次,用過後本場無法再選它。'],
+      follow_up: ['只有在「上一招是{name}」時才生效,傷害 +{p}%;上一招是其他技能則無加成。', { name: nameOf(fx.after), p: pct(fx.value) }],
+      first_strike_mult: ['只有本場戰鬥的第一次出招才生效,傷害 ×{v};之後使用回到原本倍率。', { v: fx.value }],
+      ap_spent_scaling: ['依「本場已消耗的 AP」計算,每滿 {per} 點,傷害額外 +{p}%。', { per: fx.per, p: pct(fx.value) }],
+      low_ap_mult: ['只有當「本場剩餘可用 AP < {th}」時才生效,傷害 ×{v};AP 充足時無加成。', { th: fx.threshold, v: fx.value }],
+      buff_synergy: ['只有場上還有其他增益效果進行中(如破甲/詠唱的加成)才生效,額外加成疊加在原本傷害上。'],
+      vs_tower_bonus: ['只對攻略塔層主生效,額外 +{p}%;大陸 Boss 無此加成。', { p: pct(fx.value) }],
+      vs_elite_bonus: ['只對塔強化層主(每 10 層)/最終王生效,額外 +{p}%;一般層主無此加成。', { p: pct(fx.value) }],
+    }[fx.type];
+    return E ? FMT(E[0], E[1]) : T18('特殊效果,詳見技能敘述。');
+  }
+
+  /** 技能來源標籤:歸一化成「通用/教官/職業」三類(教官技能原始值含大陸 id,不適合直接當翻譯 key) */
+  function skillSrcLabel(sk) {
+    const src = sk.來源 || '';
+    if (src.indexOf('教官') === 0) return '教官';
+    if (src === '通用') return '通用';
+    return '職業';
+  }
+
+  /** 點技能彈出範圍說明(沿用圖鑑物品說明彈窗的手機/桌面雙佈局)。
+   *  opts.battle:傳入進行中的戰鬥狀態時,額外顯示「本場即時狀態」(冷卻/AP 是否付得起/預估傷害)。 */
+  function skillInfoPopup(sk, opts = {}) {
+    const FMT = QF.i18n.fmt, T18 = QF.i18n.t, K = QF.systems.combat;
+    const hits = sk.hits ? FMT(' × {n}段', { n: sk.hits }) : '';
+    const rows = [
+      h('h3', { text: sk.名稱 }),
+      h('div', { class: 'muted small', text: FMT('來源:{src} · AP{ap} · 倍率 ×{mult}{hits}',
+        { src: T18(opts.sourceLabel || skillSrcLabel(sk)), ap: sk.AP消耗, mult: sk.倍率, hits }) }),
+      h('p', { class: 'modal-msg', text: effectScopeText(sk.效果) }),
+    ];
+    const b = opts.battle;
+    if (b) { // 戰鬥中:把「這一招現在能不能用、打多少」直接講清楚,不必自己推算
+      const cd = K.cdLeft(sk.id);
+      const apLeft = b.apCap - b.apSpent;
+      const state = cd === Infinity ? T18('本場已用過,無法再使用。')
+        : cd > 0 ? FMT('冷卻中,還需 {n} 招才能再使用。', { n: cd })
+          : K.apCostOf(sk) > apLeft ? FMT('本場可用 AP 不足(需 {need},剩 {left})。', { need: K.apCostOf(sk), left: apLeft })
+            : FMT('可使用 · 預估傷害 ≈ {d}', { d: K.estimate(sk.id).toLocaleString() });
+      rows.push(h('div', { class: 'cost-box' }, [
+        h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: T18('本場狀態') }), h('span', { class: 'cost-v', text: state })]),
+        h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: T18('本場 AP') }),
+          h('span', { class: 'cost-v', text: `${b.apSpent} / ${b.apCap}` })]),
+      ]));
+    }
+    rows.push(h('div', { class: 'form-actions' }, [h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
+    const close = modal(h('div', { class: 'form' }, rows), { fullPage: true, title: '技能說明' });
+    return close;
+  }
+
+  /* ----- Boss 情報(挑戰前完整揭露,§6.4)-----
+   * 舊版大陸頁只顯示 HP 與建議等級,防禦力(§6.8 直接決定你的實際輸出)、獎勵內容、
+   * 掉落的圖紙/防具全都要打完才知道 —— 玩家沒有足夠資訊決定「現在該不該打」。 */
+
+  /** 材料/圖紙/防具的顯示名稱與圖示(資料層查表,查不到就退回 id) */
+  function bossDropLabel(id) {
+    const m = (QF.data.MATERIALS || {})[id];
+    if (m) return (m.圖示 || '') + ' ' + m.名稱;
+    const r = QF.systems.forge.recipeById(id);
+    if (r) return '📜 ' + r.名稱;
+    const it = QF.systems.forge.itemRef(id);
+    if (it) return (it.圖示 || '') + ' ' + it.名稱;
+    return id;
+  }
+
+  /**
+   * Boss 情報彈窗。boss:BOSSES 條目(或塔層 towerBossInfo 結果)。
+   * opts.repeat:true 表示這是「重複挑戰」,獎勵改顯示重複掉落表。
+   * opts.onFight:有值時顯示「挑戰」鈕。
+   */
+  function bossInfoPopup(boss, opts = {}) {
+    const CFG = QF.data.CONFIG, FMT = QF.i18n.fmt, T18 = QF.i18n.t;
+    const P = QF.systems.progression, c = QF.core.state.char();
+    let close = () => {};
+    const def = boss.def || 0;
+    const mit = Math.round(CFG.combat.mitigation(def) * 100);
+    const apCap = opts.apCap != null ? opts.apCap : (CFG.apCapPerBattle.continentBoss || 80);
+    const atk = P.totalATK();
+
+    const kv = (k, v, cls) => h('tr', {}, [h('td', { class: 'cx-k', text: k }), h('td', { class: 'cx-v' + (cls ? ' ' + cls : ''), text: v })]);
+    const stat = h('table', { class: 'cx-table' });
+    [
+      kv('HP', boss.hp.toLocaleString()),
+      kv('防禦力', def ? FMT('{d}(全傷害 −{p}%)', { d: def, p: mit }) : '—'),
+      boss.預期等級 ? kv('建議等級', 'Lv.' + boss.預期等級) : null,
+      kv('本場 AP 上限', String(apCap)),
+      kv('你的總攻擊力', atk.toLocaleString()),
+      kv('目前戰意(AP)', String(c.ap), c.ap < apCap ? 'cx-atk' : ''),
+    ].filter(Boolean).forEach((r) => stat.appendChild(r));
+
+    const box = [
+      h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+      h('div', { class: 'cx-icon', text: boss.圖示 || '☠' }),
+      h('div', { class: 'cx-name', text: boss.名稱 }),
+      h('div', { class: 'cx-sub' }, [h('span', { class: 'muted small', text: opts.subtitle || '大陸關主' })]),
+      h('h3', { text: '戰鬥情報' }), stat,
+    ];
+
+    // 獎勵明細:首戰給全額,重複挑戰只給消耗品(§6.6)
+    const rew = opts.rewards || boss.獎勵 || {};
+    const rows = [];
+    const add = (k, v) => { if (v) rows.push(h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: k }), h('span', { class: 'cost-v', text: v })])); };
+    add('💰 金幣', rew.gold ? '+' + rew.gold.toLocaleString() : '');
+    add('🪨 強化石', rew.stones ? '+' + rew.stones : '');
+    add('💠 稀有強化石', rew.rareStones ? '+' + rew.rareStones : '');
+    if (!opts.repeat) add('🎟 抽卡券', '+' + (rew.tickets || CFG.gacha.ticketRewards.continentBoss));
+    for (const m in (rew.materials || {})) add(bossDropLabel(m), '+' + rew.materials[m]);
+    if (!opts.repeat && rew.blueprint) add(bossDropLabel(rew.blueprint), '×1');
+    if (!opts.repeat && rew.armorSet && rew.armorSet.length) {
+      add('🛡 防具(隨機 1 件)', FMT('{p}% 機率', { p: Math.round(CFG.armorPieceDropRate * 100) }));
+      rew.armorSet.forEach((r) => add('　' + bossDropLabel(r), '—'));
+    }
+    if (rew.chance) { // 重複挑戰的機率型掉落
+      for (const m in rew.chance) add(bossDropLabel(m), FMT('{p}% 機率', { p: Math.round(rew.chance[m] * 100) }));
+    }
+    box.push(h('h3', { text: opts.repeat ? '重複挑戰獎勵' : '首次擊破獎勵' }));
+    box.push(rows.length ? h('div', { class: 'cost-box' }, rows) : h('div', { class: 'muted small', text: '無' }));
+    if (opts.note) box.push(h('p', { class: 'muted small', text: opts.note }));
+
+    const acts = [];
+    if (opts.onFight) acts.push(h('button', { class: 'btn danger', text: opts.fightText || '挑戰', onClick: () => { close(); opts.onFight(); } }));
+    acts.push(h('button', { class: 'btn' + (opts.onFight ? ' ghost' : ' primary'), text: '關閉', onClick: () => close() }));
+    box.push(h('div', { class: 'rp-actions' }, acts));
+
+    close = modal(box, { fullPage: true, title: 'Boss 情報', className: 'codex-pop boss-pop' });
+    return close;
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
-    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete };
+    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete,
+    effectScopeText, skillSrcLabel, skillInfoPopup, bossInfoPopup, bossDropLabel };
 })();

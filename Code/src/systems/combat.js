@@ -52,7 +52,7 @@ QF.systems.combat = (() => {
   /** 開戰(§6.4) */
   function start(bossRef) {
     const c = char();
-    let boss, cap;
+    let boss, cap, repeat = false;
     if (bossRef.kind === 'tower') {
       if (!c.tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
       const info = towerBossInfo(bossRef.floor);
@@ -62,12 +62,17 @@ QF.systems.combat = (() => {
       boss = resolveBoss(bossRef);
       if (!boss) return { ok: false, msg: '找不到 Boss' };
       const cs = c.continents[boss.大陸];
-      if (cs && cs.bossDefeated) return { ok: false, msg: '此 Boss 已擊破' };
+      // §6.6.2 已擊破 → 只有「進度前緣」的大陸可重複挑戰
+      if (cs && cs.bossDefeated) {
+        const why = QF.systems.progression.repeatBlockedReason(boss.大陸);
+        if (why) return { ok: false, msg: why };
+        repeat = true;
+      }
       cap = (C().apCapPerBattle.continentBoss) || 80;
     }
     lastResult = null; // 新戰鬥開始 → 丟掉上一場的結算畫面
     battle = {
-      bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
+      bossRef, boss, repeat, bossHp: boss.hp, maxHp: boss.hp,
       baseDef: boss.def || 0, defDown: 0,   // §6.8 目標防禦力與目前減防量
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
@@ -273,11 +278,19 @@ QF.systems.combat = (() => {
     return { ok: true, dmg, dot: dotDmg, bossHp: battle.bossHp, result };
   }
 
+  /** 塔層獎勵(§6.6、§9.4)。獨立成函式:挑戰前的情報預覽與實際結算共用同一份公式,
+   *  否則預覽與實得會在調數值時悄悄對不上。 */
+  function towerRewards(info) {
+    return { gold: Math.round(info.hp * 0.04), stones: 5 + info.floor,
+      rareStones: (info.tier === 'big' || info.tier === 'final') ? 2 : (info.tier === 'mid' ? 1 : 0),
+      tickets: info.tickets };
+  }
+
   /** 塔層勝利結算(§6.6、§2.4):推進層數、給塔券/資源 */
   function settleTowerVictory() {
     const c = char(); const info = battle.boss.tower;
     c.ap = Math.max(0, c.ap - battle.apSpent);
-    const rew = { gold: Math.round(info.hp * 0.04), stones: 5 + info.floor, rareStones: (info.tier === 'big' || info.tier === 'final') ? 2 : (info.tier === 'mid' ? 1 : 0), tickets: info.tickets };
+    const rew = towerRewards(info);
     c.gold += rew.gold; c.stones += rew.stones; c.rareStones += rew.rareStones;
     c.tickets.tower = (c.tickets.tower || 0) + info.tickets;
     let final = false;
@@ -291,13 +304,70 @@ QF.systems.combat = (() => {
     return res;
   }
 
+  /**
+   * §6.6.2 重複挑戰的獎勵表(挑戰前預覽與實際結算共用)。
+   * 只給消耗品:圖紙/防具/抽卡券是進度物件,可重複取得會破壞抽卡與製作的稀缺性。
+   * `chance` 欄位交給 UI 顯示機率,實際擲骰在 rollRepeatRewards()。
+   */
+  function bossRepeatRewards(boss) {
+    const R = C().bossRepeat;
+    const rank = QF.systems.progression.continentRank(boss.大陸);
+    const k = 1 + rank * R.rankBonus;                  // 後段大陸的重複獎勵相應調高
+    const base = boss.獎勵 || {};
+    const out = {
+      gold: Math.round((base.gold || 0) * R.ratio.gold * k),
+      stones: Math.round((base.stones || 0) * R.ratio.stones * k),
+      materials: {}, chance: {},
+    };
+    for (const m in (base.materials || {})) {
+      if (R.chance[m] != null) continue;               // 機率型的走 chance,不按比例給
+      const n = Math.round(base.materials[m] * R.ratio.materials * k);
+      if (n > 0) out.materials[m] = n;
+    }
+    for (const id in R.chance) out.chance[id] = Math.min(R.chanceMax, R.chance[id] + rank * R.chanceRankBonus);
+    return out;
+  }
+
+  /** 依 bossRepeatRewards 的機率欄位擲骰,回傳「實際掉到」的獎勵(結算用) */
+  function rollRepeatRewards(boss) {
+    const rew = bossRepeatRewards(boss);
+    const got = { gold: rew.gold, stones: rew.stones, rareStones: 0, materials: Object.assign({}, rew.materials) };
+    for (const id in rew.chance) {
+      if (Math.random() >= rew.chance[id]) continue;
+      if (id === 'rareStones') got.rareStones += 1;
+      else got.materials[id] = (got.materials[id] || 0) + 1;
+    }
+    return got;
+  }
+
+  /** 重複挑戰勝利結算(§6.6.2):只發消耗品,不動世界進度(已征服標記/職業解鎖等都不重跑) */
+  function settleRepeatVictory() {
+    const c = char(); const boss = battle.boss;
+    c.ap = Math.max(0, c.ap - battle.apSpent);
+    const rew = rollRepeatRewards(boss);
+    c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m];
+    // 重複擊破「不」計入 stats.bossesKilled:該欄位是進度指標,被成就「擊破 6 個 Boss」
+    // (給稱號『大陸征服者』+ 抽卡券)與隱藏職 bosses_killed 條件當門檻,語意是「六個不同大陸」。
+    // 若重複也計數,重打前緣關主幾次就能刷開,等於繞過整條進度。另計一個獨立計數器保留紀錄。
+    c.stats.bossRepeatKills = (c.stats.bossRepeatKills || 0) + 1;
+    const res = { result: 'win', repeat: true, rewards: rew, boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res;
+    if (QF.systems.achievements) QF.systems.achievements.refresh();
+    QF.core.state.persist(); QF.core.events.emit('battle:end', res);
+    return res;
+  }
+
   /** 勝利結算(§6.6) */
   function settleVictory() {
     if (!battle) return null;
     if (battle.bossRef.kind === 'tower') return settleTowerVictory();
+    if (battle.repeat) return settleRepeatVictory();
     const c = char(); const boss = battle.boss; const cid = boss.大陸;
     c.ap = Math.max(0, c.ap - battle.apSpent);
-    const rew = boss.獎勵 || {};
+    // 淺拷貝:底下 armorDropped 會寫進這個物件,直接用 boss.獎勵 會污染 data 層的常量
+    const rew = Object.assign({}, boss.獎勵 || {});
     c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
@@ -354,7 +424,7 @@ QF.systems.combat = (() => {
   function clearResult() { lastResult = null; }
 
   return { start, useSkill, estimate, retreat, settle, settleVictory, settleDefeat, clearResult,
-           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef,
-           loadout, skillById, towerBossInfo, effectHandlers,
+           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef, apCostOf,
+           loadout, skillById, towerBossInfo, towerRewards, bossRepeatRewards, effectHandlers,
            get battle() { return battle; }, get lastResult() { return lastResult; } };
 })();

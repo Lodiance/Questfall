@@ -278,6 +278,12 @@ p { margin: 0 0 8px; }
 .cx-v { text-align: right; color: var(--text); }
 .cx-v.cx-atk { color: var(--gold); font-weight: 600; }
 .cx-v.cx-bad { color: var(--danger); }
+/* Boss 情報彈窗(§6.4 挑戰前完整揭露):沿用圖鑑彈窗骨架,左對齊清單 + 多顆按鈕 */
+.boss-pop { max-width: 360px; }
+.boss-pop h3 { text-align: left; margin: 16px 0 8px; font-size: 14px; }
+.boss-pop .cost-box { text-align: left; }
+.boss-pop .rp-actions { gap: 8px; }
+.boss-info-btn { flex: none; padding: 5px 10px; font-size: 12px; }
 /* 好友展示徽章(§21.4) */
 .lb-badges { display: inline-flex; gap: 2px; }
 .lb-badge { font-size: 13px; cursor: pointer; }

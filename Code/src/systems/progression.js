@@ -201,6 +201,34 @@ QF.systems.progression = (() => {
     }
   }
 
+  /* ----- §6.6.2 大陸關主重複挑戰(v1.3.3)-----
+   * 規則:首殺後可重複挑戰,不限次數也不遞減獎勵(AP 本身即節流);
+   * 但只有「進度前緣」的那一個大陸開放 —— 一旦更後面的大陸關主被首次擊破,
+   * 或任一塔層主被首次通關,先前所有大陸即關閉重複挑戰。 */
+
+  /** 大陸在 CONTINENTS 中的序位(0..5);未知大陸回 0 */
+  function continentRank(cid) { return Math.max(0, CONTS().findIndex((x) => x.id === cid)); }
+
+  /** 目前唯一可重複挑戰的大陸 id;無(或已踏入攻略塔)回 null */
+  function frontierContinent() {
+    const c = char();
+    if ((c.tower && c.tower.clearedFloors) > 0) return null; // 進塔後大陸全數關閉
+    let last = null;
+    CONTS().forEach((ct) => { const st = c.continents[ct.id]; if (st && st.bossDefeated) last = ct.id; });
+    return last;
+  }
+  function canRepeatBoss(cid) { return !!cid && frontierContinent() === cid; }
+
+  /** 重複挑戰不可用的原因(給 UI 顯示;可挑戰時回 null) */
+  function repeatBlockedReason(cid) {
+    const c = char();
+    const st = c.continents[cid];
+    if (!st || !st.bossDefeated) return null;              // 還沒首殺,不是重複挑戰的情境
+    if (canRepeatBoss(cid)) return null;
+    if ((c.tower && c.tower.clearedFloors) > 0) return '已踏入攻略塔,大陸關主不再開放重複挑戰';
+    return '已推進到更後面的大陸,此關主不再開放重複挑戰';
+  }
+
   /** 隱藏職業入手判定(§8.5;一律 c4 後才觸發,技能線 v1 佔位) */
   function checkHiddenClassUnlock() {
     const c = char();
@@ -221,5 +249,6 @@ QF.systems.progression = (() => {
 
   return { gainExp, titleForLevel, currentTitle, totalATK, activeArmorSetId, armorSetBonus, ensureContinent, isUnlocked,
            addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,
-           updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock };
+           updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock,
+           continentRank, frontierContinent, canRepeatBoss, repeatBlockedReason };
 })();

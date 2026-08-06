@@ -290,6 +290,12 @@ p { margin: 0 0 8px; }
 .cx-v { text-align: right; color: var(--text); }
 .cx-v.cx-atk { color: var(--gold); font-weight: 600; }
 .cx-v.cx-bad { color: var(--danger); }
+/* Boss 情報彈窗(§6.4 挑戰前完整揭露):沿用圖鑑彈窗骨架,左對齊清單 + 多顆按鈕 */
+.boss-pop { max-width: 360px; }
+.boss-pop h3 { text-align: left; margin: 16px 0 8px; font-size: 14px; }
+.boss-pop .cost-box { text-align: left; }
+.boss-pop .rp-actions { gap: 8px; }
+.boss-info-btn { flex: none; padding: 5px 10px; font-size: 12px; }
 /* 好友展示徽章(§21.4) */
 .lb-badges { display: inline-flex; gap: 2px; }
 .lb-badge { font-size: 13px; cursor: pointer; }
@@ -1024,6 +1030,31 @@ QF.i18n = (() => {
     已卸下武器: 'Weapon unequipped', 已卸下防具: 'Armor unequipped',
     '突破成功!': 'Breakthrough success!', '合成成功!': 'Combine success!',
     已達強化上限: 'Enhance limit reached', 已達突破上限: 'Breakthrough limit reached',
+    本場狀態: 'This battle', '本場 AP': 'Battle AP',
+    /* Boss 情報 / 重複挑戰(§6.4、§6.6.2) */
+    情報: 'Intel', 再戰: 'Fight again', 戰鬥情報: 'Battle intel', 'Boss 情報': 'Boss intel',
+    首次擊破獎勵: 'First-kill rewards', 重複挑戰獎勵: 'Re-challenge rewards',
+    防禦力: 'Defense', 建議等級: 'Recommended level', '本場 AP 上限': 'AP cap this battle',
+    你的總攻擊力: 'Your total attack', '目前戰意(AP)': 'Current AP',
+    '🛡 防具(隨機 1 件)': '🛡 Armor (1 random piece)',
+    '這次沒有掉落。': 'Nothing dropped this time.',
+    '重複挑戰不再給圖紙/防具/抽卡券,只給消耗性素材。':
+      'Re-challenges no longer grant blueprints, armor, or tickets — consumable materials only.',
+    '可重複挑戰(不限次數)。推進到下個大陸或踏入攻略塔後,此關主將關閉重複挑戰。':
+      'Re-challengeable, with no limit. Beating the next continent’s boss or entering the Tower closes this one for good.',
+    '已踏入攻略塔,大陸關主不再開放重複挑戰': 'You have entered the Tower — continent bosses can no longer be re-challenged',
+    '已推進到更後面的大陸,此關主不再開放重複挑戰': 'You have pushed past this continent — its boss can no longer be re-challenged',
+    '探索度達 90% 後開放挑戰。': 'Unlocks at 90% exploration.',
+    '再次擊破 {n}!': 'Defeated {n} again!',
+    '{d}(全傷害 −{p}%)': '{d} (−{p}% to all damage)',
+    ' · 防禦 {d}(−{p}%)': ' · DEF {d} (−{p}%)',
+    '{p}% 機率': '{p}% chance',
+    '攻略塔 第 {n} 層 · {label}': 'Tower floor {n} · {label}',
+    '本層探索度達 {n}% 後開放挑戰。': 'Unlocks at {n}% exploration on this floor.',
+    '本場已用過,無法再使用。': 'Already used this battle — unavailable.',
+    '冷卻中,還需 {n} 招才能再使用。': 'On cooldown — {n} more strike(s) before it is ready.',
+    '本場可用 AP 不足(需 {need},剩 {left})。': 'Not enough AP this battle (needs {need}, {left} left).',
+    '可使用 · 預估傷害 ≈ {d}': 'Ready · est. damage ≈ {d}',
     需先強化至目前上限才能突破: 'Enhance to the current limit before breaking through',
     '強化至 +{cap} 才能突破': 'Enhance to +{cap} to break through',
 
@@ -1688,6 +1719,22 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.3.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去':
+      'Continent bosses can be re-challenged after you beat them — no limit on how often, and the rewards never shrink, so there is somewhere to go when you want extra fights for materials',
+    '重複挑戰只掉消耗品(金幣、強化石、鐵料皮革,以及低機率的稀有強化石與精魂),不會再掉圖紙、防具或抽卡券':
+      'Re-challenges drop consumables only (gold, enhance stones, iron and leather, plus a small chance of rare enhance stones and essence) — never blueprints, armor, or summon tickets',
+    '重複挑戰只開放在「你目前推進到的那個大陸」:一旦打通下一個大陸的關主、或踏進攻略塔,先前的關主就會關閉再戰,不能回頭挑軟的打':
+      'Re-challenging is only available on the continent you have currently pushed to: once you beat the next continent’s boss or enter the Tower, earlier bosses close for good — no farming easier targets',
+    '越後面的大陸,重複挑戰的獎勵越好':
+      'The further along the continent, the better its re-challenge rewards',
+    '關主挑戰前新增「情報」按鈕:防禦力與實際減傷、建議等級、本場 AP 上限、你的攻擊力與戰意,還有完整的獎勵明細,全部打之前就看得到':
+      'Bosses gain an "Intel" button you can open before fighting: defense and the damage reduction it actually causes, recommended level, the AP cap for the battle, your attack and current AP, plus the full reward breakdown',
+    '戰鬥中每個技能格新增 ⓘ 說明:看得到這招的實際效果範圍,以及本場的冷卻、AP 夠不夠、預估傷害':
+      'Every skill slot in battle gains an ⓘ info button showing exactly what the skill does, plus its cooldown, whether you can afford it, and its estimated damage this battle',
+    '修正部分職業(秘術師、月蝕)的技能 AP 折扣沒有反映在戰鬥技能格上,導致明明付得起的技能被顯示成不能用':
+      'Fixed AP discounts for some classes (Mage, Eclipse) not being applied to the battle skill grid, which greyed out skills you could actually afford',
+
     /* ---- Changelog v1.3.2(data/changelog.js;每次新增版本記得補譯)---- */
     '武器突破改為必須先把當前強化上限「打滿」才能進行下一次突破,不再能用低強化等級的武器連續突破':
       'Weapon breakthroughs now require maxing out the current enhancement cap first — you can no longer chain breakthroughs on a weapon that is still under-enhanced',
@@ -1763,7 +1810,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.2',
+  version: '1.3.3',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1889,6 +1936,22 @@ QF.data.CONFIG = {
   apCapPerBattle: { continentBoss: 80, tower: (floor) => Math.round(80 * (1 + floor * 0.03)) }, // §6.1 每場可投入 AP 上限(塔隨層數放寬)
   apLossRate: { continentBoss: 0.10, towerNormal: 0.15, towerMid: 0.18, towerElite: 0.20 }, // §6.5
   mainClassWeaponBossBonus: 0.10, // §8.2 本職武器 Boss 戰 +10%
+
+  /* §6.6.2 大陸關主重複挑戰(v1.3.3)
+   * 不設每日次數上限、也不遞減:AP 只從完成現實任務取得(§0 唯一輸入),
+   * 它本身就是最誠實的節流閥 —— 再加日限只會變成「記得上線點一下」的簽到壓力。
+   * 改以「進度前緣」限制:只有最後擊破的那個大陸可重複打,一旦更後面的關主或
+   * 任一塔層主被首次通關,先前所有大陸即關閉(避免挑軟柿子刷素材)。
+   * 掉落只給消耗品:圖紙/防具/抽卡券是進度物件,可重複取得會破壞抽卡與製作的稀缺性。 */
+  bossRepeat: {
+    ratio: { gold: 0.18, stones: 0.25, materials: 0.30 }, // 相對首殺獎勵的比例
+    rankBonus: 0.06,        // 每往後一個大陸,上述比例再 +6%(後段大陸的重複獎勵相應調高)
+    // 機率型掉落:精魂與稀有強化石是全遊戲唯二沒有再生管道的資源(首殺 24 顆用完就沒有),
+    // 且 v1.3.2 的「強化滿上限才能突破」把稀有石需求推得更高,這裡是它們的長期faucet。
+    chance: { rareStones: 0.35, mat_essence: 0.20 },
+    chanceRankBonus: 0.03,  // 機率同樣隨大陸序遞增
+    chanceMax: 0.60,
+  },
 
   /* §6.8 Boss 防禦力(v1.3.0):百分比減傷 defK/(defK+DEF)。
    * 不用減法(傷害−DEF)是因為多段技能每段都會被扣一次,會直接廢掉影舞者/幻刃/遊俠整條技能線。
@@ -2071,6 +2134,15 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.3.3': [
+    '大陸關主打贏後可以「再戰」了:次數不限、獎勵也不會越打越少,讓你想多打幾場收集素材時有地方去',
+    '重複挑戰只掉消耗品(金幣、強化石、鐵料皮革,以及低機率的稀有強化石與精魂),不會再掉圖紙、防具或抽卡券',
+    '重複挑戰只開放在「你目前推進到的那個大陸」:一旦打通下一個大陸的關主、或踏進攻略塔,先前的關主就會關閉再戰,不能回頭挑軟的打',
+    '越後面的大陸,重複挑戰的獎勵越好',
+    '關主挑戰前新增「情報」按鈕:防禦力與實際減傷、建議等級、本場 AP 上限、你的攻擊力與戰意,還有完整的獎勵明細,全部打之前就看得到',
+    '戰鬥中每個技能格新增 ⓘ 說明:看得到這招的實際效果範圍,以及本場的冷卻、AP 夠不夠、預估傷害',
+    '修正部分職業(秘術師、月蝕)的技能 AP 折扣沒有反映在戰鬥技能格上,導致明明付得起的技能被顯示成不能用',
+  ],
   '1.3.2': [
     '武器突破改為必須先把當前強化上限「打滿」才能進行下一次突破,不再能用低強化等級的武器連續突破',
   ],
@@ -3904,6 +3976,34 @@ QF.systems.progression = (() => {
     }
   }
 
+  /* ----- §6.6.2 大陸關主重複挑戰(v1.3.3)-----
+   * 規則:首殺後可重複挑戰,不限次數也不遞減獎勵(AP 本身即節流);
+   * 但只有「進度前緣」的那一個大陸開放 —— 一旦更後面的大陸關主被首次擊破,
+   * 或任一塔層主被首次通關,先前所有大陸即關閉重複挑戰。 */
+
+  /** 大陸在 CONTINENTS 中的序位(0..5);未知大陸回 0 */
+  function continentRank(cid) { return Math.max(0, CONTS().findIndex((x) => x.id === cid)); }
+
+  /** 目前唯一可重複挑戰的大陸 id;無(或已踏入攻略塔)回 null */
+  function frontierContinent() {
+    const c = char();
+    if ((c.tower && c.tower.clearedFloors) > 0) return null; // 進塔後大陸全數關閉
+    let last = null;
+    CONTS().forEach((ct) => { const st = c.continents[ct.id]; if (st && st.bossDefeated) last = ct.id; });
+    return last;
+  }
+  function canRepeatBoss(cid) { return !!cid && frontierContinent() === cid; }
+
+  /** 重複挑戰不可用的原因(給 UI 顯示;可挑戰時回 null) */
+  function repeatBlockedReason(cid) {
+    const c = char();
+    const st = c.continents[cid];
+    if (!st || !st.bossDefeated) return null;              // 還沒首殺,不是重複挑戰的情境
+    if (canRepeatBoss(cid)) return null;
+    if ((c.tower && c.tower.clearedFloors) > 0) return '已踏入攻略塔,大陸關主不再開放重複挑戰';
+    return '已推進到更後面的大陸,此關主不再開放重複挑戰';
+  }
+
   /** 隱藏職業入手判定(§8.5;一律 c4 後才觸發,技能線 v1 佔位) */
   function checkHiddenClassUnlock() {
     const c = char();
@@ -3924,7 +4024,8 @@ QF.systems.progression = (() => {
 
   return { gainExp, titleForLevel, currentTitle, totalATK, activeArmorSetId, armorSetBonus, ensureContinent, isUnlocked,
            addExplore, setContinent, startChallenge, checkChallenge, checkInstructorTrial,
-           updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock };
+           updateInstructorTrial, onTaskCompleted, onBossDefeated, checkHiddenClassUnlock,
+           continentRank, frontierContinent, canRepeatBoss, repeatBlockedReason };
 })();
 
 /* ===== systems/combat.js ===== */
@@ -3982,7 +4083,7 @@ QF.systems.combat = (() => {
   /** 開戰(§6.4) */
   function start(bossRef) {
     const c = char();
-    let boss, cap;
+    let boss, cap, repeat = false;
     if (bossRef.kind === 'tower') {
       if (!c.tower.unlocked) return { ok: false, msg: '攻略塔尚未解鎖' };
       const info = towerBossInfo(bossRef.floor);
@@ -3992,12 +4093,17 @@ QF.systems.combat = (() => {
       boss = resolveBoss(bossRef);
       if (!boss) return { ok: false, msg: '找不到 Boss' };
       const cs = c.continents[boss.大陸];
-      if (cs && cs.bossDefeated) return { ok: false, msg: '此 Boss 已擊破' };
+      // §6.6.2 已擊破 → 只有「進度前緣」的大陸可重複挑戰
+      if (cs && cs.bossDefeated) {
+        const why = QF.systems.progression.repeatBlockedReason(boss.大陸);
+        if (why) return { ok: false, msg: why };
+        repeat = true;
+      }
       cap = (C().apCapPerBattle.continentBoss) || 80;
     }
     lastResult = null; // 新戰鬥開始 → 丟掉上一場的結算畫面
     battle = {
-      bossRef, boss, bossHp: boss.hp, maxHp: boss.hp,
+      bossRef, boss, repeat, bossHp: boss.hp, maxHp: boss.hp,
       baseDef: boss.def || 0, defDown: 0,   // §6.8 目標防禦力與目前減防量
       apCap: Math.min(c.ap, cap), apSpent: 0,
       strikeCount: 0, comboStack: 0, pendingSelfStun: 0, pendingDouble: false,
@@ -4203,11 +4309,19 @@ QF.systems.combat = (() => {
     return { ok: true, dmg, dot: dotDmg, bossHp: battle.bossHp, result };
   }
 
+  /** 塔層獎勵(§6.6、§9.4)。獨立成函式:挑戰前的情報預覽與實際結算共用同一份公式,
+   *  否則預覽與實得會在調數值時悄悄對不上。 */
+  function towerRewards(info) {
+    return { gold: Math.round(info.hp * 0.04), stones: 5 + info.floor,
+      rareStones: (info.tier === 'big' || info.tier === 'final') ? 2 : (info.tier === 'mid' ? 1 : 0),
+      tickets: info.tickets };
+  }
+
   /** 塔層勝利結算(§6.6、§2.4):推進層數、給塔券/資源 */
   function settleTowerVictory() {
     const c = char(); const info = battle.boss.tower;
     c.ap = Math.max(0, c.ap - battle.apSpent);
-    const rew = { gold: Math.round(info.hp * 0.04), stones: 5 + info.floor, rareStones: (info.tier === 'big' || info.tier === 'final') ? 2 : (info.tier === 'mid' ? 1 : 0), tickets: info.tickets };
+    const rew = towerRewards(info);
     c.gold += rew.gold; c.stones += rew.stones; c.rareStones += rew.rareStones;
     c.tickets.tower = (c.tickets.tower || 0) + info.tickets;
     let final = false;
@@ -4221,13 +4335,70 @@ QF.systems.combat = (() => {
     return res;
   }
 
+  /**
+   * §6.6.2 重複挑戰的獎勵表(挑戰前預覽與實際結算共用)。
+   * 只給消耗品:圖紙/防具/抽卡券是進度物件,可重複取得會破壞抽卡與製作的稀缺性。
+   * `chance` 欄位交給 UI 顯示機率,實際擲骰在 rollRepeatRewards()。
+   */
+  function bossRepeatRewards(boss) {
+    const R = C().bossRepeat;
+    const rank = QF.systems.progression.continentRank(boss.大陸);
+    const k = 1 + rank * R.rankBonus;                  // 後段大陸的重複獎勵相應調高
+    const base = boss.獎勵 || {};
+    const out = {
+      gold: Math.round((base.gold || 0) * R.ratio.gold * k),
+      stones: Math.round((base.stones || 0) * R.ratio.stones * k),
+      materials: {}, chance: {},
+    };
+    for (const m in (base.materials || {})) {
+      if (R.chance[m] != null) continue;               // 機率型的走 chance,不按比例給
+      const n = Math.round(base.materials[m] * R.ratio.materials * k);
+      if (n > 0) out.materials[m] = n;
+    }
+    for (const id in R.chance) out.chance[id] = Math.min(R.chanceMax, R.chance[id] + rank * R.chanceRankBonus);
+    return out;
+  }
+
+  /** 依 bossRepeatRewards 的機率欄位擲骰,回傳「實際掉到」的獎勵(結算用) */
+  function rollRepeatRewards(boss) {
+    const rew = bossRepeatRewards(boss);
+    const got = { gold: rew.gold, stones: rew.stones, rareStones: 0, materials: Object.assign({}, rew.materials) };
+    for (const id in rew.chance) {
+      if (Math.random() >= rew.chance[id]) continue;
+      if (id === 'rareStones') got.rareStones += 1;
+      else got.materials[id] = (got.materials[id] || 0) + 1;
+    }
+    return got;
+  }
+
+  /** 重複挑戰勝利結算(§6.6.2):只發消耗品,不動世界進度(已征服標記/職業解鎖等都不重跑) */
+  function settleRepeatVictory() {
+    const c = char(); const boss = battle.boss;
+    c.ap = Math.max(0, c.ap - battle.apSpent);
+    const rew = rollRepeatRewards(boss);
+    c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
+    const mats = c.inventory.materials || (c.inventory.materials = {});
+    for (const m in rew.materials) mats[m] = (mats[m] || 0) + rew.materials[m];
+    // 重複擊破「不」計入 stats.bossesKilled:該欄位是進度指標,被成就「擊破 6 個 Boss」
+    // (給稱號『大陸征服者』+ 抽卡券)與隱藏職 bosses_killed 條件當門檻,語意是「六個不同大陸」。
+    // 若重複也計數,重打前緣關主幾次就能刷開,等於繞過整條進度。另計一個獨立計數器保留紀錄。
+    c.stats.bossRepeatKills = (c.stats.bossRepeatKills || 0) + 1;
+    const res = { result: 'win', repeat: true, rewards: rew, boss, bossRef: battle.bossRef };
+    battle = null; lastResult = res;
+    if (QF.systems.achievements) QF.systems.achievements.refresh();
+    QF.core.state.persist(); QF.core.events.emit('battle:end', res);
+    return res;
+  }
+
   /** 勝利結算(§6.6) */
   function settleVictory() {
     if (!battle) return null;
     if (battle.bossRef.kind === 'tower') return settleTowerVictory();
+    if (battle.repeat) return settleRepeatVictory();
     const c = char(); const boss = battle.boss; const cid = boss.大陸;
     c.ap = Math.max(0, c.ap - battle.apSpent);
-    const rew = boss.獎勵 || {};
+    // 淺拷貝:底下 armorDropped 會寫進這個物件,直接用 boss.獎勵 會污染 data 層的常量
+    const rew = Object.assign({}, boss.獎勵 || {});
     c.gold += rew.gold || 0; c.stones += rew.stones || 0; c.rareStones += rew.rareStones || 0;
     c.tickets[cid] = (c.tickets[cid] || 0) + (rew.tickets || C().gacha.ticketRewards.continentBoss);
     if (rew.blueprint) { const bps = c.inventory.blueprints || (c.inventory.blueprints = []); if (!bps.includes(rew.blueprint)) bps.push(rew.blueprint); } // §9.8
@@ -4284,8 +4455,8 @@ QF.systems.combat = (() => {
   function clearResult() { lastResult = null; }
 
   return { start, useSkill, estimate, retreat, settle, settleVictory, settleDefeat, clearResult,
-           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef,
-           loadout, skillById, towerBossInfo, effectHandlers,
+           rest, canRest, cdLeft, onCooldown, skillReady, cdOf, effectiveDef, apCostOf,
+           loadout, skillById, towerBossInfo, towerRewards, bossRepeatRewards, effectHandlers,
            get battle() { return battle; }, get lastResult() { return lastResult; } };
 })();
 
@@ -7112,9 +7283,155 @@ QF.ui.components = (() => {
     return close;
   }
 
+  /* ----- 技能說明(§7.1 效果引擎的範圍說明;公會頁與戰鬥頁共用)-----
+   * 原本只寫在 ui/pages/guild.js 的 render closure 裡,戰鬥中反而看不到技能到底做什麼。
+   * 抽到這裡的理由:同一份文案兩處顯示,若各寫一份,調效果時一定會有一邊忘了改。 */
+
+  /** 技能效果通用範圍說明,依 type 產生,新效果類型自動落到預設文字 */
+  function effectScopeText(fx) {
+    const FMT = QF.i18n.fmt, T18 = QF.i18n.t;
+    if (!fx || fx.type === 'none') return T18('純傷害,無額外效果。');
+    const nameOf = (id) => { const s = QF.systems.combat.skillById(id); return T18(s ? s.名稱 : id); };
+    const pct = (v) => Math.round((v || 0) * 100);
+    const E = {
+      debuff_amp: ['不影響本招自身,只對你「接下來 {d} 招」生效,傷害 +{p}%。', { d: fx.duration, p: pct(fx.value) }],
+      combo_stack: ['每次使用會疊加連段值,本招按目前疊加量加成;疊加會在你使用非連段技能時中斷歸零。'],
+      combo_consume: ['會吃掉目前已疊加的連段值換算成本招加成,使用後疊加歸零(打斷連段)。'],
+      self_stun: ['只影響「本招之後的下一招」,傷害 −{p}%;若連續使用本技能,每一招都會吃到硬直。', { p: pct(fx.value) }],
+      double_next: ['下一招傷害 ×2,整場戰鬥限觸發一次。'],
+      ap_refund: ['施放時有 {p}% 機率退回本招消耗的 AP,其餘機率正常扣除。', { p: pct(fx.chance) }],
+      once_per_battle: ['整場戰鬥只能使用一次,用過後本場無法再選它。'],
+      follow_up: ['只有在「上一招是{name}」時才生效,傷害 +{p}%;上一招是其他技能則無加成。', { name: nameOf(fx.after), p: pct(fx.value) }],
+      first_strike_mult: ['只有本場戰鬥的第一次出招才生效,傷害 ×{v};之後使用回到原本倍率。', { v: fx.value }],
+      ap_spent_scaling: ['依「本場已消耗的 AP」計算,每滿 {per} 點,傷害額外 +{p}%。', { per: fx.per, p: pct(fx.value) }],
+      low_ap_mult: ['只有當「本場剩餘可用 AP < {th}」時才生效,傷害 ×{v};AP 充足時無加成。', { th: fx.threshold, v: fx.value }],
+      buff_synergy: ['只有場上還有其他增益效果進行中(如破甲/詠唱的加成)才生效,額外加成疊加在原本傷害上。'],
+      vs_tower_bonus: ['只對攻略塔層主生效,額外 +{p}%;大陸 Boss 無此加成。', { p: pct(fx.value) }],
+      vs_elite_bonus: ['只對塔強化層主(每 10 層)/最終王生效,額外 +{p}%;一般層主無此加成。', { p: pct(fx.value) }],
+    }[fx.type];
+    return E ? FMT(E[0], E[1]) : T18('特殊效果,詳見技能敘述。');
+  }
+
+  /** 技能來源標籤:歸一化成「通用/教官/職業」三類(教官技能原始值含大陸 id,不適合直接當翻譯 key) */
+  function skillSrcLabel(sk) {
+    const src = sk.來源 || '';
+    if (src.indexOf('教官') === 0) return '教官';
+    if (src === '通用') return '通用';
+    return '職業';
+  }
+
+  /** 點技能彈出範圍說明(沿用圖鑑物品說明彈窗的手機/桌面雙佈局)。
+   *  opts.battle:傳入進行中的戰鬥狀態時,額外顯示「本場即時狀態」(冷卻/AP 是否付得起/預估傷害)。 */
+  function skillInfoPopup(sk, opts = {}) {
+    const FMT = QF.i18n.fmt, T18 = QF.i18n.t, K = QF.systems.combat;
+    const hits = sk.hits ? FMT(' × {n}段', { n: sk.hits }) : '';
+    const rows = [
+      h('h3', { text: sk.名稱 }),
+      h('div', { class: 'muted small', text: FMT('來源:{src} · AP{ap} · 倍率 ×{mult}{hits}',
+        { src: T18(opts.sourceLabel || skillSrcLabel(sk)), ap: sk.AP消耗, mult: sk.倍率, hits }) }),
+      h('p', { class: 'modal-msg', text: effectScopeText(sk.效果) }),
+    ];
+    const b = opts.battle;
+    if (b) { // 戰鬥中:把「這一招現在能不能用、打多少」直接講清楚,不必自己推算
+      const cd = K.cdLeft(sk.id);
+      const apLeft = b.apCap - b.apSpent;
+      const state = cd === Infinity ? T18('本場已用過,無法再使用。')
+        : cd > 0 ? FMT('冷卻中,還需 {n} 招才能再使用。', { n: cd })
+          : K.apCostOf(sk) > apLeft ? FMT('本場可用 AP 不足(需 {need},剩 {left})。', { need: K.apCostOf(sk), left: apLeft })
+            : FMT('可使用 · 預估傷害 ≈ {d}', { d: K.estimate(sk.id).toLocaleString() });
+      rows.push(h('div', { class: 'cost-box' }, [
+        h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: T18('本場狀態') }), h('span', { class: 'cost-v', text: state })]),
+        h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: T18('本場 AP') }),
+          h('span', { class: 'cost-v', text: `${b.apSpent} / ${b.apCap}` })]),
+      ]));
+    }
+    rows.push(h('div', { class: 'form-actions' }, [h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]));
+    const close = modal(h('div', { class: 'form' }, rows), { fullPage: true, title: '技能說明' });
+    return close;
+  }
+
+  /* ----- Boss 情報(挑戰前完整揭露,§6.4)-----
+   * 舊版大陸頁只顯示 HP 與建議等級,防禦力(§6.8 直接決定你的實際輸出)、獎勵內容、
+   * 掉落的圖紙/防具全都要打完才知道 —— 玩家沒有足夠資訊決定「現在該不該打」。 */
+
+  /** 材料/圖紙/防具的顯示名稱與圖示(資料層查表,查不到就退回 id) */
+  function bossDropLabel(id) {
+    const m = (QF.data.MATERIALS || {})[id];
+    if (m) return (m.圖示 || '') + ' ' + m.名稱;
+    const r = QF.systems.forge.recipeById(id);
+    if (r) return '📜 ' + r.名稱;
+    const it = QF.systems.forge.itemRef(id);
+    if (it) return (it.圖示 || '') + ' ' + it.名稱;
+    return id;
+  }
+
+  /**
+   * Boss 情報彈窗。boss:BOSSES 條目(或塔層 towerBossInfo 結果)。
+   * opts.repeat:true 表示這是「重複挑戰」,獎勵改顯示重複掉落表。
+   * opts.onFight:有值時顯示「挑戰」鈕。
+   */
+  function bossInfoPopup(boss, opts = {}) {
+    const CFG = QF.data.CONFIG, FMT = QF.i18n.fmt, T18 = QF.i18n.t;
+    const P = QF.systems.progression, c = QF.core.state.char();
+    let close = () => {};
+    const def = boss.def || 0;
+    const mit = Math.round(CFG.combat.mitigation(def) * 100);
+    const apCap = opts.apCap != null ? opts.apCap : (CFG.apCapPerBattle.continentBoss || 80);
+    const atk = P.totalATK();
+
+    const kv = (k, v, cls) => h('tr', {}, [h('td', { class: 'cx-k', text: k }), h('td', { class: 'cx-v' + (cls ? ' ' + cls : ''), text: v })]);
+    const stat = h('table', { class: 'cx-table' });
+    [
+      kv('HP', boss.hp.toLocaleString()),
+      kv('防禦力', def ? FMT('{d}(全傷害 −{p}%)', { d: def, p: mit }) : '—'),
+      boss.預期等級 ? kv('建議等級', 'Lv.' + boss.預期等級) : null,
+      kv('本場 AP 上限', String(apCap)),
+      kv('你的總攻擊力', atk.toLocaleString()),
+      kv('目前戰意(AP)', String(c.ap), c.ap < apCap ? 'cx-atk' : ''),
+    ].filter(Boolean).forEach((r) => stat.appendChild(r));
+
+    const box = [
+      h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: () => close() }),
+      h('div', { class: 'cx-icon', text: boss.圖示 || '☠' }),
+      h('div', { class: 'cx-name', text: boss.名稱 }),
+      h('div', { class: 'cx-sub' }, [h('span', { class: 'muted small', text: opts.subtitle || '大陸關主' })]),
+      h('h3', { text: '戰鬥情報' }), stat,
+    ];
+
+    // 獎勵明細:首戰給全額,重複挑戰只給消耗品(§6.6)
+    const rew = opts.rewards || boss.獎勵 || {};
+    const rows = [];
+    const add = (k, v) => { if (v) rows.push(h('div', { class: 'cost-row' }, [h('span', { class: 'cost-k', text: k }), h('span', { class: 'cost-v', text: v })])); };
+    add('💰 金幣', rew.gold ? '+' + rew.gold.toLocaleString() : '');
+    add('🪨 強化石', rew.stones ? '+' + rew.stones : '');
+    add('💠 稀有強化石', rew.rareStones ? '+' + rew.rareStones : '');
+    if (!opts.repeat) add('🎟 抽卡券', '+' + (rew.tickets || CFG.gacha.ticketRewards.continentBoss));
+    for (const m in (rew.materials || {})) add(bossDropLabel(m), '+' + rew.materials[m]);
+    if (!opts.repeat && rew.blueprint) add(bossDropLabel(rew.blueprint), '×1');
+    if (!opts.repeat && rew.armorSet && rew.armorSet.length) {
+      add('🛡 防具(隨機 1 件)', FMT('{p}% 機率', { p: Math.round(CFG.armorPieceDropRate * 100) }));
+      rew.armorSet.forEach((r) => add('　' + bossDropLabel(r), '—'));
+    }
+    if (rew.chance) { // 重複挑戰的機率型掉落
+      for (const m in rew.chance) add(bossDropLabel(m), FMT('{p}% 機率', { p: Math.round(rew.chance[m] * 100) }));
+    }
+    box.push(h('h3', { text: opts.repeat ? '重複挑戰獎勵' : '首次擊破獎勵' }));
+    box.push(rows.length ? h('div', { class: 'cost-box' }, rows) : h('div', { class: 'muted small', text: '無' }));
+    if (opts.note) box.push(h('p', { class: 'muted small', text: opts.note }));
+
+    const acts = [];
+    if (opts.onFight) acts.push(h('button', { class: 'btn danger', text: opts.fightText || '挑戰', onClick: () => { close(); opts.onFight(); } }));
+    acts.push(h('button', { class: 'btn' + (opts.onFight ? ' ghost' : ' primary'), text: '關閉', onClick: () => close() }));
+    box.push(h('div', { class: 'rp-actions' }, acts));
+
+    close = modal(box, { fullPage: true, title: 'Boss 情報', className: 'codex-pop boss-pop' });
+    return close;
+  }
+
   return { h, toast, confirmModal, confirmAction, drawer, modal, celebrate, taskCard, taskForm,
     confirmDeleteTask, confirmArchiveTask, feedbackModal, updateModal, initNetBanner, canInstall, promptInstall, isStandalone,
-    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete };
+    progressBar, rarityBadge, continentBanner, diffClass, diffSummary, itemPopup, defaultComplete,
+    effectScopeText, skillSrcLabel, skillInfoPopup, bossInfoPopup, bossDropLabel };
 })();
 
 /* ===== ui/legal.js ===== */
@@ -8034,23 +8351,33 @@ QF.ui.pages.continent = {
       else chBody.push(C.h('div', { class: 'form-actions left' }, [C.h('button', { class: 'btn primary', text: '開始挑戰', onClick: () => P.startChallenge(id) })]));
       page.appendChild(C.h('div', { class: 'card sect' }, chBody));
 
-      // Boss
+      // Boss(§6.4 挑戰前可看完整情報;§6.6.2 前緣大陸可重複挑戰)
       const boss = (QF.data.BOSSES || []).find((b) => b.大陸 === id);
       if (boss) {
-        const canFight = st.explore >= M.boss && !st.bossDefeated;
-        page.appendChild(C.h('div', { class: 'card sect boss-card' }, [
-          C.h('h3', { text: '大陸關主' }),
+        const def = boss.def || 0;
+        const mit = Math.round(QF.data.CONFIG.combat.mitigation(def) * 100);
+        const canRepeat = P.canRepeatBoss(id);
+        const canFight = st.explore >= M.boss && (!st.bossDefeated || canRepeat);
+        const blocked = st.bossDefeated ? P.repeatBlockedReason(id) : null;
+        const rows = [
           C.h('div', { class: 'boss-row' }, [
             C.h('div', { class: 'boss-emoji', text: boss.圖示 || '☠' }),
             C.h('div', { class: 'boss-info' }, [
               C.h('div', { class: 'boss-name', text: boss.名稱 }),
-              C.h('div', { class: 'muted small', text: `HP ${boss.hp.toLocaleString()} · 建議 Lv.${boss.預期等級}` }),
+              C.h('div', { class: 'muted small', text: `HP ${boss.hp.toLocaleString()} · 建議 Lv.${boss.預期等級}`
+                + (def ? QF.i18n.fmt(' · 防禦 {d}(−{p}%)', { d: def, p: mit }) : '') }),
             ]),
-            st.bossDefeated ? C.h('span', { class: 'wm-status st-conq', text: '已擊破' })
-              : (canFight ? C.h('button', { class: 'btn danger', text: '挑戰', onClick: () => tryFight(boss) })
-                : C.h('span', { class: 'muted small', text: '探索度 90%' })),
+            C.h('button', { class: 'btn boss-info-btn', text: '情報', onClick: () => openBossInfo(boss, canFight, canRepeat) }),
+            st.bossDefeated ? C.h('span', { class: 'wm-status st-conq', text: '已擊破' }) : null,
+            canFight
+              ? C.h('button', { class: 'btn danger', text: st.bossDefeated ? '再戰' : '挑戰', onClick: () => tryFight(boss) })
+              : (st.bossDefeated ? null : C.h('span', { class: 'muted small', text: '探索度 90%' })),
           ]),
-        ]));
+        ];
+        // 重複挑戰的規則對玩家不是自明的,直接寫在卡片上,不要讓人打完才發現關掉了
+        if (canRepeat) rows.push(C.h('div', { class: 'muted small', text: '可重複挑戰(不限次數)。推進到下個大陸或踏入攻略塔後,此關主將關閉重複挑戰。' }));
+        else if (blocked) rows.push(C.h('div', { class: 'muted small', text: blocked }));
+        page.appendChild(C.h('div', { class: 'card sect boss-card' }, [C.h('h3', { text: '大陸關主' })].concat(rows)));
       }
 
       // 掉落圖鑑
@@ -8073,6 +8400,19 @@ QF.ui.pages.continent = {
       return C.h('span', { class: 'mstone ' + state, text: label + (done ? ' ✓' : ' ' + thr + '%') });
     }
     function rarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend' })[n] || 'common'; }
+    /** 挑戰前的完整情報彈窗;可挑戰時直接從彈窗開打。重複挑戰改顯示重複掉落表 */
+    function openBossInfo(boss, canFight, isRepeat) {
+      const st = S.char().continents[id] || {};
+      C.bossInfoPopup(boss, {
+        repeat: isRepeat,
+        rewards: isRepeat ? QF.systems.combat.bossRepeatRewards(boss) : null,
+        onFight: canFight ? () => tryFight(boss) : null,
+        fightText: st.bossDefeated ? '再戰' : '挑戰',
+        note: canFight
+          ? (isRepeat ? '重複挑戰不再給圖紙/防具/抽卡券,只給消耗性素材。' : null)
+          : (st.bossDefeated ? P.repeatBlockedReason(id) : '探索度達 90% 後開放挑戰。'),
+      });
+    }
     function tryFight(boss) {
       const c = S.char();
       if (c.ap < 1) { C.toast('AP 不足,先完成任務累積戰意', 'error'); return; }
@@ -8148,8 +8488,10 @@ QF.ui.pages.tower = {
           C.h('div', { class: 'boss-info' }, [
             C.h('div', { class: 'boss-name', raw: true,
               text: QF.i18n.fmt('{theme} 主題 · {label}', { theme: QF.i18n.t(info.theme), label: QF.i18n.t(info.label) }) }),
-            C.h('div', { class: 'muted small', text: `HP ${info.hp.toLocaleString()}` }),
+            C.h('div', { class: 'muted small', text: `HP ${info.hp.toLocaleString()}`
+              + (info.def ? QF.i18n.fmt(' · 防禦 {d}(−{p}%)', { d: info.def, p: Math.round(QF.data.CONFIG.combat.mitigation(info.def) * 100) }) : '') }),
           ]),
+          C.h('button', { class: 'btn boss-info-btn', text: '情報', onClick: () => openBossInfo(info, canFight) }),
           c.tower.finalCleared ? C.h('span', { class: 'wm-status st-conq', text: '已通關' })
             : (canFight ? C.h('button', { class: 'btn danger', text: '挑戰', onClick: () => tryFight(floor) })
               : C.h('span', { class: 'muted small', raw: true, text: QF.i18n.fmt('探索度 {n}%', { n: thr }) })),
@@ -8157,6 +8499,17 @@ QF.ui.pages.tower = {
       ]));
 
       container.appendChild(page);
+    }
+
+    /** 塔層主情報(§6.4):HP/防禦/AP 上限 + 該層獎勵,挑戰前就看得到 */
+    function openBossInfo(info, canFight) {
+      C.bossInfoPopup(info, {
+        subtitle: QF.i18n.fmt('攻略塔 第 {n} 層 · {label}', { n: info.floor, label: QF.i18n.t(info.label) }),
+        apCap: QF.data.CONFIG.apCapPerBattle.tower(info.floor),
+        rewards: K.towerRewards(info),
+        onFight: canFight ? () => tryFight(info.floor) : null,
+        note: canFight ? null : QF.i18n.fmt('本層探索度達 {n}% 後開放挑戰。', { n: QF.data.CONFIG.tower.floorThreshold }),
+      });
     }
 
     function tryFight(floor) {
@@ -8243,19 +8596,27 @@ QF.ui.pages.battle = {
         C.h('span', { class: 'muted', html: `本場 AP <b class="ap-val">${b.apSpent}</b> / ${b.apCap}` }),
       ]));
 
-      // skill slots(§7.1.1 冷卻中顯示剩餘招數並灰化)
+      // skill slots(§7.1.1 冷卻中顯示剩餘招數並灰化;ⓘ 開技能說明)
       const grid = C.h('div', { class: 'skill-grid' });
       K.loadout().forEach((sk) => {
         const est = K.estimate(sk.id);
         const cd = K.cdLeft(sk.id);
         const ready = K.skillReady(sk);
-        const afford = b.apSpent + sk.AP消耗 <= b.apCap;
+        // AP 一律走 apCostOf:秘術師/月蝕有 AP 折扣,用原始 AP消耗 判斷會把付得起的技能誤鎖
+        const apCost = K.apCostOf(sk);
+        const afford = b.apSpent + apCost <= b.apCap;
         const usable = ready && afford && !over;
         const meta = cd === Infinity ? '本場已用過'
           : cd > 0 ? QF.i18n.fmt('冷卻 {n} 招', { n: cd })
-            : `AP${sk.AP消耗} · ×${sk.倍率}` + (K.cdOf(sk) ? QF.i18n.fmt(' · CD{n}', { n: K.cdOf(sk) }) : '');
-        grid.appendChild(C.h('button', { class: 'skill-slot' + (usable ? '' : ' disabled') + (cd > 0 ? ' cooling' : ''),
-          onClick: usable ? () => cast(sk.id) : null }, [
+            : `AP${apCost} · ×${sk.倍率}` + (K.cdOf(sk) ? QF.i18n.fmt(' · CD{n}', { n: K.cdOf(sk) }) : '');
+        // 外層保留整格可點(出招),ⓘ 以 stopPropagation 攔下自己的點擊 → 看說明不會誤觸出招。
+        // 外層改用 div(button 不可巢狀 button),故補回 role/tabindex 維持鍵盤可操作。
+        grid.appendChild(C.h('div', { class: 'skill-slot' + (usable ? '' : ' disabled') + (cd > 0 ? ' cooling' : ''),
+          role: 'button', tabindex: usable ? '0' : '-1', 'aria-disabled': usable ? null : 'true',
+          onClick: usable ? () => cast(sk.id) : null,
+          onKeydown: usable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cast(sk.id); } } : null }, [
+          C.h('button', { class: 'sk-info', 'aria-label': '技能說明', text: 'ⓘ',
+            onClick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); C.skillInfoPopup(sk, { battle: b }); } }),
           C.h('div', { class: 'sk-name', text: sk.名稱 }),
           C.h('div', { class: 'sk-meta', text: meta }),
           C.h('div', { class: 'sk-est', text: ready ? '≈ ' + est.toLocaleString() : '—' }),
@@ -8314,7 +8675,8 @@ QF.ui.pages.battle = {
         C.h('div', { class: 'result-icon', text: win ? '⚔' : '💀' }),
         C.h('div', { class: 'result-title', text: win ? '勝利!' : '戰敗' }),
         C.h('div', { class: 'result-sub muted', text: win
-          ? (boss.名稱 ? `擊破 ${boss.名稱}!` : '擊破關主!')
+          ? (res.repeat ? QF.i18n.fmt('再次擊破 {n}!', { n: boss.名稱 || '關主' })
+            : (boss.名稱 ? `擊破 ${boss.名稱}!` : '擊破關主!'))
           : `${boss.名稱 || 'Boss'} 滿血重生,可再次挑戰。` }),
       ]));
 
@@ -8327,10 +8689,13 @@ QF.ui.pages.battle = {
         const rows = [];
         const add = (k, v) => { if (v) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: k }), C.h('span', { class: 'cost-v', text: '+' + v.toLocaleString() })])); };
         add('💰 金幣', r.gold); add('🪨 強化石', r.stones); add('💠 稀有強化石', r.rareStones);
-        add('🎟 抽卡券', r.tickets || (res.tower ? res.tower.tickets : QF.data.CONFIG.gacha.ticketRewards.continentBoss));
+        // 重複挑戰不發抽卡券,這裡不能沿用「沒有就補預設值」的寫法,否則會顯示根本沒拿到的券
+        if (!res.repeat) add('🎟 抽卡券', r.tickets || (res.tower ? res.tower.tickets : QF.data.CONFIG.gacha.ticketRewards.continentBoss));
         if (r.blueprint) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: '📜 設計圖紙' }), C.h('span', { class: 'cost-v', text: '×1' })]));
         if (r.armorDropped) { const it = QF.systems.forge.itemRef(r.armorDropped); if (it) rows.push(C.h('div', { class: 'cost-row' }, [C.h('span', { class: 'cost-k', text: (it.圖示 || '🛡') + ' 防具' }), C.h('span', { class: 'cost-v', text: it.名稱 })])); }
-        if (r.materials) { const n = Object.values(r.materials).reduce((a, b) => a + b, 0); add('⛓️ 製作材料', n); }
+        // 逐項列出材料:重複挑戰的精魂/稀有石是重點掉落,併成一行「製作材料 N」會看不到
+        for (const m in (r.materials || {})) add(C.bossDropLabel(m), r.materials[m]);
+        if (!rows.length) rows.push(C.h('div', { class: 'muted small', text: '這次沒有掉落。' }));
         page.appendChild(C.h('div', { class: 'card sect' }, [C.h('h3', { text: '獲得獎勵' }), C.h('div', { class: 'cost-box' }, rows)]));
         if (res.tower) {
           page.appendChild(C.h('div', { class: 'card sect' }, [C.h('p', { class: 'muted small',
@@ -8344,8 +8709,10 @@ QF.ui.pages.battle = {
       }
 
       const actions = [];
-      if (!win && res.bossRef) {
-        actions.push(C.h('button', { class: 'btn primary', text: '再次挑戰', onClick: () => {
+      // 戰敗可再挑戰;重複挑戰勝利也直接給「再戰」,不必繞回大陸頁(§6.6.2 不限次數)
+      const canRefight = res.bossRef && (!win || (res.repeat && P.canRepeatBoss(boss.大陸)));
+      if (canRefight) {
+        actions.push(C.h('button', { class: 'btn primary', text: win ? '再戰' : '再次挑戰', onClick: () => {
           const r = K.start(res.bossRef);
           if (!r.ok) { C.toast(r.msg, 'error'); return; }
           resultView = null; draw();
@@ -8947,47 +9314,8 @@ QF.ui.pages.guild = {
         instructor_ap_discount: '只對「來源=教官」的技能生效,且有下限保護(最低仍需 1 AP),已經是 1 AP 的教官技能不會再變便宜。',
       })[p.type] || '');
     }
-    /** 技能效果(§7.1 效果引擎)通用範圍說明,依 type 產生,新效果類型自動落到預設文字 */
-    function effectScopeText(fx) {
-      if (!fx || fx.type === 'none') return T18('純傷害,無額外效果。');
-      const nameOf = (id) => { const s = K.skillById(id); return T18(s ? s.名稱 : id); };
-      const pct = (v) => Math.round((v || 0) * 100);
-      const E = {
-        debuff_amp: ['不影響本招自身,只對你「接下來 {d} 招」生效,傷害 +{p}%。', { d: fx.duration, p: pct(fx.value) }],
-        combo_stack: ['每次使用會疊加連段值,本招按目前疊加量加成;疊加會在你使用非連段技能時中斷歸零。'],
-        combo_consume: ['會吃掉目前已疊加的連段值換算成本招加成,使用後疊加歸零(打斷連段)。'],
-        self_stun: ['只影響「本招之後的下一招」,傷害 −{p}%;若連續使用本技能,每一招都會吃到硬直。', { p: pct(fx.value) }],
-        double_next: ['下一招傷害 ×2,整場戰鬥限觸發一次。'],
-        ap_refund: ['施放時有 {p}% 機率退回本招消耗的 AP,其餘機率正常扣除。', { p: pct(fx.chance) }],
-        once_per_battle: ['整場戰鬥只能使用一次,用過後本場無法再選它。'],
-        follow_up: ['只有在「上一招是{name}」時才生效,傷害 +{p}%;上一招是其他技能則無加成。', { name: nameOf(fx.after), p: pct(fx.value) }],
-        first_strike_mult: ['只有本場戰鬥的第一次出招才生效,傷害 ×{v};之後使用回到原本倍率。', { v: fx.value }],
-        ap_spent_scaling: ['依「本場已消耗的 AP」計算,每滿 {per} 點,傷害額外 +{p}%。', { per: fx.per, p: pct(fx.value) }],
-        low_ap_mult: ['只有當「本場剩餘可用 AP < {th}」時才生效,傷害 ×{v};AP 充足時無加成。', { th: fx.threshold, v: fx.value }],
-        buff_synergy: ['只有場上還有其他增益效果進行中(如破甲/詠唱的加成)才生效,額外加成疊加在原本傷害上。'],
-        vs_tower_bonus: ['只對攻略塔層主生效,額外 +{p}%;大陸 Boss 無此加成。', { p: pct(fx.value) }],
-        vs_elite_bonus: ['只對塔強化層主(每 10 層)/最終王生效,額外 +{p}%;一般層主無此加成。', { p: pct(fx.value) }],
-      }[fx.type];
-      return E ? FMT(E[0], E[1]) : T18('特殊效果,詳見技能敘述。');
-    }
-    /** 技能來源標籤:歸一化成「通用/教官/職業」三類,教官技能原始值含大陸id(如 教官:c1)不適合直接當翻譯 key */
-    function srcLabel(sk) {
-      const src = sk.來源 || '';
-      if (src.indexOf('教官') === 0) return '教官';
-      if (src === '通用') return '通用';
-      return '職業';
-    }
-    /** 點擊技能/被動彈出範圍說明(沿用圖鑑物品說明彈窗的手機/桌面雙佈局) */
-    function openSkillInfo(sk, sourceLabel) {
-      const hits = sk.hits ? FMT(' × {n}段', { n: sk.hits }) : '';
-      const box = C.h('div', { class: 'form' }, [
-        C.h('h3', { text: sk.名稱 }),
-        C.h('div', { class: 'muted small', text: FMT('來源:{src} · AP{ap} · 倍率 ×{mult}{hits}', { src: T18(sourceLabel || srcLabel(sk)), ap: sk.AP消耗, mult: sk.倍率, hits }) }),
-        C.h('p', { class: 'modal-msg', text: effectScopeText(sk.效果) }),
-        C.h('div', { class: 'form-actions' }, [C.h('button', { class: 'btn ghost', text: '關閉', onClick: () => close() })]),
-      ]);
-      const close = C.modal(box, { fullPage: true, title: '技能說明' });
-    }
+    /** 技能說明彈窗與效果文案已抽到 components(戰鬥頁共用,§7.1);此處只轉呼叫 */
+    const openSkillInfo = (sk, sourceLabel) => C.skillInfoPopup(sk, { sourceLabel });
     function openPassiveInfo(name, p) {
       const box = C.h('div', { class: 'form' }, [
         C.h('h3', { raw: true, text: FMT('{name} · 流派被動', { name: T18(name) }) }),
