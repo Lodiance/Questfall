@@ -60,4 +60,28 @@ assert(cap < Math.round(CFG.diffOf('神話').exp * CFG.milestoneParentRewardRati
 assert(c.level === 1 && c.exp <= tinyExp + cap + 50, `母任務 EXP 被封頂(上限 ${cap})`);
 assert(expBefore >= 0, '封頂後不再有灌水空間');
 
+// ---- v1.3.1 解鎖時要明確告知玩家(否則做完最後一個子任務畫面毫無變化)----
+S.newSave('通知'); c = S.char();
+const p4 = T.create({ 名稱: '通知大目標', 類型: '一次性', 難度: '鑽石', autoSettle: false });
+const k4 = T.create({ 名稱: '子4', 類型: '一次性', 難度: '黃金', 母任務id: p4.id });
+let readyEvt = null;
+QF.core.events.on('task:parentReady', (e) => { readyEvt = e; });
+const r4 = T.complete(k4.id);
+assert(r4.readyParents && r4.readyParents.length === 1 && r4.readyParents[0].id === p4.id,
+  '完成最後一個子任務 → 回傳新解鎖的母任務,供獎勵浮窗顯示');
+assert(readyEvt && readyEvt.task.id === p4.id, '同時發出 task:parentReady 事件');
+const r4b = T.complete(p4.id);
+assert(r4b && p4.狀態 === '完成', '玩家按下 🏁 → 結算');
+assert(!(r4b.readyParents || []).length, '結算自身不會再產生一次「已可結算」通知');
+
+// ---- v1.3.1 解鎖後又補掛新子任務 → 🏁 必須收回 ----
+S.newSave('補子'); c = S.char();
+const p5 = T.create({ 名稱: '可續加大目標', 類型: '一次性', 難度: '鑽石', autoSettle: false });
+const k5 = T.create({ 名稱: '子5', 類型: '一次性', 難度: '黃金', 母任務id: p5.id });
+T.complete(k5.id);
+assert(T.isParentReady(p5), '前置:子任務全完成 → 已解鎖');
+T.create({ 名稱: '後來才想到的子任務', 類型: '一次性', 難度: '黃金', 母任務id: p5.id });
+assert(!T.isParentReady(p5), '補掛未完成的子任務 → 不再是可結算狀態');
+assert(T.complete(p5.id) === null, '此時按下 🏁 也不該結算');
+
 console.log('parent_goal.test 完成');

@@ -117,8 +117,10 @@ QF.ui.router = (() => {
   async function enterOnline(session) {
     const S = QF.core.state, sync = QF.systems.cloudsync;
     S.load(); // 本地(可能 null)
+    S.setCloudUid(session.user.id); // 先設好:reconcile 若採用雲端存檔會重新 migrate,那時就要認得 uid
     sync.setUser(session.user.id);
     await sync.reconcile();
+    S.applyGrantsNow();             // reconcile 走「本機較新」分支時不會重新 migrate,指定帳號的補償由這裡補發
     startGame();
     await sync.ensureUploaded();
     sync.startAutoSync();

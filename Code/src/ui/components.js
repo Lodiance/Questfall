@@ -384,6 +384,12 @@ QF.ui.components = (() => {
     const sections = [rewardSection('任務完成', rew, rew.bonus)];
     milestones.forEach((m) => sections.push(
       rewardSection(QF.i18n.fmt('母任務「{n}」自動結算', { n: m.task.名稱 }), m.rewards, m.bonus, true)));
+    /* §4.2.1 設為手動結算的母任務:子任務剛好全數完成 → 這裡是唯一會告知玩家的地方。
+     * 少了這段,玩家做完最後一個子任務只會看到子任務獎勵,不知道大目標已經可以領了。 */
+    (rew.readyParents || []).forEach((p) => sections.push(h('div', { class: 'rp-section rp-ready' }, [
+      h('div', { class: 'rp-title', raw: true, text: QF.i18n.fmt('🏁 大目標「{n}」已可結算', { n: p.名稱 }) }),
+      h('div', { class: 'rp-lines', text: '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。' }),
+    ])));
     const hasBonus = !!rew.bonus || milestones.some((m) => m.bonus);
     const kids = [
       h('button', { class: 'rp-close', 'aria-label': '關閉', text: '✕', onClick: close }),
@@ -461,7 +467,8 @@ QF.ui.components = (() => {
       描述: task ? (task.描述 || '') : '',
       母任務id: task ? (task.母任務id || '') : '', intervalDays: task ? (task.intervalDays || 3) : 3,
       weekdays: task ? (task.weekdays || []).slice() : [],
-      autoSettle: task ? task.autoSettle !== false : true,
+      // 新建時採用設定頁的「母任務自動結算」預設(§4.2.1);編輯時沿用該任務自己的設定
+      autoSettle: task ? task.autoSettle !== false : (S.save.settings || {}).parentAutoSettle === true,
     };
     // 母任務可為「任何未封存、未完成任務」(不再限里程碑);已完成任務不可再被設為母任務(§4);編輯時排除自己與自己的後代以防循環
     const isDescendantOf = (candId, ancId) => {
@@ -488,14 +495,16 @@ QF.ui.components = (() => {
     }));
     const wdRow = h('div', { class: 'field cond' }, [h('label', { text: '每週指定(空=每天)' }), h('div', { class: 'wd-row' }, wdBtns)]);
     const intervalRow = h('div', { class: 'field cond' }, [h('label', { text: '週期間隔(天)' }), intervalIn]);
-    // §4.2.1 子任務全完成後的結算方式(只有「已經是母任務」時才有意義,故動態顯示)
+    /* §4.2.1 子任務全完成後的結算方式。
+     * v1.3.0 只在「編輯一個已經有子任務的任務」時才顯示這一列 —— 但母任務都是先建立、
+     * 之後才掛子任務的,等於玩家在建立當下永遠看不到這個選項,實質上等於沒有。
+     * 改成:除了不可能有子任務的每日/週期以外一律顯示,預設值取自設定頁。 */
     const autoBox = h('span', { class: 'chk-box' + (f.autoSettle ? ' on' : '') });
     const autoRow = h('div', { class: 'field cond' }, [
       h('div', { class: 'chk-row', onClick: () => { f.autoSettle = !f.autoSettle; autoBox.classList.toggle('on', f.autoSettle); } },
         [autoBox, h('span', { text: '子任務全部完成時自動結算' })]),
-      h('div', { class: 'muted small', text: '取消勾選 → 改為解鎖「完成大目標」由你親手按下' }),
+      h('div', { class: 'muted small', text: '不勾選 → 子任務全部完成後出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務' }),
     ]);
-    autoRow.style.display = (isEdit && T.hasChildren(task)) ? '' : 'none';
     const rewardNote = h('div', { class: 'reward-note' });
     function updateReward() {
       const d = CFG.diffOf(diffSel.value); if (!d) return;
@@ -506,6 +515,9 @@ QF.ui.components = (() => {
     function updateCond() {
       wdRow.style.display = typeSel.value === '每日' ? '' : 'none';
       intervalRow.style.display = typeSel.value === '週期' ? '' : 'none';
+      // 每日/週期不可作為母任務(§4.2.1 relationViolation),結算方式對它們沒有意義
+      const recurring = typeSel.value === '每日' || typeSel.value === '週期';
+      autoRow.style.display = recurring ? 'none' : '';
     }
     diffSel.addEventListener('change', updateReward);
     typeSel.addEventListener('change', updateCond);
@@ -602,20 +614,38 @@ QF.ui.components = (() => {
     const catSel = h('select', { class: 'in' }, cats.map((x) => h('option', { value: x.id, text: x.名稱 })));
     const msgIn = h('textarea', { class: 'in', rows: '5', maxlength: '500',
       placeholder: '請描述你遇到的問題或建議（越具體越有幫助）…' });
-    // §21.3 規則透明：次數、進度、今日剩餘都直接寫出來，玩家知道規則就不會亂灌
+    // §21.3 規則透明：字數、次數、進度、今日剩餘、冷卻倒數都直接寫出來，玩家知道規則就不會亂灌
     const hint = h('div', { class: 'muted small fb-hint' });
+    const MIN = CFG.feedbackGate.minLength;
     function refresh() {
       const cat = catSel.value;
       const p = FB.progress(cat);
-      const left = FB.remainingToday(cat);
-      const tierTxt = p.next
-        ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
-        : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count });
-      hint.textContent = tierTxt + ' · ' + QF.i18n.fmt('今日還可送 {n} 則', { n: left });
+      const len = msgIn.value.trim().length;
+      const parts = [QF.i18n.fmt('字數 {a} / {b}', { a: len, b: MIN })];
+      // 「其他」不計入徽章，講進度反而誤導
+      if (!p.noBadge) {
+        parts.push(p.next
+          ? QF.i18n.fmt('已計入 {n} / {t}（下一枚：{name}徽章）', { n: p.count, t: p.target, name: QF.i18n.t(p.next.名稱) })
+          : QF.i18n.fmt('已計入 {n}（該分類徽章已全數集齊）', { n: p.count }));
+      }
+      parts.push(QF.i18n.fmt('今日還可送 {n} 則', { n: FB.remainingToday(cat) }));
+      const cd = FB.cooldownLeft();
+      if (cd > 0) parts.push(QF.i18n.fmt('冷卻中，{t} 後可再送', { t: FB.cooldownText(cd) }));
+      hint.textContent = parts.join(' · ');
     }
     catSel.addEventListener('change', refresh);
     msgIn.addEventListener('input', refresh);
     refresh();
+    /* 開啟時向伺服器要一次權威統計(§21.3):徽章進度與冷卻以伺服器為準,
+     * 換裝置也不會歸零。失敗就沿用本機值,不擋任何操作 —— 讀不到統計不該讓人送不出回饋。 */
+    FB.syncStats().then(() => { if (hint.isConnected) refresh(); });
+    /* 冷卻倒數每秒更新。刻意用 isConnected 自我了結而不是包裝 close()：
+     * 這個 modal 有多條關閉路徑（送出成功／取消／✕／fullPage 返回列／點背景），
+     * 逐一包裝一定會漏掉一條，漏掉就是一個永遠不停的計時器。 */
+    const cdTimer = setInterval(() => {
+      if (!hint.isConnected) { clearInterval(cdTimer); return; }
+      refresh();
+    }, 1000);
 
     const submitBtn = h('button', {
       class: 'btn primary', text: '送出',
@@ -685,11 +715,15 @@ QF.ui.components = (() => {
     }
     return '特殊';
   }
+  /** 圖鑑「獲得途徑」:所有品類共用單一出口,避免各處各寫一份而漏掉來源(防具原本就寫死只有 Boss 掉落) */
   function itemSourceText(it) {
     if (it.稀有度 === '禁忌') return '達成後現蹤';
     if (it.所屬大陸 === 'tower') return '攻略塔專屬抽卡';
+    const cont = CX_CONT(it.所屬大陸);
+    // 防具兩條來源都成立:大陸 Boss 掉單件(combat.armorPieceDropRate)+ 該大陸抽卡的防具池(gacha.pools)
+    if (it.類型 === '防具') return QF.i18n.fmt('{c} Boss 掉落 · {c}抽卡(防具池)', { c: cont });
     const craftable = (QF.data.RECIPES || []).some((r) => r.產出武器 === it.id);
-    return CX_CONT(it.所屬大陸) + '抽卡' + (craftable ? ' · 亦可製作' : '');
+    return cont + '抽卡' + (craftable ? ' · 亦可製作' : '');
   }
   function itemStatRows(it) {
     const F = QF.systems.forge;
@@ -698,7 +732,7 @@ QF.ui.components = (() => {
         ['部位', CX_PART[it.部位] || it.部位],
         ['攻擊力', String(Math.round(it.基礎ATK * CX_COEFF(it.所屬大陸))), 'atk'],
         ['特殊效果', itemEffectText(it)],
-        ['獲得途徑', CX_CONT(it.所屬大陸) + ' Boss 掉落'],
+        ['獲得途徑', itemSourceText(it)],
       ];
     }
     if (it.類型 === '寵物') {

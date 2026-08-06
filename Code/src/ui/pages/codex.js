@@ -140,7 +140,7 @@ QF.ui.pages.codex = {
       // §21.2 回饋徽章（參與制：三類各自累積，拿到就停）
       const fbBox = C.h('div', { class: 'card sect' }, [C.h('h3', { text: '回饋徽章' })]);
       (QF.data.CONFIG.feedbackCategories || []).forEach((cat) => {
-        if (cat.id === 'other') return; // 「其他」不計入徽章
+        if (!QF.systems.feedback.badgeEligible(cat.id)) return; // 不計徽章的分類(目前為「其他」)
         (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
           const id = 'fb:' + cat.id + ':' + tier.id;
           fbBox.appendChild(detailRow({ id, kind: 'badge', has: codex.badges.includes(id), 圖示: tier.圖示,

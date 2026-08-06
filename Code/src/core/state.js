@@ -56,7 +56,7 @@ QF.core.state = (() => {
       characters: [newCharacter(characterName)],
       // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
       codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
-      settings: { displayTitle: 'guild', theme: 'dark' },
+      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false },
       importedPools: [],
       // 新角色的起始配置已是最新,既往的補償發放一律標記為已發,避免重複入手
       grants: ((C() && C().grants) || []).reduce((m, g) => { if (g && g.id) m[g.id] = 'new'; return m; }, {}),
@@ -147,6 +147,10 @@ QF.core.state = (() => {
     delete inv.breakMats;
   }
 
+  /** 目前登入帳號 uid。指定帳號的補償(grants[].owners)需要它;離線版恆為 null。 */
+  let cloudUid = null;
+  function setCloudUid(id) { cloudUid = id || null; }
+
   /** 版本遷移:缺欄位補預設、version 升級、難度遷移(§13.3、§17 容錯) */
   /**
    * 一次性發放(§CONFIG.grants):每個 grant id 只發一次,記錄於 save.grants。
@@ -158,6 +162,12 @@ QF.core.state = (() => {
     save.grants = save.grants || {};
     list.forEach((g) => {
       if (!g || !g.id || save.grants[g.id]) return;
+      // 過期的補償不再發放(避免清單無限膨脹);刻意不標記已發,讓它單純消失
+      if (g.expiresAt && Date.parse(g.expiresAt) < Date.now()) return;
+      /* 指定帳號的補償(owners):不是目標就跳過,且**不標記已發** ——
+       * 首次 load() 時還沒登入、cloudUid 為 null,標記下去這筆就永遠發不出來了。
+       * 離線版沒有 uid,拿不到指定帳號的補償(全服補償照常);見 §CONFIG.grants。 */
+      if (Array.isArray(g.owners) && !(cloudUid && g.owners.indexOf(cloudUid) >= 0)) return;
       (save.characters || []).forEach((ch) => {
         const inv = ch.inventory || (ch.inventory = {});
         (g.blueprints || []).forEach((bp) => {
@@ -185,6 +195,7 @@ QF.core.state = (() => {
           for (const m in g.materials) inv.materials[m] = (inv.materials[m] || 0) + g.materials[m];
         }
         if (g.gold) ch.gold = (ch.gold || 0) + g.gold;
+        if (g.stones) ch.stones = (ch.stones || 0) + g.stones; // 強化石(角色欄位,與 materials 分開存)
         // 職業被動平衡調整補償:僅發給「已經有職業」的角色
         if (g.freeClassChangeIfClassed && ch.class) {
           ch.freeClassChangeTickets = (ch.freeClassChangeTickets || 0) + g.freeClassChangeIfClassed;
@@ -192,6 +203,38 @@ QF.core.state = (() => {
       });
       save.grants[g.id] = new Date().toISOString();
     });
+    return save;
+  }
+
+  /**
+   * 登入後以已知 uid 重跑一次發放(指定帳號的補償用)。
+   * 首次 load() 發生在登入前,那時 cloudUid 還是 null,owners 指定的補償一定被跳過。
+   * 不在這裡補跑的話就得等下次啟動 —— 而 cloudsync.reconcile() 走「本機較新」那條分支時
+   * 根本不會重新 migrate,那筆補償可能拖上好幾天才到玩家手上。
+   */
+  function applyGrantsNow(uid) {
+    if (uid) setCloudUid(uid);
+    if (!save) return null;
+    const before = Object.keys(save.grants || {}).length;
+    applyGrants(save);
+    if (Object.keys(save.grants || {}).length !== before) persist(); // 有真的發出東西才寫檔
+    return save;
+  }
+
+  /**
+   * 清除「幽靈回饋徽章」(v1.3.1)。
+   * v1.3.0 的 grantBadges 沒有排除「其他」分類,但圖鑑的回饋徽章區塊一向跳過它,
+   * 於是 fb:other:* 這種圖鑑查不到、卻能被選進展示徽章的徽章會留在存檔裡。
+   * 發放端已修,這裡把既有存檔的殘留一併清掉(含展示設定,否則好友列表會顯示空徽章)。
+   */
+  function pruneGhostBadges(save) {
+    const fb = QF.systems && QF.systems.feedback;
+    if (!fb || !fb.badgeEligible) return save;
+    const ghost = (id) => typeof id === 'string' && id.indexOf('fb:') === 0 && !fb.badgeEligible(id.split(':')[1]);
+    const codex = save.codex || {};
+    if (Array.isArray(codex.badges)) codex.badges = codex.badges.filter((id) => !ghost(id));
+    const st = save.settings || {};
+    if (Array.isArray(st.displayBadges)) st.displayBadges = st.displayBadges.filter((id) => !ghost(id));
     return save;
   }
 
@@ -212,7 +255,7 @@ QF.core.state = (() => {
     const chars = Array.isArray(raw.characters) && raw.characters.length
       ? raw.characters.map((c) => { const ch = fillDefaults(newCharacter(c && c.名稱), c || {}); migrateDifficulties(ch); migrateTaskTypes(ch); migrateBreakMats(ch); migrateSpent(ch); return ch; })
       : [newCharacter('冒險者')];
-    return applyGrants({
+    return applyGrants(pruneGhostBadges({
       version: C().version,
       playerId: raw.playerId || utils().uuid(),
       createdAt: raw.createdAt || new Date().toISOString(),
@@ -225,10 +268,13 @@ QF.core.state = (() => {
       codexMeta: (raw.codexMeta && typeof raw.codexMeta === 'object') ? raw.codexMeta : {},
       // guideSeen 預設 'migrated':既有存檔不再自動彈新手指南(仍可從設定頁開啟);
       // 全新角色的 settings 不含此鍵,因此只有新玩家會被自動帶一次。
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated' }, raw.settings),
+      // parentAutoSettle:新建母任務的預設結算方式(§4.2.1)。預設 false = 子任務全完成後解鎖
+      // 「完成大目標」由玩家親手按下。這只影響「之後新建的任務」;既有任務各自的 autoSettle
+      // 由 migrateTaskTypes 保留原值,行為不變。
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
       grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
-    });
+    }));
   }
 
   /** 載入:localStorage → migrate → 記憶體;主檔壞掉時嘗試 backup */
@@ -296,6 +342,7 @@ QF.core.state = (() => {
 
   return {
     newSave, newCharacter, load, persist, migrate, char, exportSave, importSave, replaceSave,
+    setCloudUid, applyGrantsNow,
     get save() { return save; },
   };
 })();

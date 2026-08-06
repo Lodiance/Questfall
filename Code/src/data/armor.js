@@ -1,6 +1,8 @@
 /**
  * ARMOR — 防具(頭盔/胸甲/鞋子)§人物圖裝備欄
- * 提供 ATK(依大陸難度係數;與武器共用 forge.weaponATK 計算)。v1 由大陸 Boss 掉整套。
+ * 提供 ATK(依大陸難度係數;與武器共用 forge.weaponATK 計算)。
+ * 來源有兩條:大陸 Boss 掉「單件」(systems/combat,armorPieceDropRate)+ 各大陸抽卡的防具池
+ * (systems/gacha.pools)。圖鑑的「獲得途徑」由 ui/components.itemSourceText 統一產生。
  * 條目:{ id, 名稱, 類型:'防具', 部位:head|chest|feet, 稀有度, 所屬大陸, 圖示, 基礎ATK, 效果 }
  */
 QF.data.ARMOR = [

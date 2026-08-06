@@ -9,13 +9,22 @@
  *    成本全部轉嫁到人力最稀缺的地方 —— 與「沒有人力審核」的前提自相矛盾。
  *  - 閘門全部是純程式判定(每日上限 / 冷卻 / 長度 / 重複 hash / 低品質 / 帳號等級),零人力。
  *
- * ⚠️ 前端閘門擋的是 UX 與誤用;真正的作弊防線要在 Supabase 端補上 policy 或 trigger(§21.3)。
+ * v1.3.1 兩層閘門(§21.3):
+ *  - **伺服器是權威**:累計筆數與冷卻改讀 rpc feedback_stats(),硬限制由 feedback 表的
+ *    trg_feedback_rate_limit 強制。理由是本機計數存在 save.feedback,而存檔是「整包 jsonb +
+ *    rev 樂觀鎖」—— 兩台裝置各送一筆就撞衝突,玩家二選一之後落選那台的計數直接消失
+ *    (這就是玩家回報「手機跟電腦數字不一樣」的真正原因);且冷卻/每日上限在本機,換裝置就繞過。
+ *  - **前端仍先擋一次**:省一次網路來回,並給出具體的錯誤訊息。讀不到伺服器統計時
+ *    (離線、RPC 失敗)一律降級回本機值繼續運作 —— 統計讀不到不該讓玩家連回饋都送不出去。
  */
 QF.systems.feedback = (() => {
   const c = () => QF.systems.cloud.getClient();
   const T = () => QF.data.CONFIG.cloud.feedbackTable;
   const G = () => QF.data.CONFIG.feedbackGate;
   const save = () => QF.core.state.save;
+
+  /** 伺服器統計快取 { byCat: {cat: {total, today, last_at}}, at } ;null = 尚未取得/取得失敗 */
+  let stats = null;
 
   /** 分類 id 合法性檢查(對照 CONFIG.feedbackCategories,避免亂塞未定義分類) */
   function isValidCategory(id) {
@@ -48,6 +57,56 @@ QF.systems.feedback = (() => {
     return max / len > G().maxRepeatRatio;
   }
 
+  /** 從伺服器同步自己的回饋統計,並把累計數寫回本機存檔(§21.3)。
+   *  伺服器是累計數的權威來源:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,
+   *  順帶把當時該拿而沒拿到的徽章補發。失敗一律靜默降級,不阻斷送出流程。 */
+  async function syncStats() {
+    if (!QF.systems.cloud || !QF.systems.cloud.isOnline()) return null;
+    try {
+      const { data, error } = await c().rpc('feedback_stats');
+      if (error) throw error;
+      const byCat = {};
+      (data || []).forEach((r) => { byCat[r.category] = r; });
+      stats = { byCat, at: Date.now() };
+      const l = log();
+      let changed = false;
+      QF.data.CONFIG.feedbackCategories.forEach((cat) => {
+        const n = byCat[cat.id] ? Number(byCat[cat.id].total) : 0;
+        if ((l.total[cat.id] || 0) !== n) { l.total[cat.id] = n; changed = true; }
+      });
+      const got = [];
+      QF.data.CONFIG.feedbackCategories.forEach((cat) => { grantBadges(cat.id).forEach((b) => got.push(b)); });
+      if (changed || got.length) QF.core.state.persist();
+      if (got.length) QF.core.events.emit('feedback:badge', { badges: got });
+      return stats;
+    } catch (e) {
+      console.warn('回饋統計讀取失敗,暫用本機計數', e);
+      return null;
+    }
+  }
+
+  /** 最後一次提交時間:本機與伺服器取較晚者,換裝置也擋得住冷卻 */
+  function lastSubmitAt() {
+    let t = log().lastAt || 0;
+    if (stats) {
+      Object.keys(stats.byCat).forEach((k) => {
+        const v = Date.parse(stats.byCat[k].last_at || '');
+        if (!isNaN(v) && v > t) t = v;
+      });
+    }
+    return t;
+  }
+
+  /** 冷卻剩餘毫秒(0 = 可送出);UI 倒數與 gateCheck 共用同一計算 */
+  function cooldownLeft() {
+    return Math.max(0, G().cooldownMs - (Date.now() - lastSubmitAt()));
+  }
+  /** 冷卻剩餘的可讀文字。冷卻已縮短到 1 分鐘,只用「分」會永遠顯示「1 分鐘」→ 未滿一分鐘改用秒。 */
+  function cooldownText(ms) {
+    const s = Math.ceil(ms / 1000);
+    return s < 60 ? QF.i18n.fmt('{n} 秒', { n: s }) : QF.i18n.fmt('{n} 分鐘', { n: Math.ceil(s / 60) });
+  }
+
   /** 提交前檢查(§21.3);回傳 null 表通過,否則回傳阻擋原因 */
   function gateCheck(category, message) {
     const g = G(); const l = log(); const msg = (message || '').trim();
@@ -58,8 +117,8 @@ QF.systems.feedback = (() => {
     if (lowQuality(msg)) return '內容看起來不是具體描述,請再說明清楚一點';
     const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
     if ((l.counts[category] || 0) >= limit) return QF.i18n.fmt('此分類今日已達上限({n} 則),明天再來', { n: limit });
-    const wait = g.cooldownMs - (Date.now() - (l.lastAt || 0));
-    if (wait > 0) return QF.i18n.fmt('送出太頻繁,請 {n} 分鐘後再試', { n: Math.ceil(wait / 60000) });
+    const wait = cooldownLeft();
+    if (wait > 0) return QF.i18n.fmt('送出太頻繁,請 {t} 後再試', { t: cooldownText(wait) });
     if (l.hashes.includes(hashOf(msg))) return '這則內容你已經回報過了';
     return null;
   }
@@ -75,9 +134,16 @@ QF.systems.feedback = (() => {
     return grantBadges(category);
   }
 
+  /* 不計入徽章的分類。圖鑑的回饋徽章區塊同樣跳過「其他」(ui/pages/codex),
+   * 這裡若不一起排除,就會發出一枚圖鑑查不到、卻能被選為展示徽章的幽靈徽章。 */
+  const NO_BADGE_CATEGORIES = ['other'];
+  /** 某分類是否計入參與徽章(圖鑑與發放共用同一判定) */
+  function badgeEligible(category) { return !NO_BADGE_CATEGORIES.includes(category); }
+
   /** 參與制徽章:累積有效回報數達門檻 → 銅/銀/金(拿到就停,超額無意義) */
   function grantBadges(category) {
     const s = save(); const l = log(); const got = [];
+    if (!badgeEligible(category)) return got;
     const n = l.total[category] || 0;
     (QF.data.CONFIG.feedbackBadges || []).forEach((tier) => {
       if (n < tier.count) return;
@@ -90,9 +156,10 @@ QF.systems.feedback = (() => {
     return got;
   }
 
-  /** 某分類目前的進度(UI 顯示「已計入 3 / 5」,規則透明玩家就不會亂灌) */
+  /** 某分類目前的進度(UI 顯示「已計入 3 / 5」,規則透明玩家就不會亂灌);不計徽章的分類回傳 next=null */
   function progress(category) {
     const l = log(); const n = l.total[category] || 0;
+    if (!badgeEligible(category)) return { count: n, next: null, target: 0, noBadge: true };
     const tiers = QF.data.CONFIG.feedbackBadges || [];
     const next = tiers.find((t) => n < t.count);
     return { count: n, next: next || null, target: next ? next.count : (tiers.length ? tiers[tiers.length - 1].count : 0) };
@@ -102,6 +169,23 @@ QF.systems.feedback = (() => {
     const g = G(); const l = log();
     const limit = g.dailyLimit[category] != null ? g.dailyLimit[category] : g.dailyLimit.default;
     return Math.max(0, limit - (l.counts[category] || 0));
+  }
+
+  /* trg_feedback_rate_limit 擲出的例外 → 玩家看得懂的訊息。
+   * 伺服器的門檻刻意比前端寬鬆(見 schema.sql §5.2),所以正常情況下前端會先擋下來;
+   * 會走到這裡的多半是「換了另一台裝置繞過本機冷卻」,訊息要講得跟前端一致。 */
+  const SERVER_GATE_MSG = {
+    feedback_cooldown: '送出太頻繁,請稍後再試',
+    feedback_daily_limit: '今日的回饋數量已達上限,明天再來',
+    feedback_duplicate: '這則內容你已經回報過了',
+    feedback_too_short: '內容太短,請描述得具體一點',
+    feedback_bad_category: '未知的回饋分類',
+  };
+  /** 把 Supabase 回傳的錯誤轉成玩家看得懂的字;認不出來就回 null 交給呼叫端處理 */
+  function serverGateMessage(e) {
+    const raw = (e && (e.message || e.details || e.hint)) || '';
+    const key = Object.keys(SERVER_GATE_MSG).find((k) => raw.indexOf(k) >= 0);
+    return key ? SERVER_GATE_MSG[key] : null;
   }
 
   /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
@@ -120,12 +204,24 @@ QF.systems.feedback = (() => {
       category,
       message: msg,
       app_version: QF.data.CONFIG.version,
-    }).then(({ error }) => { if (error) throw error; }));
+    }).then(({ error }) => {
+      if (!error) return;
+      const friendly = serverGateMessage(error);   // trigger 擋下來的 → 換成玩家看得懂的字
+      throw friendly ? new Error(friendly) : error;
+    }));
     const badges = record(category, msg);
+    // 本次提交同步進統計快取,UI 不必為了正確的倒數與計數再跑一次 RPC
+    if (stats) {
+      const cur = stats.byCat[category] || (stats.byCat[category] = { category, total: 0, today: 0, last_at: null });
+      cur.total = Number(cur.total || 0) + 1;
+      cur.today = Number(cur.today || 0) + 1;
+      cur.last_at = new Date().toISOString();
+    }
     QF.core.state.persist();
     if (badges.length) QF.core.events.emit('feedback:badge', { badges });
     return { badges, progress: progress(category) };
   }
 
-  return { submit, isValidCategory, gateCheck, progress, remainingToday, grantBadges };
+  return { submit, isValidCategory, gateCheck, progress, remainingToday, grantBadges, badgeEligible,
+    cooldownLeft, cooldownText, syncStats, lastSubmitAt };
 })();

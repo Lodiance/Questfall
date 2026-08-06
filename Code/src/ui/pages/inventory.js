@@ -297,7 +297,7 @@ QF.ui.pages.inventory = {
       const ok = cost.every((x) => x.have >= x.need);
       const outMeta = META['bt_' + stoneCat + '_' + stoneTier] || {};
       card.appendChild(C.h('div', { class: 'inv-card' }, [
-        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🔷' }),
+        C.h('div', { class: 'wp-icon', text: outMeta.圖示 || '🧿' }),
         C.h('div', { class: 'inv-body' }, [
           C.h('div', { class: 'wp-name', text: outMeta.名稱 || '' }),
           C.h('div', { class: 'muted small', text: cost.map((x) => `${x.圖示}${x.名稱} ${x.have}/${x.need}`).join(' · ') }),

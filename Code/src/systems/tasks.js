@@ -281,9 +281,10 @@ QF.systems.tasks = (() => {
     if (!t || t.狀態 === '封存') return null;
     if (hasChildren(t)) {
       // 已解鎖的母任務:玩家手動按下 → 立刻結算(仍走同一套打折與封頂)
-      if (t.parentReady && t.狀態 !== '完成') {
-        const list = settleParent(t.id);
-        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list }); }
+      if (isParentReady(t)) {
+        const ready = [];
+        const list = settleParent(t.id, null, ready);
+        if (list.length) { state().persist(); return Object.assign({}, list[0].rewards, { bonus: list[0].bonus, milestones: list, readyParents: ready }); }
       }
       return null;
     }
@@ -301,14 +302,15 @@ QF.systems.tasks = (() => {
     }
 
     applyCompletionCounters(t, 1);
-    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id) : [];
+    const readyParents = [];
+    const milestones = t.母任務id ? settleMilestoneIfDone(t.母任務id, null, readyParents) : [];
     recomputeStreakOnComplete();
 
     const bonus = rollBonus(t, rewards);            // §4.7 完成 Bonus
     if (isRecurring(t)) rollLockedReward(t);        // 每日/週期:重擲下次隱藏值
     state().persist();
     events().emit('task:completed', { task: t, rewards, bonus });
-    return Object.assign({}, rewards, { bonus, milestones });
+    return Object.assign({}, rewards, { bonus, milestones, readyParents });
   }
 
   /** 母任務是否「子任務全部完成」(§4.2.1) */
@@ -317,8 +319,13 @@ QF.systems.tasks = (() => {
     if (!kids.length) return false;
     return kids.every((x) => x.狀態 === '完成' || (isRecurring(x) && x.lastCompletedDate));
   }
-  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用) */
-  function isParentReady(t) { return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady; }
+  /** 母任務目前可由玩家手動結算(§4.2.1;UI 用)。
+   *  除了 parentReady 旗標,這裡再即時確認一次「子任務真的全部完成」——
+   *  旗標只在「有子任務被完成」時才會重算,玩家在解鎖後又補掛一個新子任務時不會經過那條路徑,
+   *  少了這道檢查就會出現「還有子任務沒做完,🏁 卻還按得下去」。 */
+  function isParentReady(t) {
+    return !!t && t.狀態 !== '完成' && t.狀態 !== '封存' && !!t.parentReady && childrenAllDone(t.id);
+  }
 
   /**
    * §4.2.1 母任務獎勵封頂:防「神話母任務 + 一個青銅子任務」灌水。
@@ -337,9 +344,9 @@ QF.systems.tasks = (() => {
     return rew;
   }
 
-  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖 */
-  function settleParent(parentId, acc) {
-    acc = acc || [];
+  /** 實際結算一個母任務(§4.2.1);回傳 acc,含多層連鎖。ready 為「本次新解鎖待手動結算」的收集器 */
+  function settleParent(parentId, acc, ready) {
+    acc = acc || []; ready = ready || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc;
@@ -356,20 +363,29 @@ QF.systems.tasks = (() => {
     c.stats.parentGoalsCompleted = (c.stats.parentGoalsCompleted || 0) + 1;
     events().emit('task:completed', { task: parent, rewards: rew, bonus, milestone: true });
     acc.push({ task: parent, rewards: rew, bonus });
-    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc); // 多層:往上層層結算
+    if (parent.母任務id) settleMilestoneIfDone(parent.母任務id, acc, ready); // 多層:往上層層結算
     return acc;
   }
 
   /** 子步驟全部完成 → 依 autoSettle 自動結算或解鎖手動結算(§4.2.1)
-   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。 */
-  function settleMilestoneIfDone(parentId, acc) {
-    acc = acc || [];
+   *  回傳本次(含多層連鎖)結算的 {task, rewards, bonus} 陣列,供 UI 與子任務獎勵併入同一浮窗顯示。
+   *  ready:本次由「未解鎖」轉為「可手動結算」的母任務,交給 UI 明講,否則玩家做完最後一個
+   *  子任務後畫面毫無變化,會以為大目標壞掉了。 */
+  function settleMilestoneIfDone(parentId, acc, ready) {
+    acc = acc || []; ready = ready || [];
     const c = char();
     const parent = c.tasks.find((x) => x.id === parentId);
     if (!parent || parent.狀態 === '完成' || parent.狀態 === '封存') return acc; // 封存的母任務不自動結算
     if (!childrenAllDone(parentId)) { if (parent.parentReady) parent.parentReady = false; return acc; }
-    if (parent.autoSettle === false) { parent.parentReady = true; return acc; } // 解鎖,等玩家按下
-    return settleParent(parentId, acc);
+    if (parent.autoSettle === false) {
+      if (!parent.parentReady) {
+        parent.parentReady = true;
+        ready.push(parent);
+        events().emit('task:parentReady', { task: parent });
+      }
+      return acc; // 解鎖,等玩家按下
+    }
+    return settleParent(parentId, acc, ready);
   }
 
   /** 完成任一任務後,若今日尚未計入 → 更新 Streak(§4.4:當天完成至少一項任務即計入,不限任務類型) */
