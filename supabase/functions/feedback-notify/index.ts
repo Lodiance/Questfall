@@ -40,12 +40,18 @@ Deno.serve(async (req) => {
 
   const category = CATEGORY_LABEL[row.category] || row.category || '未分類';
   const subject = `[Questfall 意見回饋] ${category}`;
+  // v1.3.5:玩家送出當下的本機日期(client_date)+ 時區(client_tz)才是「玩家當時看到的時間」;
+  // created_at 是伺服器 UTC 時刻,只當備註保留(信件寄丟/被歸類垃圾信時仍查得到絕對時間)。
+  const localTime = row.client_date
+    ? `${row.client_date}${row.client_tz ? `(${row.client_tz})` : ''}`
+    : '未提供(舊版前端)';
   const text = [
     `分類:${category}`,
     `角色:${row.character_name || '-'}`,
     `信箱:${row.email || '-'}`,
     `版本:${row.app_version || '-'}`,
-    `時間:${row.created_at || '-'}`,
+    `玩家當地時間:${localTime}`,
+    `伺服器時間(UTC):${row.created_at || '-'}`,
     '',
     '內容:',
     row.message || '',

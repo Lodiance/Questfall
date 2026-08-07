@@ -13,7 +13,7 @@ assert(c.tickets.c1===2 && c.explorePoints===50,'探險值 250 → 2 券,溢出 
 c.tickets.c1=30; let got=0,dup=0;
 for(let i=0;i<30;i++){const r=G.draw('c1');if(r.ok){got++;if(r.dup)dup++;}}
 assert(got===30 && c.tickets.c1===0,'抽 30 次扣光券');
-assert(c.inventory.weapons.length>1 || dup>0,'抽卡有取得武器或重複轉素材');
+assert(c.inventory.weapons.length>1 || dup>0,'抽卡有取得武器(重複亦保留於背包,見 dup_keep.test)');
 assert(S.save.codex.weapons.length>=1,'圖鑑有記錄');
 
 // 保底:連抽必出稀有↑(rare 計數不會超過門檻)

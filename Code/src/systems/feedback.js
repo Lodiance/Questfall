@@ -57,22 +57,29 @@ QF.systems.feedback = (() => {
     return max / len > G().maxRepeatRatio;
   }
 
-  /** 從伺服器同步自己的回饋統計,並把累計數寫回本機存檔(§21.3)。
-   *  伺服器是累計數的權威來源:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,
-   *  順帶把當時該拿而沒拿到的徽章補發。失敗一律靜默降級,不阻斷送出流程。 */
+  /** 從伺服器同步自己的回饋統計,並把累計數 + 今日計數寫回本機存檔(§21.3、v1.3.5)。
+   *  伺服器是累計數與「今日」的權威來源:
+   *  - total:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,順帶補發當時該拿的徽章。
+   *  - 今日計數(依 client_date,見下方 p_date 參數):v1.3.4 以前只有 total 走伺服器、
+   *    每日計數仍是本機各算各的,這正是「手機跟電腦數字不一樣」在每日上限這端的殘餘 bug——
+   *    這裡一併把本機 l.counts 校正為伺服器依「本機今天」算出的數字。
+   *  失敗一律靜默降級,不阻斷送出流程。 */
   async function syncStats() {
     if (!QF.systems.cloud || !QF.systems.cloud.isOnline()) return null;
     try {
-      const { data, error } = await c().rpc('feedback_stats');
+      const today = QF.core.utils.todayStr();
+      const { data, error } = await c().rpc('feedback_stats', { p_date: today });
       if (error) throw error;
       const byCat = {};
       (data || []).forEach((r) => { byCat[r.category] = r; });
-      stats = { byCat, at: Date.now() };
-      const l = log();
+      stats = { byCat, at: Date.now(), date: today };
+      const l = log(); // log() 已依本機日重置過 l.counts,此處 l.date === today 恆成立
       let changed = false;
       QF.data.CONFIG.feedbackCategories.forEach((cat) => {
         const n = byCat[cat.id] ? Number(byCat[cat.id].total) : 0;
         if ((l.total[cat.id] || 0) !== n) { l.total[cat.id] = n; changed = true; }
+        const todayN = byCat[cat.id] ? Number(byCat[cat.id].today) : 0;
+        if ((l.counts[cat.id] || 0) !== todayN) { l.counts[cat.id] = todayN; changed = true; }
       });
       const got = [];
       QF.data.CONFIG.feedbackCategories.forEach((cat) => { grantBadges(cat.id).forEach((b) => got.push(b)); });
@@ -189,7 +196,11 @@ QF.systems.feedback = (() => {
   }
 
   /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
-   *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。 */
+   *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。
+   *  v1.3.5:額外帶 client_date(本機 YYYY-MM-DD)+ client_tz(IANA 時區名),讓每日上限的
+   *  「今天」跟著玩家當地時區走,不再是伺服器 UTC 日——出差或旅遊時不會因為時差誤判額度
+   *  (見 Spec §21.3、schema.sql feedback_rate_limit)。這兩欄只用於顯示/分類計數,
+   *  絕不作為安全閘門依據(玩家可改系統時鐘偽造),冷卻與總量上限仍以 created_at 絕對時間為準。 */
   async function submit(category, message) {
     const msg = (message || '').trim();
     const blocked = gateCheck(category, msg);
@@ -197,6 +208,8 @@ QF.systems.feedback = (() => {
     const s = await QF.systems.cloud.getSession();
     const uid = s && s.user && s.user.id;
     if (!uid) throw new Error('尚未登入');
+    let tz = null;
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { tz = null; }
     await QF.systems.cloud.withNet(c().from(T()).insert({
       owner: uid,
       email: s.user.email || null,
@@ -204,6 +217,8 @@ QF.systems.feedback = (() => {
       category,
       message: msg,
       app_version: QF.data.CONFIG.version,
+      client_date: QF.core.utils.todayStr(),
+      client_tz: tz,
     }).then(({ error }) => {
       if (!error) return;
       const friendly = serverGateMessage(error);   // trigger 擋下來的 → 換成玩家看得懂的字

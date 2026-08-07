@@ -9,7 +9,7 @@
 - **是什麼**:遊戲化任務管理 RPG。唯一輸入=完成現實任務;離線單一 HTML;繁中;深色主題;無付費、無懲罰。
 - **技術**:無框架、無 npm 依賴。純 `data → systems → ui` 分層,全域命名空間 `QF`,每模組 IIFE。
 - **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開),並同步站台根目錄的 `index.html`、`questfall-offline.html`、`sw.js`。改 `src/` 後要重跑 build。
-- **測試**:`cd Code && node test/run.js`(19 套件 273 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離;載入順序直接解析 `build.js` 的 `BUILD_ORDER`,不另抄清單)。
+- **測試**:`cd Code && node test/run.js`(31 套件 586 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離;載入順序直接解析 `build.js` 的 `BUILD_ORDER`,不另抄清單)。
 - **部署**:根目錄 `index.html` 為 Vercel 入口。`node build.js` 已會一併更新根目錄三個檔,**勿只提交 `Code/dist/` 而漏掉根目錄** —— `sw.js` 版本號變了但 `index.html` 沒更新,會讓玩家不斷收到「有新版本」卻永遠載到舊頁面。
 - **進度**:P1–P4 全數完成(v1 內容可通關)+ 多個 v1.2 加值(六階難度、區間獎勵、防具、人物圖…)。
 
@@ -35,10 +35,10 @@
 - `tasks.js` — CRUD、完成結算、Streak(時區)、每日/週期重生、**區間獎勵鎖定/Bonus**。
 - `progression.js` — EXP/等級/稱號、`totalATK`(含防具)、探索度/里程碑、挑戰、教官試煉(全 6 型)、Boss 後處理、隱藏職判定。
 - `combat.js` — Boss 戰引擎 + 效果引擎 + 塔層 Boss(階級/推進)。`gacha.js` — 抽卡/保底/塔專屬機率/轉券。
-- `forge.js` — 武器 ATK/強化/**突破(新制:類型突破石+基礎材料)**/裝備/製作/拆解 + **突破石合成**(`btInfo`/`breakthrough`/`convertStone`)+ **防具裝備/ATK**。`pets.js` — 出戰/EXP/被動。
+- `forge.js` — 武器 ATK/強化/**突破(新制:類型突破石+基礎材料)**/裝備/製作/拆解(**v1.3.5 起一律補發通用突破石**)+ **突破石合成**(`btInfo`/`breakthrough`/`convertStone`)+ **防具裝備/ATK**+ **批次分解**(`batchEligible`/`batchDismantlePreview`/`batchDismantle`)。`pets.js` — 出戰/EXP/被動(**v1.3.5:等級係數封頂 + 星級系統**,`onDuplicate`)。
 - `classes.js` — 轉職/上位職晉升/逐技能保留/技能線/配置/被動。`importer.js` — CSV+文字匯入。
 - `ai_prompt.js` — §12.2 提示詞。`battlecode.js` — 戰績碼。
-- `feedback.js` — 意見回饋(`submit(category, message)`,insert-only 寫入 Supabase `feedback` 表,僅 online 模式)。
+- `feedback.js` — 意見回饋(`submit(category, message)`,insert-only 寫入 Supabase `feedback` 表,僅 online 模式;**v1.3.5:額外帶 `client_date`/`client_tz`,每日上限跟著本機時區走**)。
 
 ### UI `Code/src/ui/`(只透過 systems + events)
 - `components.js` — h()/toast/confirmModal/**drawer**/modal/celebrate/taskCard/rarityBadge/continentBanner/diffClass/rewardPopup。
@@ -53,6 +53,15 @@
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**重複裝備保留 + 寵物星級 + 回饋時區(v1.3.5)**
+- **重複武器/防具不再自動轉素材**(§9.5):`gacha.draw()` 的武器/防具分支改成一律 `push` 新實例(同 `ref`、新 `iid`),不再判斷「是否已擁有」就轉石。想保留不同強化程度的重複裝備(常見的正當需求)終於可行。
+- **拆解一律補發通用突破石**(`forge.dismantleYield`):`base` 產出表新增依稀有度的 `bt_uni_<tier>`(數量沿用 `CONFIG.forge.btDupeStone`),不分是否為重複品。經濟總量與舊制等價,只是把「重複轉石」的產出時機從抽到當下延後到玩家自己選擇拆解的時候。
+- **`autoDismantleDupe` 選配**(`save.settings.autoDismantleDupe`,預設關):開啟後重複品在抽到當下立即呼叫既有的 `forge.dismantle`/`dismantleArmor`(單一產出來源,不複製邏輯),設定頁開啟時二次確認並列出受影響稀有度。
+- **批次分解**(`forge.batchDismantle`):篩選未裝備+未強化+未收藏的素體一次清空;內部拆成 `_dismantleCore`/`_dismantleArmorCore`(不 persist)供單次/批次共用,批次只在最後統一 `persist()` 一次。武器+防具合計 300 件軟上限(`CONFIG.inventoryGearSoftCap`),超過只在背包頁提示,不擋抽卡。
+- **寵物星級系統**(§10,`systems/pets.onDuplicate`):重複寵物**不再詢問玩家**,未滿星(`CONFIG.pet.starMax`=5)自動累積並升星(`starDupNeed(star)=star+1`,0→5 共需 15 隻),已滿星改發通用突破石。等級係數 `(1+等級×0.02)` 新增封頂 `CONFIG.pet.levelCoeffCap`(2.0),避免疊上星級後遠超套裝/詞條同量級。
+- **寵物分池獨立機率表**(`CONFIG.gacha.petPool`):寵物目前只有傳說一階,套武器池的完整稀有度分佈會讓命中率被壓到 ~2%,故獨立一張表(v1.3.5 實質:普通 88%/傳說 12%,legend pity 8;稀有/史詩恆 0,保留給 v1.4.0 擴充寵物種類時直接填值)。`ratesFor`/`pityThresholds`/`rollRarity`/`displayRates`/`pityStatus` 全改吃 `category` 參數;UI(`ui/pages/gacha.js`)依 rate>0 過濾顯示機率/保底列,順便修掉「防具/寵物分頁顯示武器池機率」的舊 bug。
+- **意見回饋每日上限跟著本機時區走**(§21.3):送出時前端帶 `client_date`(本機日)+ `client_tz`;`feedback_rate_limit` trigger 的分類每日上限改比對 `client_date`(不再是滾動 24 小時或 UTC 日曆日),`feedback_stats(p_date)` 也依此參數計算 `today`,`syncStats()` 一併校正本機每日計數(補完 v1.3.1 只把「累計數」改伺服器權威、「每日計數」仍各裝置各算各的那半個 bug)。冷卻與總量上限維持絕對時間不變。每日上限同時調升:bug 5→7、其餘 3→5(伺服器 2 倍值同步調整,總量 24→32)。
+
 **新增意見回饋(v1.1.4)**
 - **設定頁「意見回饋」卡片**(僅 online 模式,跟「帳號」卡片同一個 `QF.systems.cloud.isOnline()` guard;離線版 `questfall-offline.html` 完全不出現):按鈕開 `components.feedbackModal()`,分類下拉(`CONFIG.feedbackCategories`:bug/feature/balance/other)+ 內容 textarea(必填,trim 後至少 2 字,上限 500 字)。
 - **`systems/feedback.js` 的 `submit(category, message)`**:自動帶入登入信箱、角色名稱(`c.名稱`)、目前版本號(`CONFIG.version`),insert 進 Supabase `feedback` 表(`CONFIG.cloud.feedbackTable`)。資料庫端 RLS 只允許已登入使用者 insert 自己 `owner` 的資料,不開放 select/update/delete——玩家彼此看不到、也看不到自己送出的內容。

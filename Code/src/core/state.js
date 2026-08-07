@@ -56,7 +56,7 @@ QF.core.state = (() => {
       characters: [newCharacter(characterName)],
       // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
       codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
-      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false },
+      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false, autoDismantleDupe: { enabled: false, maxRarity: '稀有' } },
       importedPools: [],
       // 新角色的起始配置已是最新,既往的補償發放一律標記為已發,避免重複入手
       grants: ((C() && C().grants) || []).reduce((m, g) => { if (g && g.id) m[g.id] = 'new'; return m; }, {}),
@@ -271,7 +271,10 @@ QF.core.state = (() => {
       // parentAutoSettle:新建母任務的預設結算方式(§4.2.1)。預設 false = 子任務全完成後解鎖
       // 「完成大目標」由玩家親手按下。這只影響「之後新建的任務」;既有任務各自的 autoSettle
       // 由 migrateTaskTypes 保留原值,行為不變。
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false }, raw.settings),
+      // autoDismantleDupe(v1.3.5):重複武器/防具改為一律保留,此為「自動分解」選配開關,預設關閉
+      // ——玩家想保留不同強化程度的重複裝備是常見需求,不該替他做這個決定(見 Spec §9.5)。
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false,
+        autoDismantleDupe: { enabled: false, maxRarity: '稀有' } }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
       grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
     }));

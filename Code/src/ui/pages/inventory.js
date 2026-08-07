@@ -41,6 +41,13 @@ QF.ui.pages.inventory = {
       page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '製作', '材料'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
+      // §9.5 v1.3.5:重複裝備一律保留,背包會持續累積 → 軟上限只提示,不擋抽卡
+      const gearCount = F.totalGearCount(), gearCap = QF.data.CONFIG.inventoryGearSoftCap;
+      if (gearCount > gearCap) {
+        page.appendChild(C.h('div', { class: 'muted small', style: { color: 'var(--danger, #e05555)', margin: '-6px 2px 8px' },
+          text: QF.i18n.fmt('武器+防具共 {n} 件,已超過建議上限 {cap} 件 —— 可到武器/防具分頁批次分解未強化的重複品。', { n: gearCount, cap: gearCap }) }));
+      }
+
       if (tab === '武器') drawWeapons(page, c);
       else if (tab === '防具') drawArmor(page, c);
       else if (tab === '寵物') drawPets(page, c);
@@ -49,11 +56,39 @@ QF.ui.pages.inventory = {
       container.appendChild(page);
     }
 
+    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體 */
+    function batchDismantleBar(kind, label) {
+      const preview = F.batchDismantlePreview(kind);
+      if (!preview.count) return null;
+      const refundParts = [];
+      if (preview.totals.stones) refundParts.push(`🪨 ×${preview.totals.stones}`);
+      if (preview.totals.rareStones) refundParts.push(`💠 ×${preview.totals.rareStones}`);
+      if (preview.totals.gold) refundParts.push(`💰 ×${preview.totals.gold}`);
+      const matsTxt = matsStr(preview.totals.mats);
+      if (matsTxt && matsTxt !== QF.i18n.t('無材料')) refundParts.push(matsTxt);
+      const labelT = QF.i18n.t(label); // 先譯詞再代入樣板,避免組出「Batch-dismantle 武器」這種半中半英
+      return C.h('div', { class: 'card sect', style: { padding: '10px 12px' } }, [
+        C.h('div', { class: 'fp-actions' }, [
+          C.h('button', { class: 'btn', text: QF.i18n.fmt('批次分解未強化{label}(共 {n} 件)', { label: labelT, n: preview.count }),
+            onClick: () => C.confirmAction({
+              title: QF.i18n.fmt('批次分解 {n} 件{label}', { n: preview.count, label: labelT }),
+              message: QF.i18n.fmt('只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。', { label: labelT }),
+              lines: [{ k: '總產出', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無') }],
+              danger: true, okText: '批次分解',
+            }, () => {
+              const r = F.batchDismantle(kind);
+              if (!r.ok) C.toast(r.msg, 'error'); else C.toast(QF.i18n.fmt('已分解 {n} 件', { n: r.count }), 'success');
+            }) }),
+        ]),
+      ]);
+    }
+
     // ---------- 武器(摺疊式)----------
     function drawWeapons(page, c) {
       const weapons = (c.inventory.weapons || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
       if (!weapons.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無武器。於抽卡武器池取得,或擊破 Boss 獲得圖紙後製作。' })])); return; }
+      const bar = batchDismantleBar('weapon', '武器'); if (bar) page.appendChild(bar);
       const list = C.h('div', { class: 'inv-list' });
       weapons.forEach((w) => list.appendChild(weaponGroup(w, c)));
       page.appendChild(list);
@@ -194,6 +229,7 @@ QF.ui.pages.inventory = {
       const bag = (c.inventory.armorBag || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
       if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 高機率掉落部件,或於抽卡防具池取得。' })])); return; }
+      const bar = batchDismantleBar('armor', '防具'); if (bar) page.appendChild(bar);
       const list = C.h('div', { class: 'inv-list' });
       bag.forEach((a) => {
         const it = F.itemRef(a.ref); if (!it) return;
@@ -224,16 +260,23 @@ QF.ui.pages.inventory = {
       const pets = (c.inventory.pets || []).slice().sort((a, b) => byStar(a.iid, b.iid, 0));
       if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
       const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+      const CFGP = QF.data.CONFIG.pet;
       const list = C.h('div', { class: 'inv-list' });
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        const bonus = it.被動 ? Math.round(it.被動.基礎值 * (1 + p.level * QF.data.CONFIG.pet.passiveGrowth) * 100) : 0;
+        // §10 v1.3.5:被動 = 基礎值 × 等級係數(封頂) × 星級係數,與 systems/pets.passiveBonus 同公式
+        const levelMul = Math.min(1 + p.level * CFGP.passiveGrowth, CFGP.levelCoeffCap);
+        const star = p.star || 0;
+        const starMul = 1 + star * CFGP.starBonus;
+        const bonus = it.被動 ? Math.round(it.被動.基礎值 * levelMul * starMul * 100) : 0;
+        const starTxt = star >= CFGP.starMax ? '★滿星'
+          : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}%` }),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}% · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
