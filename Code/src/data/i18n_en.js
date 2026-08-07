@@ -34,7 +34,7 @@
 
     /* ---- 角色 / 成長 ---- */
     角色: 'Character', 稱號: 'Title', 公會階級: 'Guild Rank', 征服稱號: 'Conquest Titles',
-    '戰意槽 AP': 'Morale (AP)', 總攻擊力: 'Total ATK',
+    '戰意槽 AP': 'Morale (AP)', 總攻擊力: 'Total ATK', 材料掉率: 'Material drop rate', 無視防禦: 'Armor pierce',
     目前探索地: 'Currently exploring', 探索度: 'Exploration',
     連續達成: 'Streak', 目前: 'Current',
 
@@ -716,20 +716,56 @@
       '"The Ascendant Blade is the tower’s gift to those who reach the top, its blade covered in the names of countless challengers. To hold it is to stand at the summit of the world."',
     '「雙星緋落,血色的雙劍映照著背叛者的誓言。相傳唯有捨棄凡俗之名者,方能同時握起這對相剋的兵刃——而代價,是再也無法回頭的道路。」':
       '"Twin stars falling crimson, this pair of blades reflects a traitor’s oath. Only one who abandons their ordinary name may hold both opposing weapons at once — and the price is a road with no way back."',
-    '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。」':
-      '"A wolf pup of the Dawnlight Meadows, clear-eyed and resolute. It walks at your side always, and its faint, steady company quickens every bit of growth."',
-    '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。」':
-      '"A salamander dwelling in the lava fissures of the Emberwaste, ember-red rippling across its hide. Facing a strong foe, its spirit sets the whole battlefield alight."',
-    '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。」':
-      '"The frost fox of the Frostwhisper Tundra leaves no track in snow, tiny ice crystals forming with each breath. Its nimble instinct always finds the shortcut to growth."',
-    '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。」':
-      '"Glowing vines twine the antlers of the Mistveil grove stag, and life flourishes where it walks. It draws the land’s bounty and wealth to those who travel with it."',
-    '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。」':
-      '"The magmabeast of Skyburn Ridge is armored in obsidian and hearted in molten fire. From the scorching strata it digs out rare enhance stones for your party."',
-    '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。」':
-      '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
-    '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
-      '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+    '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。如今牠奔跑的步伐,也為旅途探得更多前路。」':
+      '"A wolf pup of the Dawnlight Meadows, clear-eyed and resolute. It walks at your side always, and its faint, steady company quickens every bit of growth. These days its running stride also scouts further roads ahead."',
+    '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。牠噴吐的烈焰,足以熔穿最堅硬的鎧甲。」':
+      '"A salamander dwelling in the lava fissures of the Emberwaste, ember-red rippling across its hide. Facing a strong foe, its spirit sets the whole battlefield alight. The flame it breathes can melt through the sturdiest armor."',
+    '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。牠的爪尖,也總能在雪地裡刨出強化石的蹤跡。」':
+      '"The frost fox of the Frostwhisper Tundra leaves no track in snow, tiny ice crystals forming with each breath. Its nimble instinct always finds the shortcut to growth. Its claws, too, always turn up traces of enhance stones in the snow."',
+    '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。牠行經之處,林中珍稀的素材也隨之顯露。」':
+      '"Glowing vines twine the antlers of the Mistveil grove stag, and life flourishes where it walks. It draws the land’s bounty and wealth to those who travel with it. Wherever it passes, the forest’s rare materials come to light as well."',
+    '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。牠灼熱的體溫,能讓夥伴的每一擊都更加沉重。」':
+      '"The magmabeast of Skyburn Ridge is armored in obsidian and hearted in molten fire. From the scorching strata it digs out rare enhance stones for your party. Its searing warmth lends extra weight to every blow you land."',
+    '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。牠俯瞰的視野,也替夥伴揭開了更廣闊的疆域。」':
+      '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment. That same vantage also lays open wider territory to explore."',
+    '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形——連護甲深處也一樣。」':
+      '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden — not even deep within their armor."',
+
+    /* ---- §10.1 v1.4.0 新增稀有/史詩寵物:名稱 ---- */
+    晨兔: 'Meadow Hare', 薄暮梟: 'Dusk Owl', 赤蠍: 'Crimson Scorpion', 炎豹: 'Ember Leopard',
+    霜蟹: 'Frost Crab', 雪獾: 'Snow Badger', 毒蛛: 'Venom Spider', 霧蝶: 'Mistwing Moth',
+    熔蛇: 'Magma Serpent', 熔獅: 'Magma Lion', 星鵠: 'Star Swan', 星龍: 'Star Wyrmling',
+    拾晶獸: 'Crystal Digger', 頁靈: 'Page Wisp',
+
+    /* ---- §10.1 v1.4.0 新增稀有/史詩寵物:圖鑑文案 ---- */
+    '「晨曦草海裡跳躍的野兔,總在旁人察覺之前先一步發現前方的路。」':
+      '"A hare bounding through the Dawnlight Meadows, always spotting the way ahead before anyone else notices."',
+    '「棲於晨曦草海林緣的貓頭鷹,夜色中的目光能看穿商隊藏起的財貨。」':
+      '"An owl perched at the edge of the Dawnlight Meadows, its night-gaze piercing straight through whatever a caravan tries to hide."',
+    '「燼日沙境沙丘下的赤蠍,螯間夾著旅人遺落的錢幣,從不空手而歸。」':
+      '"A scorpion beneath the dunes of the Emberwaste, coins from passing travelers clutched in its claws — it never comes back empty-handed."',
+    '「掠過燼日沙境熱浪的炎豹,撲擊之勢能將夥伴的攻勢一同點燃。」':
+      '"A leopard streaking through the heat-shimmer of the Emberwaste; the force of its pounce sets your own strikes ablaze too."',
+    '「霜語冰原冰層下的巨蟹,鉗足所至,冰晶深處的強化石紛紛裂出。」':
+      '"A crab beneath the ice of the Frostwhisper Tundra — wherever its claws dig, enhance stones crack free from deep within the frost."',
+    '「於霜語冰原雪地掘穴的獾,總能替夥伴翻出埋藏地底的稀有材料。」':
+      '"A badger burrowing through the snowfields of the Frostwhisper Tundra, always turning up rare materials buried beneath the ground."',
+    '「霧隱古森陰影裡結網的毒蛛,絲線之上淬著能溶穿護甲的劇毒。」':
+      '"A spider spinning webs in the shadows of the Mistveil Forest, its silk quenched with venom potent enough to dissolve armor."',
+    '「穿梭霧隱古森濃霧的蝶,翅上光點是牠替夥伴標記的隱密路徑。」':
+      '"A moth weaving through the fog of the Mistveil Forest, the glowing spots on its wings marking hidden paths for you to follow."',
+    '「潛行於焚天熔嶺熔岩縫隙的蛇,纏繞而上的熱力能助長每一次揮擊。」':
+      '"A serpent slipping through the lava fissures of Skyburn Ridge; the heat it coils around you lends force to every swing."',
+    '「焚天熔嶺深處嘶吼的熔獅,鬃毛如烈焰,咆哮足以撼動強敵的陣腳。」':
+      '"A lion roaring in the depths of Skyburn Ridge, its mane like living flame — a roar strong enough to shake a fierce enemy’s footing."',
+    '「翱翔星懸浮嶼雲海之上的鵠鳥,總能替夥伴指出尚未踏足的疆域。」':
+      '"A swan gliding above the cloud sea of the Starhaven Isles, always able to point out territory you haven’t set foot on yet."',
+    '「盤踞星懸浮嶼星軌邊緣的幼龍,鱗片吞吐星光,力量隨之匯聚。」':
+      '"A young dragon coiled at the edge of the Starhaven Isles’ star-trails, starlight rippling across its scales as power gathers within."',
+    '「藏身岩隙的拾晶獸,總能從碎石堆裡篩出稀有的礦材,送到夥伴手中。」':
+      '"A creature hiding in rock crevices, always sifting rare ore from rubble piles to bring back to you."',
+    '「攻略塔藏書深處飄出的頁靈,翻頁之間低語著前人淬鍊的智慧。」':
+      '"A wisp drifting out from deep within the tower’s archives, its turning pages whispering the hard-won wisdom of climbers past."',
 
     /* ---- Changelog v1.3.0(data/changelog.js;v1.3.1 補譯,發版當時漏了)---- */
     '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰':
@@ -756,6 +792,16 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.0(data/changelog.js;每次新增版本記得補譯)---- */
+    '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到':
+      'Each continent now has 3 pets (Rare/Epic/Legendary) instead of 1, and the Tower gains 2 more — pet banners no longer rely on pity alone to land a pull',
+    '寵物被動新增 4 種:總攻擊力、材料掉率、探索度、無視防禦,加上原本的 EXP/金幣/強化石/Boss 傷害,共 8 種效果分散在各隻寵物身上':
+      'Pets gain 4 new passive effects — total ATK, material drop rate, exploration, and armor pierce — on top of the original EXP/gold/enhance stone/boss damage, for 8 effects spread across the roster',
+    '傳說寵物現在有兩條被動(原本的加強一手 + 新的一條),原本的被動數值也一併調高':
+      'Legendary pets now carry two passives (the original one, boosted, plus a new second one)',
+    '寵物圖鑑補上全部新寵物的專屬介紹文字':
+      "The codex now has unique flavor text for every new pet",
 
     /* ---- Changelog v1.3.5(data/changelog.js;每次新增版本記得補譯)---- */
     '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品':

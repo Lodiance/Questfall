@@ -16,9 +16,13 @@ node_modules/
 .env.development
 .env.production
 
-# Supabase local CLI artifacts
+# Supabase local CLI artifacts (schema.sql lives under Code/supabase/, but the CLI's
+# functions/ tree lives at repo root supabase/ — the CLI writes its cache relative to
+# wherever it's invoked from, so both locations need excluding)
 Code/supabase/.branches/
 Code/supabase/.temp/
+supabase/.branches/
+supabase/.temp/
 
 # System & OS
 .DS_Store

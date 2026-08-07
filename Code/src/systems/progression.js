@@ -34,8 +34,8 @@ QF.systems.progression = (() => {
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
     atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
-    // 套裝 + 武器詞條(§9.6.2)的總攻擊加成
-    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct')));
+    // 套裝 + 武器詞條(§9.6.2)+ 寵物被動(§10.1 v1.4.0 新增 atk_pct)的總攻擊加成
+    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct') + QF.systems.pets.passiveBonus('atk_pct')));
     return atk;
   }
 

@@ -258,25 +258,26 @@ QF.ui.pages.inventory = {
     // ---------- 寵物 ----------
     function drawPets(page, c) {
       const pets = (c.inventory.pets || []).slice().sort((a, b) => byStar(a.iid, b.iid, 0));
-      if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
-      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+      if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡「寵物」分池取得,稀有以上皆有機會。' })])); return; }
+      // §10.1 v1.4.0 新增 atk_pct/mat/explore/pierce,與 ui/components.js 的 CX_PET 同一份標籤
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+        atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' };
       const CFGP = QF.data.CONFIG.pet;
       const list = C.h('div', { class: 'inv-list' });
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        // §10 v1.3.5:被動 = 基礎值 × 等級係數(封頂) × 星級係數,與 systems/pets.passiveBonus 同公式
-        const levelMul = Math.min(1 + p.level * CFGP.passiveGrowth, CFGP.levelCoeffCap);
+        // §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數
+        const bonusTxt = QF.systems.pets.passiveDetail(p)
+          .map((b) => `${PET_DESC[b.type] || b.type} +${Math.round(b.value * 100)}%`).join(' · ') || '—';
         const star = p.star || 0;
-        const starMul = 1 + star * CFGP.starBonus;
-        const bonus = it.被動 ? Math.round(it.被動.基礎值 * levelMul * starMul * 100) : 0;
         const starTxt = star >= CFGP.starMax ? '★滿星'
           : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}% · ${starTxt}` }),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${bonusTxt} · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })

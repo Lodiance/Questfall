@@ -9,7 +9,7 @@
 - **是什麼**:遊戲化任務管理 RPG。唯一輸入=完成現實任務;離線單一 HTML;繁中;深色主題;無付費、無懲罰。
 - **技術**:無框架、無 npm 依賴。純 `data → systems → ui` 分層,全域命名空間 `QF`,每模組 IIFE。
 - **建置**:`cd Code && node build.js` → 產出 `Code/dist/questfall.html`(單檔離線,可直接開),並同步站台根目錄的 `index.html`、`questfall-offline.html`、`sw.js`。改 `src/` 後要重跑 build。
-- **測試**:`cd Code && node test/run.js`(31 套件 586 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離;載入順序直接解析 `build.js` 的 `BUILD_ORDER`,不另抄清單)。
+- **測試**:`cd Code && node test/run.js`(32 套件 593 斷言;Node + 內建 DOM shim,無外部依賴;各 case 獨立 process 隔離;載入順序直接解析 `build.js` 的 `BUILD_ORDER`,不另抄清單)。
 - **部署**:根目錄 `index.html` 為 Vercel 入口。`node build.js` 已會一併更新根目錄三個檔,**勿只提交 `Code/dist/` 而漏掉根目錄** —— `sw.js` 版本號變了但 `index.html` 沒更新,會讓玩家不斷收到「有新版本」卻永遠載到舊頁面。
 - **進度**:P1–P4 全數完成(v1 內容可通關)+ 多個 v1.2 加值(六階難度、區間獎勵、防具、人物圖…)。
 
@@ -22,7 +22,7 @@
 - `config.js` — 所有數值:`difficulties`(六階 + rank 助手,含 `estMin` 預估耗時下限)、`reward`(區間/等級縮放/bonus)、forge、gacha、tower、pet、classChange、weaponHands、apCapPerBattle…
 - `changelog.js` — **版本更新內容**(手動維護,鍵值為 `CONFIG.version`);更新浮窗(`updateModal`)顯示來源,見 §4 開發慣例。
 - `continents.js` — 六大陸;`skills.js` — 通用+教官技能;`classes.js` — 8 基礎職 + `UPGRADE_CLASSES`×8 + `HIDDEN_CLASSES`(佔位)。
-- `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。
+- `gacha_pools.js` — c1–c6 池 + `tower` 池 + `STARTER_WEAPONS`(見習武器)。**寵物 v1.4.0 起每池 3 隻(稀有/史詩/傳說),`被動` 一律為陣列(傳說有主+副兩條)**。
 - `bosses.js` — 大陸 Boss(HP/獎勵/圖紙/材料/armorSet)。`instructors.js` — 教官試煉。
 - `recipes.js` — `RECIPES`(製作配方)+ `MATERIALS`(基礎材料 + **自動生成的突破石**:7 類別 × 3 階級,見 §9.5.1)。`armor.js` — 防具(頭/胸/腳 ×6 陸)。
 - `lore.js` — **圖鑑物品說明文案**:手寫專屬(傳說/禁忌)+ 套版素材(稀有度語氣/子類型稱謂/寵物語氣/塔風味);大陸風味在 `continents.js` 的 `flavor`。
@@ -53,6 +53,14 @@
 ---
 
 ## 2. 最近解決的核心邏輯與 Bug
+**寵物擴充至 21 隻 + 4 種新被動(v1.4.0)**
+- **每大陸 3 隻**(`data/gacha_pools.js`):稀有(3%)/史詩(5%)/傳說(主 7%+副 3.5%,由 v1.3.5 的 4–5% 調升)。既有 7 隻傳說寵物的 `被動` 欄位從單一物件改陣列並補一條副被動,文案在原句後加一句、不整段重寫。新增 14 隻稀有/史詩,`data/lore.js` 逐隻手寫專屬文案。
+- **`systems/pets.passiveBonus`/新增 `passiveDetail`**:改吃陣列,同 type 加總(理論上不會撞,用 reduce 保險);`passiveDetail(p)` 回傳該寵物已套等級/星級係數的全部被動明細,供 UI(背包/圖鑑)共用,不必三處各自重算。
+- **4 種新被動接線**(各自只加一行,接進既有加成鏈,不新增系統):`atk_pct`→`progression.totalATK`、`mat`→`tasks.applyRewards` 材料掉率判定、`explore`→`tasks.computeRewards` 探索度產出、`pierce`→`combat.js` 的 `defFactor`(與武器詞條的 pierce 同一位置疊加)。
+- **`CONFIG.gacha.petPool` 稀有/史詩填入實值**(普通 38%/稀有 35%/史詩 15%/傳說 12%,保底 4/10/8):v1.3.5 就已把 UI(`ui/pages/gacha.js` 依 rate>0 過濾顯示機率/保底列)與 `petPoolProgress` 寫成通用邏輯,這次只改資料,UI 零改動就正確顯示 3 階機率表與收集度。
+- 移除死參數 `CONFIG.gacha.petShareOfLegend`(從未被讀取,寵物出貨完全由分池機率決定)。
+- 新增 `pet_passives_v14.test.js`(4 種新被動端到端驗證,含用固定 `Math.random` 證明 `mat` 機率確實疊加、拉高等級/星級放大 `pierce` 效果避免被四捨五入吃掉的作法)。
+
 **重複裝備保留 + 寵物星級 + 回饋時區(v1.3.5)**
 - **重複武器/防具不再自動轉素材**(§9.5):`gacha.draw()` 的武器/防具分支改成一律 `push` 新實例(同 `ref`、新 `iid`),不再判斷「是否已擁有」就轉石。想保留不同強化程度的重複裝備(常見的正當需求)終於可行。
 - **拆解一律補發通用突破石**(`forge.dismantleYield`):`base` 產出表新增依稀有度的 `bt_uni_<tier>`(數量沿用 `CONFIG.forge.btDupeStone`),不分是否為重複品。經濟總量與舊制等價,只是把「重複轉石」的產出時機從抽到當下延後到玩家自己選擇拆解的時候。

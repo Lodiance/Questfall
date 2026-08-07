@@ -687,7 +687,8 @@ QF.ui.components = (() => {
    * 原本只寫在圖鑑頁的 render 閉包裡,製作頁想預覽產出裝備時無法重用(§9.8.1)。 */
   const CX_COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
   const CX_CONT = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
-  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+    atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' }; // §10.1 v1.4.0 新增 4 種
   const CX_PART = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
   function cxRarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
 
@@ -700,7 +701,10 @@ QF.ui.components = (() => {
     const T = (s) => QF.i18n.t(s);
     const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
     if (it.類型 === '寵物') {
-      const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
+      // §10.1 v1.4.0:被動為陣列(可能主+副兩條),語氣只取第一條;實際 21 隻寵物皆有手寫專屬文案,
+      // 這段套版只在漏寫 lore 時當後備,不需要把每條被動都塞進語氣句。
+      const first = Array.isArray(it.被動) ? it.被動[0] : null;
+      const tone = T((L.petTone || {})[first ? first.type : ''] || '在旅途中給予夥伴助力');
       return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
     }
     const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
@@ -736,9 +740,13 @@ QF.ui.components = (() => {
       ];
     }
     if (it.類型 === '寵物') {
-      const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+      // §10.1 v1.4.0:被動陣列逐條列出(傳說寵物主+副兩條),而非只顯示第一條
+      const list = Array.isArray(it.被動) ? it.被動 : [];
+      const passiveTxt = list.length
+        ? list.map((b) => `${CX_PET[b.type] || '—'} +${Math.round(b.基礎值 * 100)}%`).join(' · ')
+        : '—';
       return [
-        ['被動', `${CX_PET[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+        ['被動', passiveTxt + '(隨等級/星級成長)'],
         ['獲得途徑', itemSourceText(it)],
       ];
     }
