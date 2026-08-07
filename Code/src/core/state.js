@@ -200,6 +200,13 @@ QF.core.state = (() => {
         if (g.freeClassChangeIfClassed && ch.class) {
           ch.freeClassChangeTickets = (ch.freeClassChangeTickets || 0) + g.freeClassChangeIfClassed;
         }
+        /* 個人數據校正(§statsAdjust):修正舊版 bug 造成的歷史髒資料(例如舊版重複擊破 Boss
+         * 未擋下、多算了 stats.bossesKilled)。只調整既有欄位,下限夾在 0,不新增欄位語意。
+         * 一律搭配 owners 使用 —— 這不是活動補償,是特定玩家存檔的一次性修正。 */
+        if (g.statsAdjust) {
+          ch.stats = ch.stats || {};
+          for (const k in g.statsAdjust) ch.stats[k] = Math.max(0, (ch.stats[k] || 0) + g.statsAdjust[k]);
+        }
       });
       save.grants[g.id] = new Date().toISOString();
     });
