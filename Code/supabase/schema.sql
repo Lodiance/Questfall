@@ -269,8 +269,21 @@ create table if not exists public.feedback (
   category       text        not null,
   message        text        not null,
   app_version    text,
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  client_date    text,       -- v1.3.5:玩家送出當下的本機日期 YYYY-MM-DD(見下方欄位說明)
+  client_tz      text        -- v1.3.5:玩家送出當下的 IANA 時區名,如 Asia/Taipei(僅顯示用途)
 );
+
+-- 既有資料庫可能是 v1.3.4 以前建的表,create table if not exists 會整段跳過,這裡單獨補欄位。
+alter table public.feedback add column if not exists client_date text;
+alter table public.feedback add column if not exists client_tz text;
+
+-- v1.3.5:每日上限改跟著玩家本機時區走(§21.3)。
+-- client_date/client_tz 是玩家可控值(改系統時鐘就能偽造),因此：
+--   - 只能用來計算「每日分類上限」這種 UX 提示,絕不可用於任何安全性判斷。
+--   - 冷卻(45 秒)與滾動 24 小時總量上限一律沿用 created_at(伺服器絕對時間),不受影響。
+-- 已知取捨:玩家向西跨時區旅行時,本機日期會倒退產生一個新的日期桶,當天實質可能多送一輪
+-- 分類額度;方向是對玩家寬鬆,且總量上限仍守得住,不值得為此增加複雜度。
 
 -- 既有那張表建立時沒帶 owner 的外鍵（create table if not exists 會整段跳過，補不到），
 -- 這裡單獨補一次；已存在就略過。
@@ -298,24 +311,27 @@ create policy "feedback_insert_own" on public.feedback
   for insert with check (owner = auth.uid());
 
 -- ---------------------------------------------------------------------------
--- 5.1 自己的回饋統計（徽章進度 / 冷卻的權威來源）
+-- 5.1 自己的回饋統計（徽章進度 / 每日上限的權威來源）
 -- ---------------------------------------------------------------------------
--- today 以 UTC 日計算，與客戶端的「本地日」會有時差。這是刻意的：
--- 客戶端的每日上限是 UX 提示（仍用本地日顯示），伺服器端的硬限制改用「滾動 24 小時」
--- （見 5.2），完全避開時區問題；today 只是給 UI 參考，不作為任何判定依據。
-create or replace function public.feedback_stats()
+-- v1.3.5：today 改依呼叫端傳入的 p_date（玩家本機今天的 YYYY-MM-DD）計算，取代舊版的
+-- UTC 日曆日。舊版「today 只是 UI 參考」的說法已不成立——v1.3.5 起前端每日計數(l.counts)
+-- 直接改用這個 today 校正，讓多裝置的每日額度也以伺服器為準（此前只有 total 走伺服器，
+-- 每日計數仍各裝置各算各的，正是「手機跟電腦數字不一樣」在每日上限這端的殘餘 bug）。
+-- p_date 為 null（舊版前端）時 today 一律回 0，僅 total 仍照常正確。
+drop function if exists public.feedback_stats();
+create or replace function public.feedback_stats(p_date text default null)
 returns table (category text, total bigint, today bigint, last_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select f.category,
-         count(*)                                                                as total,
-         count(*) filter (where f.created_at >= date_trunc('day', now()))        as today,
-         max(f.created_at)                                                       as last_at
+         count(*)                                                                  as total,
+         count(*) filter (where p_date is not null and f.client_date = p_date)     as today,
+         max(f.created_at)                                                         as last_at
   from public.feedback f
   where f.owner = auth.uid()
   group by f.category;
 $$;
 
-grant execute on function public.feedback_stats() to authenticated;
+grant execute on function public.feedback_stats(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5.2 提交閘門（真正的防線；前端那套只擋 UX 與誤按）
@@ -337,23 +353,28 @@ begin
     raise exception 'feedback_too_short';
   end if;
 
-  -- 冷卻：前端 60 秒，這裡放寬到 45 秒吸收時鐘誤差
+  -- 冷卻：前端 60 秒，這裡放寬到 45 秒吸收時鐘誤差（絕對時間，與時區無關，不受本次調整影響）
   select max(created_at) into v_last from public.feedback where owner = new.owner;
   if v_last is not null and now() - v_last < interval '45 seconds' then
     raise exception 'feedback_cooldown';
   end if;
 
-  -- 滾動 24 小時上限（非日曆日 → 無時區問題）。前端 bug 5 / 其餘 3，這裡放到 2 倍。
-  v_limit := case when new.category = 'bug' then 10 else 6 end;
+  -- v1.3.5：分類每日上限改依 client_date（玩家本機日）計數，取代舊版的滾動 24 小時。
+  -- 前端 bug 7 / 其餘 5，這裡放到 2 倍（14 / 10）。client_date 缺漏（理論上不會，仍防呆）
+  -- 時退回伺服器當下的 UTC 日期，效果等同舊版但不影響其他玩家的判定。
+  v_limit := case when new.category = 'bug' then 14 else 10 end;
   select count(*) into v_cat from public.feedback
-    where owner = new.owner and category = new.category and created_at > now() - interval '24 hours';
+    where owner = new.owner and category = new.category
+      and client_date = coalesce(new.client_date, to_char(now(), 'YYYY-MM-DD'));
   if v_cat >= v_limit then
     raise exception 'feedback_daily_limit';
   end if;
 
+  -- 總量上限維持滾動 24 小時（絕對時間，防改本機時鐘灌爆）。分類上限攤開後理論日上限
+  -- 14+10+10+10=44，故總量同步由 24 調高到 32，避免正常使用者卡在「伺服器比前端嚴格」。
   select count(*) into v_all from public.feedback
     where owner = new.owner and created_at > now() - interval '24 hours';
-  if v_all >= 24 then
+  if v_all >= 32 then
     raise exception 'feedback_daily_limit';
   end if;
 
@@ -382,6 +403,6 @@ create trigger trg_feedback_rate_limit
 --   加好友：       rpc send_friend_request(好友碼)
 --   看邀請：       rpc list_friend_requests()
 --   回應：         rpc respond_friend_request(對方uid, true/false)
---   回饋統計：     rpc feedback_stats()   → 每個分類的 total / today / last_at
+--   回饋統計：     rpc feedback_stats(p_date)   → 每個分類的 total / today(依 p_date=本機日) / last_at
 --   送出回饋：     insert into feedback（閘門由 trg_feedback_rate_limit 強制）
 -- ============================================================================

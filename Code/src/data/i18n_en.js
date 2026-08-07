@@ -42,7 +42,7 @@
     裝備: 'Equip', 卸下: 'Unequip', 已裝備: 'Equipped', 拆解: 'Salvage', 分解: 'Salvage',
     強化: 'Enhance', 突破: 'Breakthrough', 合成: 'Combine', 製作: 'Craft',
     收藏: 'Favorite', 出戰: 'Deploy', 出戰中: 'Deployed', 生效中: 'Active',
-    武器: 'Weapons', 防具: 'Armor', 寵物: 'Pets', 材料: 'Materials',
+    武器: 'Weapons', 防具: 'Armor', 寵物: 'Pets', 材料: 'Materials', 總產出: 'Total yield',
     強化石: 'Enhance Stone', 稀有強化石: 'Rare Enhance Stone', 突破石: 'Breakthrough Stone',
     基礎材料: 'Base Materials', 製作材料: 'Crafting Materials', 精魂: 'Essence',
     普通: 'Common', 稀有: 'Rare', 傳說: 'Legendary', 禁忌: 'Forbidden',
@@ -153,10 +153,14 @@
     '保底進度(此分池獨立)': 'Pity progress (per banner)',
     '無職業被動。Lv.5 起於此選職。': 'No class passive. Choose a class from Lv.5.',
     '點配置中技能移除;點下方技能加入。': 'Tap a deployed skill to remove it; tap one below to add.',
-    '抽該大陸武器;重複武器轉通用突破石。': 'Summon weapons from this continent. Duplicates convert into universal breakthrough stones.',
-    '抽該大陸防具部件;集齊整套可觸發套裝效果(重複轉突破石)。': 'Summon armor pieces. Complete a set to trigger its bonus (duplicates convert to stones).',
-    '抽該大陸寵物(僅傳說級,靠保底);未命中轉通用突破石。': 'Summon pets (Legendary only, via pity). Misses convert to universal stones.',
+    '抽該大陸武器;重複也會保留(可能是不同強化程度),想清空可到背包批次分解。':
+      "Summon weapons from this continent. Duplicates are kept too (they might be at a different enhancement level) — batch-dismantle them from your bag if you want to clear them out.",
+    '抽該大陸防具部件;集齊整套可觸發套裝效果。重複同樣保留,可批次分解。':
+      'Summon armor pieces. Complete a set to trigger its bonus. Duplicates are kept as well and can be batch-dismantled.',
+    '抽該大陸寵物;重複自動升星(滿星後改發通用突破石),不用選擇。':
+      "Summon pets from this continent. Duplicates automatically raise the pet's star rank (once maxed, they grant universal stones instead) — no choice needed.",
     '必得通用突破石 + 基礎材料,穩定累積突破資源。': 'Always yields universal stones and base materials — steady breakthrough resources.',
+    '本陸寵物 {o}/{t} · 星級 {s}/{m}': 'Pets {o}/{t} · Stars {s}/{m}',
     '多角色槽 / 顯示稱號切換(P4)。': 'Multiple character slots / title display (P4).',
     '介面與遊戲內容的顯示語言;不影響存檔內容。': 'Display language for the UI and game content. Save data is unaffected.',
     '刪除目前存檔並重新開始(建議先匯出備份)。': 'Delete this save and start over (export a backup first).',
@@ -260,6 +264,21 @@
       'Parent quests settle and pay out the moment their sub-quests are all done. This is the default for new quests; each quest can still be set individually.',
     '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。':
       'Parent quests do not settle on their own — a 🏁 button appears instead so you decide whether to settle or keep adding sub-quests. This is the default for new quests; each quest can still be set individually.',
+    重複裝備自動分解: 'Auto-dismantle duplicate gear',
+    '預設關閉:抽到重複武器/防具一律保留在背包(可能是不同強化程度)。開啟後,指定稀有度以下的重複會自動分解為材料,不再詢問。':
+      "Off by default: duplicate weapons/armor are always kept in your bag (they might be at a different enhancement level). When enabled, duplicates at or below the chosen rarity are auto-dismantled into materials without asking.",
+    '自動分解上限稀有度(含以下)': 'Auto-dismantle up to rarity (inclusive)',
+    '開啟自動分解': 'Enable auto-dismantle',
+    '開啟後,抽到「{list}」稀有度的重複武器/防具會自動分解為材料與突破石,不再詢問。已擁有的重複品不受影響,僅套用於之後抽到的。':
+      'Once enabled, duplicate weapons/armor of rarity "{list}" will be dismantled into materials and breakthrough stones automatically, no more asking. Duplicates you already own are unaffected — this only applies going forward.',
+    '批次分解未強化{label}(共 {n} 件)': 'Batch-dismantle un-enhanced {label} ({n} items)',
+    '批次分解 {n} 件{label}': 'Batch-dismantle {n} {label}',
+    '只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。':
+      'Only affects {label} that are unequipped, un-enhanced (+0, no breakthrough), and unstarred — anything you invested in or starred is left untouched. This cannot be undone.',
+    批次分解: 'Batch dismantle',
+    '已分解 {n} 件': 'Dismantled {n} items',
+    '武器+防具共 {n} 件,已超過建議上限 {cap} 件 —— 可到武器/防具分頁批次分解未強化的重複品。':
+      'You have {n} weapons + armor combined, over the suggested cap of {cap} — batch-dismantle un-enhanced duplicates from the Weapons/Armor tabs.',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
@@ -737,6 +756,22 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.3.5(data/changelog.js;每次新增版本記得補譯)---- */
+    '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品':
+      'Duplicate weapons/armor are now always kept in your inventory (they might be at different enhancement levels) instead of being auto-broken into materials; the inventory tab adds a "Batch dismantle" option to clear out un-enhanced, unstarred duplicates in one go if you want to',
+    '拆解武器/防具一律會補發通用突破石(不限重複品),整體產出量與以前相同,只是由你決定什麼時候拆':
+      'Dismantling any weapon/armor now always grants universal breakthrough stones (not just duplicates) — the total output is the same as before, you just decide when to dismantle',
+    '新增「重複裝備自動分解」設定(預設關閉):開啟後可指定稀有度以下的重複品在抽到時直接自動分解,不用手動整理':
+      'Added an "Auto-dismantle duplicates" setting (off by default): when enabled, duplicates at or below a chosen rarity are dismantled automatically the moment you pull them, no manual cleanup needed',
+    '重複寵物改為自動升星(最高 ★5),被動效果隨星級提升;已滿星的重複改發通用突破石,全程不用選擇,結果會直接顯示給你看':
+      'Duplicate pets now automatically upgrade the pet\'s star rank (up to ★5) instead of asking you to choose, boosting its passive effect; once maxed, duplicates grant universal breakthrough stones instead — the result is always shown to you',
+    '寵物的等級加成加上上限,避免高等級寵物疊上星級後效果過強':
+      'Pet level scaling now has a cap, so a high-level pet stacked with star ranks can no longer become disproportionately strong',
+    '意見回饋每日上限調升:Bug 回報 5→7 則,其餘分類 3→5 則':
+      'Feedback daily limits raised: bug reports 5→7, other categories 3→5',
+    '修正意見回饋的每日額度沒有跟著所在時區重置:改用你手機/電腦當下的本機日期計算「今天」,出差或旅遊到其他時區時額度不會再對不上':
+      'Fixed feedback\'s daily quota not resetting with your local timezone: "today" is now computed from your device\'s local date, so the quota no longer gets out of sync when you travel across timezones',
 
     /* ---- Changelog v1.3.4(data/changelog.js;每次新增版本記得補譯)---- */
     '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱':

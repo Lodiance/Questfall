@@ -1067,7 +1067,7 @@ QF.i18n = (() => {
     裝備: 'Equip', 卸下: 'Unequip', 已裝備: 'Equipped', 拆解: 'Salvage', 分解: 'Salvage',
     強化: 'Enhance', 突破: 'Breakthrough', 合成: 'Combine', 製作: 'Craft',
     收藏: 'Favorite', 出戰: 'Deploy', 出戰中: 'Deployed', 生效中: 'Active',
-    武器: 'Weapons', 防具: 'Armor', 寵物: 'Pets', 材料: 'Materials',
+    武器: 'Weapons', 防具: 'Armor', 寵物: 'Pets', 材料: 'Materials', 總產出: 'Total yield',
     強化石: 'Enhance Stone', 稀有強化石: 'Rare Enhance Stone', 突破石: 'Breakthrough Stone',
     基礎材料: 'Base Materials', 製作材料: 'Crafting Materials', 精魂: 'Essence',
     普通: 'Common', 稀有: 'Rare', 傳說: 'Legendary', 禁忌: 'Forbidden',
@@ -1178,10 +1178,14 @@ QF.i18n = (() => {
     '保底進度(此分池獨立)': 'Pity progress (per banner)',
     '無職業被動。Lv.5 起於此選職。': 'No class passive. Choose a class from Lv.5.',
     '點配置中技能移除;點下方技能加入。': 'Tap a deployed skill to remove it; tap one below to add.',
-    '抽該大陸武器;重複武器轉通用突破石。': 'Summon weapons from this continent. Duplicates convert into universal breakthrough stones.',
-    '抽該大陸防具部件;集齊整套可觸發套裝效果(重複轉突破石)。': 'Summon armor pieces. Complete a set to trigger its bonus (duplicates convert to stones).',
-    '抽該大陸寵物(僅傳說級,靠保底);未命中轉通用突破石。': 'Summon pets (Legendary only, via pity). Misses convert to universal stones.',
+    '抽該大陸武器;重複也會保留(可能是不同強化程度),想清空可到背包批次分解。':
+      "Summon weapons from this continent. Duplicates are kept too (they might be at a different enhancement level) — batch-dismantle them from your bag if you want to clear them out.",
+    '抽該大陸防具部件;集齊整套可觸發套裝效果。重複同樣保留,可批次分解。':
+      'Summon armor pieces. Complete a set to trigger its bonus. Duplicates are kept as well and can be batch-dismantled.',
+    '抽該大陸寵物;重複自動升星(滿星後改發通用突破石),不用選擇。':
+      "Summon pets from this continent. Duplicates automatically raise the pet's star rank (once maxed, they grant universal stones instead) — no choice needed.",
     '必得通用突破石 + 基礎材料,穩定累積突破資源。': 'Always yields universal stones and base materials — steady breakthrough resources.',
+    '本陸寵物 {o}/{t} · 星級 {s}/{m}': 'Pets {o}/{t} · Stars {s}/{m}',
     '多角色槽 / 顯示稱號切換(P4)。': 'Multiple character slots / title display (P4).',
     '介面與遊戲內容的顯示語言;不影響存檔內容。': 'Display language for the UI and game content. Save data is unaffected.',
     '刪除目前存檔並重新開始(建議先匯出備份)。': 'Delete this save and start over (export a backup first).',
@@ -1285,6 +1289,21 @@ QF.i18n = (() => {
       'Parent quests settle and pay out the moment their sub-quests are all done. This is the default for new quests; each quest can still be set individually.',
     '子任務全部完成時不自動結算,改為出現「🏁 完成大目標」按鈕,由你決定要結算、還是繼續加子任務。這是新建任務的預設值,每個任務仍可各自調整。':
       'Parent quests do not settle on their own — a 🏁 button appears instead so you decide whether to settle or keep adding sub-quests. This is the default for new quests; each quest can still be set individually.',
+    重複裝備自動分解: 'Auto-dismantle duplicate gear',
+    '預設關閉:抽到重複武器/防具一律保留在背包(可能是不同強化程度)。開啟後,指定稀有度以下的重複會自動分解為材料,不再詢問。':
+      "Off by default: duplicate weapons/armor are always kept in your bag (they might be at a different enhancement level). When enabled, duplicates at or below the chosen rarity are auto-dismantled into materials without asking.",
+    '自動分解上限稀有度(含以下)': 'Auto-dismantle up to rarity (inclusive)',
+    '開啟自動分解': 'Enable auto-dismantle',
+    '開啟後,抽到「{list}」稀有度的重複武器/防具會自動分解為材料與突破石,不再詢問。已擁有的重複品不受影響,僅套用於之後抽到的。':
+      'Once enabled, duplicate weapons/armor of rarity "{list}" will be dismantled into materials and breakthrough stones automatically, no more asking. Duplicates you already own are unaffected — this only applies going forward.',
+    '批次分解未強化{label}(共 {n} 件)': 'Batch-dismantle un-enhanced {label} ({n} items)',
+    '批次分解 {n} 件{label}': 'Batch-dismantle {n} {label}',
+    '只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。':
+      'Only affects {label} that are unequipped, un-enhanced (+0, no breakthrough), and unstarred — anything you invested in or starred is left untouched. This cannot be undone.',
+    批次分解: 'Batch dismantle',
+    '已分解 {n} 件': 'Dismantled {n} items',
+    '武器+防具共 {n} 件,已超過建議上限 {cap} 件 —— 可到武器/防具分頁批次分解未強化的重複品。':
+      'You have {n} weapons + armor combined, over the suggested cap of {cap} — batch-dismantle un-enhanced duplicates from the Weapons/Armor tabs.',
     '週期 · 每 {n} 天': 'Every {n} days', '逾期 · {d}': 'Overdue · {d}', ' · 截止 {d}': ' · due {d}',
     '💰 金幣 +{n}': '💰 Gold +{n}', '🪨 強化石 +{n}': '🪨 Enhance Stone +{n}', '⭐ EXP +{n}': '⭐ EXP +{n}',
     '🎟 抽卡券 ×1': '🎟 Summon Ticket ×1', '💠 稀有強化石 ×1': '💠 Rare Enhance Stone ×1',
@@ -1763,6 +1782,22 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.3.5(data/changelog.js;每次新增版本記得補譯)---- */
+    '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品':
+      'Duplicate weapons/armor are now always kept in your inventory (they might be at different enhancement levels) instead of being auto-broken into materials; the inventory tab adds a "Batch dismantle" option to clear out un-enhanced, unstarred duplicates in one go if you want to',
+    '拆解武器/防具一律會補發通用突破石(不限重複品),整體產出量與以前相同,只是由你決定什麼時候拆':
+      'Dismantling any weapon/armor now always grants universal breakthrough stones (not just duplicates) — the total output is the same as before, you just decide when to dismantle',
+    '新增「重複裝備自動分解」設定(預設關閉):開啟後可指定稀有度以下的重複品在抽到時直接自動分解,不用手動整理':
+      'Added an "Auto-dismantle duplicates" setting (off by default): when enabled, duplicates at or below a chosen rarity are dismantled automatically the moment you pull them, no manual cleanup needed',
+    '重複寵物改為自動升星(最高 ★5),被動效果隨星級提升;已滿星的重複改發通用突破石,全程不用選擇,結果會直接顯示給你看':
+      'Duplicate pets now automatically upgrade the pet\'s star rank (up to ★5) instead of asking you to choose, boosting its passive effect; once maxed, duplicates grant universal breakthrough stones instead — the result is always shown to you',
+    '寵物的等級加成加上上限,避免高等級寵物疊上星級後效果過強':
+      'Pet level scaling now has a cap, so a high-level pet stacked with star ranks can no longer become disproportionately strong',
+    '意見回饋每日上限調升:Bug 回報 5→7 則,其餘分類 3→5 則':
+      'Feedback daily limits raised: bug reports 5→7, other categories 3→5',
+    '修正意見回饋的每日額度沒有跟著所在時區重置:改用你手機/電腦當下的本機日期計算「今天」,出差或旅遊到其他時區時額度不會再對不上':
+      'Fixed feedback\'s daily quota not resetting with your local timezone: "today" is now computed from your device\'s local date, so the quota no longer gets out of sync when you travel across timezones',
+
     /* ---- Changelog v1.3.4(data/changelog.js;每次新增版本記得補譯)---- */
     '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱':
       'Fixed the "Re-challenge rewards" section of the boss intel popup showing raw internal codes like "rareStones" instead of proper item names for rare enhance stones, enhance stones, and gold',
@@ -1858,7 +1893,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.4',
+  version: '1.3.5',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -1887,9 +1922,11 @@ QF.data.CONFIG = {
     { id: 'balance', 名稱: '平衡調整' },
     { id: 'other', 名稱: '其他' },
   ],
-  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
+  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核)。
+   * v1.3.5:bug 3→7、其餘 3→5(試玩後反映 3 則太少就卡住);伺服器硬上限(schema.sql
+   * feedback_rate_limit)同步調整為此處 2 倍(14/10/10/10,總量 24→32),維持「伺服器比前端寬鬆」。 */
   feedbackGate: {
-    dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
+    dailyLimit: { bug: 7, feature: 5, balance: 5, default: 5 },
     cooldownMs: 1 * 60 * 1000,   // 單則冷卻 1 分鐘(閘門是 UX 而非防作弊;真正的防灌水是「不發遊戲資源」)
     minLength: 30,               // 內容至少 30 字
     maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
@@ -2064,6 +2101,15 @@ QF.data.CONFIG = {
     },
     // §9.4 Boss/挑戰獎勵券
     ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
+    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5;寵物池與武器/防具/素材共用池,但寵物僅存在於「寵物」
+     * 分類抽取,套武器那張機率表會讓寵物幾乎抽不到 —— 現有 7 隻寵物皆為傳說,套武器表命中率只剩
+     * ~2%(等同傳說率),故獨立一張表。稀有/史詩目前恆為 0(v1.3.5 尚無對應寵物種類),
+     * 保留欄位供 v1.4.0 擴充稀有/史詩寵物時直接填值,屆時 UI 的機率/保底列表會自動顯示(零改動,
+     * 見 ui/pages/gacha.js 依 rate>0 過濾顯示)。 */
+    petPool: {
+      rates: { 普通: 0.88, 稀有: 0, 史詩: 0, 傳說: 0.12, 禁忌: 0 },
+      pity: { rare: 4, epic: 8, legend: 8 }, // legend 為 v1.3.5 實際生效值;rare/epic 保留給 v1.4.0
+    },
   },
 
   /* §9.6 武器強化 */
@@ -2146,6 +2192,10 @@ QF.data.CONFIG = {
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
   armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)
+  /* §9.5 v1.3.5:重複武器/防具改為一律保留(不再自動分解),故背包會隨抽卡持續累積。
+   * 300 為軟上限,只在超過時提示玩家去整理(批次分解),不擋抽卡結果——存檔是整包 jsonb 上雲,
+   * 上限太低會逼玩家在戰力成長期被迫做決定,寧可晚一點才提醒。武器/防具共用同一計數。 */
+  inventoryGearSoftCap: 300,
 
   /* §防具套裝:集齊整套(3 件同大陸)裝備 → 觸發效果;擁有整套後可突破 → 升級效果(t1→t2)。
    * 效果 type:atk_pct(總攻擊力)/boss_dmg(Boss 傷害)/exp/gold,套用方式同寵物被動。 */
@@ -2160,8 +2210,18 @@ QF.data.CONFIG = {
   armorSetBtCost: (rank) => ({ bt_uni_fine: 3 + rank, mat_essence: 2 + rank }), // rank=大陸序 0..5
   armorSetEffectLabel: { atk_pct: '總攻擊力', boss_dmg: 'Boss 傷害', exp: 'EXP', gold: '金幣' },
 
-  /* §10 寵物 */
-  pet: { expRatio: 0.65, passiveGrowth: 0.02 },
+  /* §10 寵物。
+   * levelCoeffCap:等級係數上限(v1.3.5 新增)—— 舊公式 (1+level×0.02) 無天花板,Lv.100 時
+   * 玩家寵物約 Lv.80,係數已達 ×2.6;疊上星級加成會讓寵物被動遠超同量級的套裝/詞條,故封頂。
+   * starMax/starBonus:重複寵物星級(v1.3.5)—— 抽到重複「一律自動升星」(滿星前)或「自動分解
+   * 為通用突破石」(滿星後),不詢問玩家、僅提示結果(見 systems/pets.onDuplicate)。
+   * starDupNeed(star):從 ★star 升到 ★(star+1) 所需重複數(0→1 需 1 隻,4→5 需 5 隻,滿星共需
+   * 1+2+3+4+5=15 隻重複),隨星級遞增,避免早期大量重複瞬間打滿星。 */
+  pet: {
+    expRatio: 0.65, passiveGrowth: 0.02, levelCoeffCap: 2.0,
+    starMax: 5, starBonus: 0.12,
+    starDupNeed: (star) => star + 1,
+  },
 
   /* §8.2 轉職 */
   classChange: { minLevel: 5, scrollBasePrice: 50000 }, // 價格 = base × 已轉職次數
@@ -2182,6 +2242,15 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.3.5': [
+    '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品',
+    '拆解武器/防具一律會補發通用突破石(不限重複品),整體產出量與以前相同,只是由你決定什麼時候拆',
+    '新增「重複裝備自動分解」設定(預設關閉):開啟後可指定稀有度以下的重複品在抽到時直接自動分解,不用手動整理',
+    '重複寵物改為自動升星(最高 ★5),被動效果隨星級提升;已滿星的重複改發通用突破石,全程不用選擇,結果會直接顯示給你看',
+    '寵物的等級加成加上上限,避免高等級寵物疊上星級後效果過強',
+    '意見回饋每日上限調升:Bug 回報 5→7 則,其餘分類 3→5 則',
+    '修正意見回饋的每日額度沒有跟著所在時區重置:改用你手機/電腦當下的本機日期計算「今天」,出差或旅遊到其他時區時額度不會再對不上',
+  ],
   '1.3.4': [
     '修正 Boss 情報彈窗中「重複挑戰獎勵」的稀有強化石/強化石/金幣機率顯示成英文原始代碼(如 rareStones),現在會正確顯示中文名稱',
   ],
@@ -3017,7 +3086,7 @@ QF.core.state = (() => {
       characters: [newCharacter(characterName)],
       // 起始武器同時登錄圖鑑(否則鐵製長劍拿在手上卻不在圖鑑)
       codex: { weapons: [(C() && C().starterWeapon) || 'wp_iron_sword'], pets: [], titles: [], badges: [], armor: [] },
-      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false },
+      settings: { displayTitle: 'guild', theme: 'dark', parentAutoSettle: false, autoDismantleDupe: { enabled: false, maxRarity: '稀有' } },
       importedPools: [],
       // 新角色的起始配置已是最新,既往的補償發放一律標記為已發,避免重複入手
       grants: ((C() && C().grants) || []).reduce((m, g) => { if (g && g.id) m[g.id] = 'new'; return m; }, {}),
@@ -3232,7 +3301,10 @@ QF.core.state = (() => {
       // parentAutoSettle:新建母任務的預設結算方式(§4.2.1)。預設 false = 子任務全完成後解鎖
       // 「完成大目標」由玩家親手按下。這只影響「之後新建的任務」;既有任務各自的 autoSettle
       // 由 migrateTaskTypes 保留原值,行為不變。
-      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false }, raw.settings),
+      // autoDismantleDupe(v1.3.5):重複武器/防具改為一律保留,此為「自動分解」選配開關,預設關閉
+      // ——玩家想保留不同強化程度的重複裝備是常見需求,不該替他做這個決定(見 Spec §9.5)。
+      settings: Object.assign({ displayTitle: 'guild', theme: 'dark', confirmActions: true, guideSeen: 'migrated', parentAutoSettle: false,
+        autoDismantleDupe: { enabled: false, maxRarity: '稀有' } }, raw.settings),
       importedPools: Array.isArray(raw.importedPools) ? raw.importedPools : [],
       grants: (raw.grants && typeof raw.grants === 'object') ? raw.grants : {},
     }));
@@ -4544,16 +4616,20 @@ QF.systems.gacha = (() => {
     const pRare = Math.max(0, pRareUp - pEpic - pLegend);
     return { 普通: Math.max(0, 1 - pRareUp), 稀有: pRare, 史詩: pEpic, 傳說: pLegend, 禁忌: 0 };
   }
-  function ratesFor(cid) {
+  /** §9.2.1 分池機率(v1.3.5 起 category 感知):寵物分類走獨立的 petPool 機率表 ——
+   *  各大陸池的武器機率表是為「常見到稀有」的完整分佈設計的,寵物池目前只有傳說一階,
+   *  套同一張表命中率會被壓到 ~2%(見 CONFIG.gacha.petPool 註解)。 */
+  function ratesFor(cid, category) {
+    if (category === 'pet') return C().gacha.petPool.rates;
     if (cid === 'tower') return towerRates();
     const b = C().gacha.baseRates;
     const r = { 普通: b.普通, 稀有: b.稀有, 史詩: b.史詩, 傳說: b.傳說, 禁忌: b.禁忌 };
     if (!poolOf(cid).some((i) => i.稀有度 === '禁忌')) { r.傳說 += r.禁忌; r.禁忌 = 0; }
     return r;
   }
-  /** 顯示用機率表(不含禁忌;§9.2)*/
-  function displayRates(cid) {
-    const r = ratesFor(cid);
+  /** 顯示用機率表(不含禁忌;§9.2)。0% 的稀有度(如 v1.3.5 寵物池的稀有/史詩)由呼叫端過濾掉。 */
+  function displayRates(cid, category) {
+    const r = ratesFor(cid, category);
     return [['普通', r.普通], ['稀有', r.稀有], ['史詩', r.史詩], ['傳說', r.傳說]];
   }
 
@@ -4562,7 +4638,8 @@ QF.systems.gacha = (() => {
     if (!c.pity[cid]) c.pity[cid] = { rare: 0, epic: 0, legend: 0 };
     return c.pity[cid];
   }
-  function pityThresholds(cid) {
+  function pityThresholds(cid, category) {
+    if (category === 'pet') return C().gacha.petPool.pity;
     if (cid === 'tower') { // §9.7 門檻隨層遞減(每 20 層各 −1;有下限)
       const red = Math.floor((char().tower.floor || 1) / 20);
       return { rare: Math.max(6, 10 - red), epic: Math.max(20, 40 - red), legend: Math.max(50, 90 - red) };
@@ -4571,12 +4648,12 @@ QF.systems.gacha = (() => {
   }
   function pityStatus(cid, category) {
     const pkey = (!category || category === 'weapon') ? cid : cid + ':' + category;
-    const p = ensurePity(pkey); const t = pityThresholds(cid);
+    const p = ensurePity(pkey); const t = pityThresholds(cid, category);
     return { rare: { cur: p.rare, max: t.rare }, epic: { cur: p.epic, max: t.epic }, legend: { cur: p.legend, max: t.legend } };
   }
 
-  function rollRarity(cid) {
-    const r = ratesFor(cid); const x = Math.random(); let acc = 0;
+  function rollRarity(cid, category) {
+    const r = ratesFor(cid, category); const x = Math.random(); let acc = 0;
     for (const k of ORDER) { acc += r[k] || 0; if (x < acc) return k; }
     return '普通';
   }
@@ -4630,6 +4707,28 @@ QF.systems.gacha = (() => {
     return res;
   }
 
+  /** 靜靜地把對應階級通用突破石加進背包(不建立獨立結果物件)——
+   *  用於「已滿星的重複寵物」這種仍要有補償、但主結果就是那隻寵物本身的情況(§10)。 */
+  function grantUniStoneSilent(rarity) {
+    const c = char();
+    const tier = C().forge.btTierByRarity[rarity] || 'coarse';
+    const cnt = C().forge.btDupeStone[rarity] || 1;
+    const m = c.inventory.materials || (c.inventory.materials = {});
+    m['bt_uni_' + tier] = (m['bt_uni_' + tier] || 0) + cnt;
+  }
+
+  /** §9.5 v1.3.5:重複武器/防具的「自動分解」選配(預設關,見 save.settings.autoDismantleDupe)。
+   *  關閉時重複一律保留在背包,由玩家自己決定何時拆;開啟且稀有度在門檻內才立即分解。
+   *  直接呼叫 forge.dismantle*,單一產出來源(uni 突破石 + 基礎材料),不另外複製一套邏輯。 */
+  function applyAutoDismantle(kind, iid, item) {
+    const setCfg = ((QF.core.state.save || {}).settings || {}).autoDismantleDupe;
+    if (!setCfg || !setCfg.enabled) return null;
+    const within = ORDER.indexOf(item.稀有度) <= ORDER.indexOf(setCfg.maxRarity || '稀有');
+    if (!within) return null;
+    const r = kind === 'armor' ? QF.systems.forge.dismantleArmor(iid) : QF.systems.forge.dismantle(iid);
+    return (r && r.ok) ? r : null;
+  }
+
   /** 抽一次(§9.2–9.5)。category:weapon(預設)/armor/pet/material。券共用、各(池,品類)獨立保底 */
   function draw(cid, category) {
     category = category || 'weapon';
@@ -4638,9 +4737,9 @@ QF.systems.gacha = (() => {
     c.tickets[cid] -= 1;
 
     const pkey = category === 'weapon' ? cid : cid + ':' + category;
-    const p = ensurePity(pkey); const t = pityThresholds(cid);
+    const p = ensurePity(pkey); const t = pityThresholds(cid, category);
     p.rare++; p.epic++; p.legend++;
-    let rarity = rollRarity(cid); let ri = ORDER.indexOf(rarity);
+    let rarity = rollRarity(cid, category); let ri = ORDER.indexOf(rarity);
     if (p.legend >= t.legend && ri < 3) rarity = '傳說';
     else if (p.epic >= t.epic && ri < 2) rarity = '史詩';
     else if (p.rare >= t.rare && ri < 1) rarity = '稀有';
@@ -4655,27 +4754,37 @@ QF.systems.gacha = (() => {
 
     const item = cands[(Math.random() * cands.length) | 0];
     addCodex(item);
-    let isNew = false, dup = false;
+    let isNew = false, dup = false, extra = {};
     if (item.類型 === '寵物') {
-      if (!(c.inventory.pets || []).some((pt) => pt.ref === item.id)) { c.inventory.pets.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 1, exp: 0 }); isNew = true; }
-      else return grantStoneResult(rarity, false);
+      const owned = (c.inventory.pets || []).find((pt) => pt.ref === item.id);
+      if (!owned) {
+        c.inventory.pets.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 1, exp: 0, star: 0, dupProgress: 0 });
+        isNew = true;
+      } else {
+        dup = true;
+        const r = QF.systems.pets.onDuplicate(item.id); // §10:自動升星或(滿星)由呼叫端補通用石
+        if (r.maxed) { grantUniStoneSilent(item.稀有度); extra = { petMaxed: true }; }
+        else extra = { petStarred: !!r.starred, petStar: r.star };
+      }
     } else if (item.類型 === '防具') {
       const bag = c.inventory.armorBag || (c.inventory.armorBag = []);
-      if (!bag.some((a) => a.ref === item.id)) { bag.push({ iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 }); isNew = true; }
-      else return grantStoneResult(rarity, false);
-    } else if (!(c.inventory.weapons || []).some((w) => w.ref === item.id)) {
-      const inst = { iid: QF.core.utils.uuid(), ref: item.id, level: 0, breakthrough: 0 };
-      if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
-      c.inventory.weapons.push(inst); isNew = true;
+      const already = bag.some((a) => a.ref === item.id);
+      const iid = QF.core.utils.uuid();
+      bag.push({ iid, ref: item.id, level: 0, breakthrough: 0 });
+      isNew = !already; dup = already;
+      if (already) { const r = applyAutoDismantle('armor', iid, item); if (r) extra = { autoDismantled: true, autoYield: r.got }; }
     } else {
-      const tier = C().forge.btTierByRarity[item.稀有度] || 'coarse'; // §9.5 重複武器 → 通用突破石
-      const cnt = C().forge.btDupeStone[item.稀有度] || 1;
-      const m = c.inventory.materials || (c.inventory.materials = {});
-      m['bt_uni_' + tier] = (m['bt_uni_' + tier] || 0) + cnt; dup = true;
+      const already = (c.inventory.weapons || []).some((w) => w.ref === item.id);
+      const iid = QF.core.utils.uuid();
+      const inst = { iid, ref: item.id, level: 0, breakthrough: 0 };
+      if (cid === 'tower') inst.towerFloor = c.tower.floor || 1; // §9.7 ATK 依取得層數
+      c.inventory.weapons.push(inst);
+      isNew = !already; dup = already;
+      if (already) { const r = applyAutoDismantle('weapon', iid, item); if (r) extra = { autoDismantled: true, autoYield: r.got }; }
     }
 
     QF.core.state.persist();
-    const res = { ok: true, rarity, item, isNew, dup };
+    const res = Object.assign({ ok: true, rarity, item, isNew, dup }, extra);
     QF.core.events.emit('gacha:result', res);
     return res;
   }
@@ -4718,7 +4827,17 @@ QF.systems.gacha = (() => {
     return { ok: false, msg: '獎池匯入已停用' };
   }
 
-  return { convertExplorePoints, draw, displayRates, pityStatus, bannerCategories, importPools, applyImportedPools, itemRef, ratesFor };
+  /** 該池寵物收集度(抽卡頁寵物分頁用):種類 owned/total、星級 stars/maxStars(§10) */
+  function petPoolProgress(cid) {
+    const c = char();
+    const species = poolOf(cid).filter((i) => i.類型 === '寵物');
+    const total = species.length;
+    const owned = c.inventory.pets.filter((p) => species.some((s) => s.id === p.ref));
+    const starMax = C().pet.starMax;
+    return { owned: owned.length, total, stars: owned.reduce((s, p) => s + (p.star || 0), 0), maxStars: total * starMax };
+  }
+
+  return { convertExplorePoints, draw, displayRates, pityStatus, bannerCategories, importPools, applyImportedPools, itemRef, ratesFor, petPoolProgress };
 })();
 
 /* ===== systems/forge.js ===== */
@@ -4955,6 +5074,12 @@ QF.systems.forge = (() => {
     const item = itemRef(inst.ref) || {};
     const R = C().dismantleRefund;
     const base = Object.assign({}, (C().dismantle[item.稀有度]) || {});
+    // §9.5 v1.3.5:拆解一律補發對應階級通用突破石(不分是否持有同款)——
+    // 重複武器/防具改為保留在背包,原本「重複自動轉石」的產出改成「玩家自己選時機拆解」拿到,
+    // 經濟總量與舊制等價,只是主導權交回玩家(見 Spec §9.5)。
+    const uniTier = C().forge.btTierByRarity[item.稀有度] || 'coarse';
+    const uniCnt = C().forge.btDupeStone[item.稀有度] || 0;
+    if (uniCnt > 0) base['bt_uni_' + uniTier] = (base['bt_uni_' + uniTier] || 0) + uniCnt;
     const s = inst.spent || {};
     const refund = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
     refund.stones = Math.floor((s.stones || 0) * R.stones);
@@ -4976,20 +5101,86 @@ QF.systems.forge = (() => {
     return { base, refund, total, stones, rareStones: refund.rareStones, gold: refund.gold };
   }
 
+  /** 拆解單一實例的核心邏輯(不 persist/emit,供 dismantle() 與批次分解共用)*/
+  function _dismantleCore(list, i) {
+    const c = char();
+    const y = dismantleYield(list[i]);
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
+    list.splice(i, 1);
+    return { got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+  }
+
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
     if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
     if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
     const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
-    const y = dismantleYield(list[i]);
-    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
-    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
-    list.splice(i, 1);
+    const r = _dismantleCore(list, i);
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
-    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+    return Object.assign({ ok: true }, r);
   }
+
+  /** §9.5 v1.3.5 批次分解(武器/防具重複改為保留後,背包會持續累積,需要一次清多把)。
+   *  篩選條件:未裝備 + 未強化(level=0 且 breakthrough=0)+ 未收藏(★)—— 只清「素體」,
+   *  已經投入資源或特別留下的一把不會被誤清。 */
+  function isStarredIid(iid) { return !!(char().inventory.starred || {})[iid]; }
+  function batchEligible(kind) {
+    const c = char();
+    if (kind === 'armor') {
+      const equipped = new Set(Object.values(c.armor || {}).filter(Boolean));
+      return armorBag().filter((a) => !equipped.has(a.iid) && (a.level || 0) === 0 && (a.breakthrough || 0) === 0 && !isStarredIid(a.iid));
+    }
+    const list = c.inventory.weapons || [];
+    return list.filter((w) => w.iid !== c.equippedWeapon && (w.level || 0) === 0 && (w.breakthrough || 0) === 0 && !isStarredIid(w.iid));
+  }
+  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量 */
+  function batchDismantlePreview(kind) {
+    const items = batchEligible(kind);
+    const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    items.forEach((inst) => {
+      const y = dismantleYield(inst);
+      for (const m in y.total) totals.mats[m] = (totals.mats[m] || 0) + y.total[m];
+      totals.stones += y.stones; totals.rareStones += y.rareStones; totals.gold += y.gold;
+    });
+    return { count: items.length, totals };
+  }
+  /** 實際執行批次分解;內部逐一呼叫 _dismantleCore/_dismantleArmorCore,最後統一 persist 一次 */
+  function batchDismantle(kind) {
+    const c = char();
+    const items = batchEligible(kind);
+    if (!items.length) return { ok: false, msg: '沒有可批次分解的物品' };
+    const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    const iids = items.map((x) => x.iid);
+    if (kind === 'armor') {
+      const bag = armorBag();
+      iids.forEach((iid) => {
+        const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return;
+        const r = _dismantleArmorCore(bag, i);
+        for (const m in r.got) totals.mats[m] = (totals.mats[m] || 0) + r.got[m];
+        totals.stones += r.stones; totals.rareStones += r.rareStones; totals.gold += r.gold;
+      });
+    } else {
+      const list = c.inventory.weapons || [];
+      iids.forEach((iid) => {
+        const i = list.findIndex((w) => w.iid === iid); if (i < 0) return;
+        const r = _dismantleCore(list, i);
+        for (const m in r.got) totals.mats[m] = (totals.mats[m] || 0) + r.got[m];
+        totals.stones += r.stones; totals.rareStones += r.rareStones; totals.gold += r.gold;
+      });
+    }
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, count: iids.length, totals };
+  }
+
+  /** 武器+防具合計件數(§9.5 v1.3.5 軟上限提示用) */
+  function totalGearCount() {
+    const c = char();
+    return (c.inventory.weapons || []).length + (c.inventory.armorBag || []).length;
+  }
+  function gearSoftCapHit() { return totalGearCount() > (C().inventoryGearSoftCap || Infinity); }
 
   // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
   function armorBag() { return char().inventory.armorBag || (char().inventory.armorBag = []); }
@@ -5008,19 +5199,26 @@ QF.systems.forge = (() => {
     Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
+  /** 分解單一防具實例的核心邏輯(不 persist/emit,供 dismantleArmor() 與批次分解共用)*/
+  function _dismantleArmorCore(bag, i) {
+    const c = char();
+    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
+    bag.splice(i, 1);
+    return { got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+  }
+
   /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
   function dismantleArmor(iid) {
     const c = char(); const bag = armorBag();
     const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
     if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
     const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
-    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
-    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
-    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
-    bag.splice(i, 1);
+    const r = _dismantleArmorCore(bag, i);
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
-    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+    return Object.assign({ ok: true }, r);
   }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
@@ -5068,7 +5266,8 @@ QF.systems.forge = (() => {
   return { weaponATK, previewATK, enhance, enhanceCost, enhanceCap, baseCap, rareStoneFrom, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview, dismantleYield,
            affixSlots, affixById, affixesOf, affixBonus,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
-           ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
+           ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet,
+           batchEligible, batchDismantlePreview, batchDismantle, totalGearCount, gearSoftCapHit };
 })();
 
 /* ===== systems/pets.js ===== */
@@ -5104,15 +5303,38 @@ QF.systems.pets = (() => {
     return { ok: true };
   }
 
-  /** 被動加成(§10):加成 = 基礎值 × (1 + 寵物等級 × 0.02);type ∈ exp|gold|stone|boss */
+  /** 被動加成(§10):加成 = 基礎值 × 等級係數(封頂) × 星級係數;type ∈ exp|gold|stone|boss。
+   *  等級係數 (1 + 等級×0.02) 原本無上限,疊上星級後容易超車套裝/詞條,v1.3.5 起封頂 levelCoeffCap。 */
   function passiveBonus(type) {
     const p = activePet(); if (!p) return 0;
     const it = petItem(p);
     if (!it || !it.被動 || it.被動.type !== type) return 0;
-    return it.被動.基礎值 * (1 + p.level * C().pet.passiveGrowth);
+    const cfg = C().pet;
+    const levelMul = Math.min(1 + p.level * cfg.passiveGrowth, cfg.levelCoeffCap);
+    const starMul = 1 + (p.star || 0) * cfg.starBonus;
+    return it.被動.基礎值 * levelMul * starMul;
   }
 
-  return { activePet, gainExp, setActive, passiveBonus };
+  /** §10 v1.3.5:重複寵物一律自動處理,不詢問玩家 ——
+   *  未滿星 → 累積重複數,達門檻(starDupNeed)自動升 1 星;已滿星 → 呼叫端改發通用突破石。
+   *  回傳 { starred, star, maxed } 供 UI 顯示結果(不阻斷抽卡流程)。 */
+  function onDuplicate(ref) {
+    const c = char();
+    const p = (c.inventory.pets || []).find((pt) => pt.ref === ref);
+    if (!p) return { starred: false, maxed: false };
+    const cfg = C().pet;
+    if ((p.star || 0) >= cfg.starMax) return { starred: false, maxed: true };
+    p.dupProgress = (p.dupProgress || 0) + 1;
+    const need = cfg.starDupNeed(p.star || 0);
+    if (p.dupProgress >= need) {
+      p.dupProgress = 0;
+      p.star = (p.star || 0) + 1;
+      return { starred: true, star: p.star, maxed: false };
+    }
+    return { starred: false, star: p.star || 0, progress: p.dupProgress, need, maxed: false };
+  }
+
+  return { activePet, gainExp, setActive, passiveBonus, onDuplicate };
 })();
 
 /* ===== systems/achievements.js ===== */
@@ -6387,22 +6609,29 @@ QF.systems.feedback = (() => {
     return max / len > G().maxRepeatRatio;
   }
 
-  /** 從伺服器同步自己的回饋統計,並把累計數寫回本機存檔(§21.3)。
-   *  伺服器是累計數的權威來源:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,
-   *  順帶把當時該拿而沒拿到的徽章補發。失敗一律靜默降級,不阻斷送出流程。 */
+  /** 從伺服器同步自己的回饋統計,並把累計數 + 今日計數寫回本機存檔(§21.3、v1.3.5)。
+   *  伺服器是累計數與「今日」的權威來源:
+   *  - total:存檔衝突二選一時,落選那台被吃掉的計數會在這裡補回來,順帶補發當時該拿的徽章。
+   *  - 今日計數(依 client_date,見下方 p_date 參數):v1.3.4 以前只有 total 走伺服器、
+   *    每日計數仍是本機各算各的,這正是「手機跟電腦數字不一樣」在每日上限這端的殘餘 bug——
+   *    這裡一併把本機 l.counts 校正為伺服器依「本機今天」算出的數字。
+   *  失敗一律靜默降級,不阻斷送出流程。 */
   async function syncStats() {
     if (!QF.systems.cloud || !QF.systems.cloud.isOnline()) return null;
     try {
-      const { data, error } = await c().rpc('feedback_stats');
+      const today = QF.core.utils.todayStr();
+      const { data, error } = await c().rpc('feedback_stats', { p_date: today });
       if (error) throw error;
       const byCat = {};
       (data || []).forEach((r) => { byCat[r.category] = r; });
-      stats = { byCat, at: Date.now() };
-      const l = log();
+      stats = { byCat, at: Date.now(), date: today };
+      const l = log(); // log() 已依本機日重置過 l.counts,此處 l.date === today 恆成立
       let changed = false;
       QF.data.CONFIG.feedbackCategories.forEach((cat) => {
         const n = byCat[cat.id] ? Number(byCat[cat.id].total) : 0;
         if ((l.total[cat.id] || 0) !== n) { l.total[cat.id] = n; changed = true; }
+        const todayN = byCat[cat.id] ? Number(byCat[cat.id].today) : 0;
+        if ((l.counts[cat.id] || 0) !== todayN) { l.counts[cat.id] = todayN; changed = true; }
       });
       const got = [];
       QF.data.CONFIG.feedbackCategories.forEach((cat) => { grantBadges(cat.id).forEach((b) => got.push(b)); });
@@ -6519,7 +6748,11 @@ QF.systems.feedback = (() => {
   }
 
   /** 送出意見回饋。category 為 CONFIG.feedbackCategories 的 id;message 為內容文字。
-   *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。 */
+   *  自動帶入登入信箱、角色名稱、目前版本號,方便追蹤與 bug 排查。
+   *  v1.3.5:額外帶 client_date(本機 YYYY-MM-DD)+ client_tz(IANA 時區名),讓每日上限的
+   *  「今天」跟著玩家當地時區走,不再是伺服器 UTC 日——出差或旅遊時不會因為時差誤判額度
+   *  (見 Spec §21.3、schema.sql feedback_rate_limit)。這兩欄只用於顯示/分類計數,
+   *  絕不作為安全閘門依據(玩家可改系統時鐘偽造),冷卻與總量上限仍以 created_at 絕對時間為準。 */
   async function submit(category, message) {
     const msg = (message || '').trim();
     const blocked = gateCheck(category, msg);
@@ -6527,6 +6760,8 @@ QF.systems.feedback = (() => {
     const s = await QF.systems.cloud.getSession();
     const uid = s && s.user && s.user.id;
     if (!uid) throw new Error('尚未登入');
+    let tz = null;
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { tz = null; }
     await QF.systems.cloud.withNet(c().from(T()).insert({
       owner: uid,
       email: s.user.email || null,
@@ -6534,6 +6769,8 @@ QF.systems.feedback = (() => {
       category,
       message: msg,
       app_version: QF.data.CONFIG.version,
+      client_date: QF.core.utils.todayStr(),
+      client_tz: tz,
     }).then(({ error }) => {
       if (!error) return;
       const friendly = serverGateMessage(error);   // trigger 擋下來的 → 換成玩家看得懂的字
@@ -8803,10 +9040,11 @@ QF.ui.pages.gacha = {
     const cid = S.char().currentContinent || 'c1';
     const isTower = cid === 'tower';
     let category = 'weapon';
+    // v1.3.5:重複武器/防具改為一律保留(除非設定頁開了自動分解);寵物則自動升星/滿星轉石
     const BANNER_HINT = {
-      weapon: '抽該大陸武器;重複武器轉通用突破石。',
-      armor: '抽該大陸防具部件;集齊整套可觸發套裝效果(重複轉突破石)。',
-      pet: '抽該大陸寵物(僅傳說級,靠保底);未命中轉通用突破石。',
+      weapon: '抽該大陸武器;重複也會保留(可能是不同強化程度),想清空可到背包批次分解。',
+      armor: '抽該大陸防具部件;集齊整套可觸發套裝效果。重複同樣保留,可批次分解。',
+      pet: '抽該大陸寵物;重複自動升星(滿星後改發通用突破石),不用選擇。',
       material: '必得通用突破石 + 基礎材料,穩定累積突破資源。',
     };
 
@@ -8835,21 +9073,33 @@ QF.ui.pages.gacha = {
         C.h('button', { class: 'tab' + (category === b.key ? ' on' : ''), text: b.label, onClick: () => { category = b.key; results = []; draw(); } }))));
       page.appendChild(C.h('div', { class: 'muted small', style: { margin: '2px 2px 8px' }, text: BANNER_HINT[category] || '' }));
 
+      // §10 v1.3.5:寵物分頁另顯示收集度(種類 + 星級總和),讓玩家知道這個池子打到哪了
+      if (category === 'pet') {
+        const pp = G.petPoolProgress(cid);
+        page.appendChild(C.h('div', { class: 'muted small', style: { margin: '-4px 2px 8px' },
+          text: QF.i18n.fmt('本陸寵物 {o}/{t} · 星級 {s}/{m}', { o: pp.owned, t: pp.total, s: pp.stars, m: pp.maxStars }) }));
+      }
+
+      // 機率表:v1.3.5 起依 category 讀取對應分池(寵物池與武器池機率不同),0% 的稀有度不顯示
+      // ——寵物池目前只有傳說一階,顯示「稀有 0% / 史詩 0%」只會讓人以為那兩階有東西可抽。
       const rt = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '6px' }, text: '機率' })]);
-      G.displayRates(cid).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
+      G.displayRates(cid, category).filter(([, p]) => p > 0).forEach(([name, p]) => rt.appendChild(C.h('div', { class: 'kv' }, [
         C.h('span', { class: 'rar-dot r-' + rarClass(name), text: '● ' + name }),
         C.h('span', { text: (p * 100).toFixed(p < 0.1 ? 2 : 0) + '%' }),
       ])));
       page.appendChild(rt);
 
       const ps = G.pityStatus(cid, category);
+      const rates = G.ratesFor(cid, category);
       const pity = C.h('div', { class: 'card sect' }, [C.h('div', { class: 'muted small', style: { marginBottom: '8px' }, text: '保底進度(此分池獨立)' })]);
-      [['稀有↑保底', ps.rare, 'rare'], ['史詩保底', ps.epic, 'epic'], ['傳說保底', ps.legend, 'legend']].forEach(([lbl, o, cls]) => {
-        pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
-          C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
-          C.progressBar(o.cur, o.max, 'pity-' + cls),
-        ]));
-      });
+      [['稀有↑保底', ps.rare, 'rare', rates.稀有], ['史詩保底', ps.epic, 'epic', rates.史詩], ['傳說保底', ps.legend, 'legend', rates.傳說]]
+        .filter(([, , , rate]) => rate > 0)
+        .forEach(([lbl, o, cls]) => {
+          pity.appendChild(C.h('div', { style: { marginBottom: '8px' } }, [
+            C.h('div', { class: 'bar-label' }, [C.h('span', { text: lbl }), C.h('span', { text: o.cur + ' / ' + o.max })]),
+            C.progressBar(o.cur, o.max, 'pity-' + cls),
+          ]));
+        });
       page.appendChild(pity);
 
       page.appendChild(C.h('div', { class: 'form-actions' }, [
@@ -8899,10 +9149,15 @@ QF.ui.pages.gacha = {
       const sumTxt = ['禁忌', '傳說', '史詩'].filter((k) => counts[k]).map((k) => counts[k] + ' ' + k).join(' · ');
       const grid = C.h('div', { class: 'gr-grid' }, list.map((r) => {
         const it = r.item; const top = r.rarity === '傳說' || r.rarity === '禁忌';
+        const badge = r.petStarred ? QF.i18n.fmt('★{n}', { n: r.petStar })
+          : r.petMaxed ? '滿星'
+          : r.autoDismantled ? '已分解'
+          : (r.dup && r.item.類型 !== '寵物') ? '重複'
+          : null;
         return C.h('div', { class: 'gr-cell r-' + rarClass(r.rarity) }, [
           C.h('div', { class: 'gr-ic', text: it.圖示 }),
           C.h('div', { class: 'gr-nm', text: it.名稱 }),
-          C.h('div', { class: 'gr-rr', text: (top ? '✦ ' : '') + r.rarity }),
+          C.h('div', { class: 'gr-rr', text: (top ? '✦ ' : '') + r.rarity + (badge ? ' · ' + badge : '') }),
         ]);
       }));
       const box = C.h('div', { class: 'form gacha-pop' }, [
@@ -8916,13 +9171,24 @@ QF.ui.pages.gacha = {
       const close = C.modal(box);
     }
 
+    /** 結果副標:§9.5/§10 v1.3.5 起重複武器/防具保留、寵物自動升星,取代舊版「重複→通用突破石」*/
+    function resultSubtext(r) {
+      if (r.kind === 'material') return r.rarity + ' · 突破資源';
+      if (r.petMaxed) return r.rarity + ' · 已滿星,重複自動轉為通用突破石';
+      if (r.petStarred) return r.rarity + QF.i18n.fmt(' · 升星 → ★{n}', { n: r.petStar });
+      if (r.dup && r.item.類型 === '寵物') return r.rarity + QF.i18n.fmt(' · 重複(★{n} 進度中)', { n: r.petStar || 0 });
+      if (r.autoDismantled) return r.rarity + ' · 重複,已自動分解(設定頁可關閉)';
+      if (r.dup) return r.rarity + ' · 重複,已保留';
+      if (r.isNew) return r.rarity + ' · NEW';
+      return r.rarity;
+    }
     function resultChip(r) {
       const it = r.item;
       return C.h('div', { class: 'gres r-' + rarClass(r.rarity) }, [
         C.h('span', { class: 'gres-icon', text: it.圖示 }),
         C.h('div', { class: 'gres-body' }, [
           C.h('div', { class: 'gres-name', text: it.名稱 }),
-          C.h('div', { class: 'muted small', text: r.rarity + (r.kind === 'material' ? ' · 突破資源' : (r.dup ? ' · 重複→通用突破石' : (r.isNew ? ' · NEW' : ''))) }),
+          C.h('div', { class: 'muted small', text: resultSubtext(r) }),
         ]),
       ]);
     }
@@ -8979,6 +9245,13 @@ QF.ui.pages.inventory = {
       page.appendChild(C.h('div', { class: 'tabs' }, ['武器', '防具', '寵物', '製作', '材料'].map((t) =>
         C.h('button', { class: 'tab' + (tab === t ? ' on' : ''), text: t, onClick: () => { tab = t; draw(); } }))));
 
+      // §9.5 v1.3.5:重複裝備一律保留,背包會持續累積 → 軟上限只提示,不擋抽卡
+      const gearCount = F.totalGearCount(), gearCap = QF.data.CONFIG.inventoryGearSoftCap;
+      if (gearCount > gearCap) {
+        page.appendChild(C.h('div', { class: 'muted small', style: { color: 'var(--danger, #e05555)', margin: '-6px 2px 8px' },
+          text: QF.i18n.fmt('武器+防具共 {n} 件,已超過建議上限 {cap} 件 —— 可到武器/防具分頁批次分解未強化的重複品。', { n: gearCount, cap: gearCap }) }));
+      }
+
       if (tab === '武器') drawWeapons(page, c);
       else if (tab === '防具') drawArmor(page, c);
       else if (tab === '寵物') drawPets(page, c);
@@ -8987,11 +9260,39 @@ QF.ui.pages.inventory = {
       container.appendChild(page);
     }
 
+    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體 */
+    function batchDismantleBar(kind, label) {
+      const preview = F.batchDismantlePreview(kind);
+      if (!preview.count) return null;
+      const refundParts = [];
+      if (preview.totals.stones) refundParts.push(`🪨 ×${preview.totals.stones}`);
+      if (preview.totals.rareStones) refundParts.push(`💠 ×${preview.totals.rareStones}`);
+      if (preview.totals.gold) refundParts.push(`💰 ×${preview.totals.gold}`);
+      const matsTxt = matsStr(preview.totals.mats);
+      if (matsTxt && matsTxt !== QF.i18n.t('無材料')) refundParts.push(matsTxt);
+      const labelT = QF.i18n.t(label); // 先譯詞再代入樣板,避免組出「Batch-dismantle 武器」這種半中半英
+      return C.h('div', { class: 'card sect', style: { padding: '10px 12px' } }, [
+        C.h('div', { class: 'fp-actions' }, [
+          C.h('button', { class: 'btn', text: QF.i18n.fmt('批次分解未強化{label}(共 {n} 件)', { label: labelT, n: preview.count }),
+            onClick: () => C.confirmAction({
+              title: QF.i18n.fmt('批次分解 {n} 件{label}', { n: preview.count, label: labelT }),
+              message: QF.i18n.fmt('只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。', { label: labelT }),
+              lines: [{ k: '總產出', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無') }],
+              danger: true, okText: '批次分解',
+            }, () => {
+              const r = F.batchDismantle(kind);
+              if (!r.ok) C.toast(r.msg, 'error'); else C.toast(QF.i18n.fmt('已分解 {n} 件', { n: r.count }), 'success');
+            }) }),
+        ]),
+      ]);
+    }
+
     // ---------- 武器(摺疊式)----------
     function drawWeapons(page, c) {
       const weapons = (c.inventory.weapons || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
       if (!weapons.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無武器。於抽卡武器池取得,或擊破 Boss 獲得圖紙後製作。' })])); return; }
+      const bar = batchDismantleBar('weapon', '武器'); if (bar) page.appendChild(bar);
       const list = C.h('div', { class: 'inv-list' });
       weapons.forEach((w) => list.appendChild(weaponGroup(w, c)));
       page.appendChild(list);
@@ -9132,6 +9433,7 @@ QF.ui.pages.inventory = {
       const bag = (c.inventory.armorBag || []).slice()
         .sort((a, b) => byStar(a.iid, b.iid, (RAR[F.itemRef(a.ref).稀有度] ?? 9) - (RAR[F.itemRef(b.ref).稀有度] ?? 9)));
       if (!bag.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無防具。擊破大陸 Boss 高機率掉落部件,或於抽卡防具池取得。' })])); return; }
+      const bar = batchDismantleBar('armor', '防具'); if (bar) page.appendChild(bar);
       const list = C.h('div', { class: 'inv-list' });
       bag.forEach((a) => {
         const it = F.itemRef(a.ref); if (!it) return;
@@ -9162,16 +9464,23 @@ QF.ui.pages.inventory = {
       const pets = (c.inventory.pets || []).slice().sort((a, b) => byStar(a.iid, b.iid, 0));
       if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
       const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+      const CFGP = QF.data.CONFIG.pet;
       const list = C.h('div', { class: 'inv-list' });
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        const bonus = it.被動 ? Math.round(it.被動.基礎值 * (1 + p.level * QF.data.CONFIG.pet.passiveGrowth) * 100) : 0;
+        // §10 v1.3.5:被動 = 基礎值 × 等級係數(封頂) × 星級係數,與 systems/pets.passiveBonus 同公式
+        const levelMul = Math.min(1 + p.level * CFGP.passiveGrowth, CFGP.levelCoeffCap);
+        const star = p.star || 0;
+        const starMul = 1 + star * CFGP.starBonus;
+        const bonus = it.被動 ? Math.round(it.被動.基礎值 * levelMul * starMul * 100) : 0;
+        const starTxt = star >= CFGP.starMax ? '★滿星'
+          : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}%` }),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}% · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
@@ -10204,6 +10513,30 @@ QF.ui.pages.settings = {
           S.save.settings.parentAutoSettle = !(S.save.settings.parentAutoSettle === true);
           S.persist(); draw();
         } }, [C.h('i')]);
+      /* §9.5 v1.3.5:重複武器/防具改為一律保留,「自動分解」是選配、預設關閉——
+       * 玩家想保留不同強化程度的重複裝備是常見需求,不該替他做這個決定。開啟時二次確認,
+       * 明列會被自動處理的稀有度,避免玩家事後才發現東西被默默分解掉。 */
+      const RARITY_ORDER = ['普通', '稀有', '史詩', '傳說', '禁忌'];
+      const adCfg = save.settings.autoDismantleDupe || { enabled: false, maxRarity: '稀有' };
+      const adOn = adCfg.enabled === true;
+      const affectedRarities = () => RARITY_ORDER.slice(0, RARITY_ORDER.indexOf(adCfg.maxRarity || '稀有') + 1);
+      const adSw = C.h('div', { class: 'toggle-sw' + (adOn ? ' on' : ''), role: 'switch', 'aria-checked': adOn ? 'true' : 'false',
+        onClick: () => {
+          const cur = save.settings.autoDismantleDupe || (save.settings.autoDismantleDupe = { enabled: false, maxRarity: '稀有' });
+          if (!cur.enabled) {
+            const listTxt = affectedRarities().map((r) => QF.i18n.t(r)).join(QF.i18n.get() === QF.i18n.DEFAULT ? '、' : ', ');
+            C.confirmModal(QF.i18n.fmt('開啟後,抽到「{list}」稀有度的重複武器/防具會自動分解為材料與突破石,不再詢問。已擁有的重複品不受影響,僅套用於之後抽到的。',
+              { list: listTxt }),
+              () => { cur.enabled = true; S.persist(); draw(); }, { okText: '開啟自動分解' });
+          } else { cur.enabled = false; S.persist(); draw(); }
+        } }, [C.h('i')]);
+      const adSel = C.h('select', { class: 'sel', disabled: adOn ? null : 'disabled' },
+        RARITY_ORDER.map((r) => C.h('option', { value: r, text: r, selected: (adCfg.maxRarity || '稀有') === r ? 'selected' : null })));
+      adSel.value = adCfg.maxRarity || '稀有';
+      adSel.addEventListener('change', () => {
+        const cur = save.settings.autoDismantleDupe || (save.settings.autoDismantleDupe = { enabled: false, maxRarity: '稀有' });
+        cur.maxRarity = adSel.value; S.persist(); draw();
+      });
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '遊戲' }),
         C.h('div', { class: 'set-row' }, [
@@ -10222,6 +10555,17 @@ QF.ui.pages.settings = {
           ]),
           autoSw,
         ]),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '重複裝備自動分解' }),
+            C.h('div', { class: 'muted small', text: '預設關閉:抽到重複武器/防具一律保留在背包(可能是不同強化程度)。開啟後,指定稀有度以下的重複會自動分解為材料,不再詢問。' }),
+          ]),
+          adSw,
+        ]),
+        adOn ? C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [C.h('div', { class: 'muted small', text: '自動分解上限稀有度(含以下)' })]),
+          adSel,
+        ]) : null,
       ]));
 
       // 存檔

@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.4',
+  version: '1.3.5',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -32,9 +32,11 @@ QF.data.CONFIG = {
     { id: 'balance', 名稱: '平衡調整' },
     { id: 'other', 名稱: '其他' },
   ],
-  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核) */
+  /* §21.3 回饋提交閘門(全部純程式判定,零人力審核)。
+   * v1.3.5:bug 3→7、其餘 3→5(試玩後反映 3 則太少就卡住);伺服器硬上限(schema.sql
+   * feedback_rate_limit)同步調整為此處 2 倍(14/10/10/10,總量 24→32),維持「伺服器比前端寬鬆」。 */
   feedbackGate: {
-    dailyLimit: { bug: 5, feature: 3, balance: 3, default: 3 },
+    dailyLimit: { bug: 7, feature: 5, balance: 5, default: 5 },
     cooldownMs: 1 * 60 * 1000,   // 單則冷卻 1 分鐘(閘門是 UX 而非防作弊;真正的防灌水是「不發遊戲資源」)
     minLength: 30,               // 內容至少 30 字
     maxRepeatRatio: 0.5,         // 單一字元佔比超過此值視為低品質
@@ -209,6 +211,15 @@ QF.data.CONFIG = {
     },
     // §9.4 Boss/挑戰獎勵券
     ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
+    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5;寵物池與武器/防具/素材共用池,但寵物僅存在於「寵物」
+     * 分類抽取,套武器那張機率表會讓寵物幾乎抽不到 —— 現有 7 隻寵物皆為傳說,套武器表命中率只剩
+     * ~2%(等同傳說率),故獨立一張表。稀有/史詩目前恆為 0(v1.3.5 尚無對應寵物種類),
+     * 保留欄位供 v1.4.0 擴充稀有/史詩寵物時直接填值,屆時 UI 的機率/保底列表會自動顯示(零改動,
+     * 見 ui/pages/gacha.js 依 rate>0 過濾顯示)。 */
+    petPool: {
+      rates: { 普通: 0.88, 稀有: 0, 史詩: 0, 傳說: 0.12, 禁忌: 0 },
+      pity: { rare: 4, epic: 8, legend: 8 }, // legend 為 v1.3.5 實際生效值;rare/epic 保留給 v1.4.0
+    },
   },
 
   /* §9.6 武器強化 */
@@ -291,6 +302,10 @@ QF.data.CONFIG = {
   },
   craftMatDropRate: 0.25, // 完成任務掉 1 鐵料的機率(§9.8 材料來源之一)
   armorPieceDropRate: 0.8, // 擊破大陸 Boss 掉「單件」防具的機率(優先掉尚缺部位;整套改由防具池補齊)
+  /* §9.5 v1.3.5:重複武器/防具改為一律保留(不再自動分解),故背包會隨抽卡持續累積。
+   * 300 為軟上限,只在超過時提示玩家去整理(批次分解),不擋抽卡結果——存檔是整包 jsonb 上雲,
+   * 上限太低會逼玩家在戰力成長期被迫做決定,寧可晚一點才提醒。武器/防具共用同一計數。 */
+  inventoryGearSoftCap: 300,
 
   /* §防具套裝:集齊整套(3 件同大陸)裝備 → 觸發效果;擁有整套後可突破 → 升級效果(t1→t2)。
    * 效果 type:atk_pct(總攻擊力)/boss_dmg(Boss 傷害)/exp/gold,套用方式同寵物被動。 */
@@ -305,8 +320,18 @@ QF.data.CONFIG = {
   armorSetBtCost: (rank) => ({ bt_uni_fine: 3 + rank, mat_essence: 2 + rank }), // rank=大陸序 0..5
   armorSetEffectLabel: { atk_pct: '總攻擊力', boss_dmg: 'Boss 傷害', exp: 'EXP', gold: '金幣' },
 
-  /* §10 寵物 */
-  pet: { expRatio: 0.65, passiveGrowth: 0.02 },
+  /* §10 寵物。
+   * levelCoeffCap:等級係數上限(v1.3.5 新增)—— 舊公式 (1+level×0.02) 無天花板,Lv.100 時
+   * 玩家寵物約 Lv.80,係數已達 ×2.6;疊上星級加成會讓寵物被動遠超同量級的套裝/詞條,故封頂。
+   * starMax/starBonus:重複寵物星級(v1.3.5)—— 抽到重複「一律自動升星」(滿星前)或「自動分解
+   * 為通用突破石」(滿星後),不詢問玩家、僅提示結果(見 systems/pets.onDuplicate)。
+   * starDupNeed(star):從 ★star 升到 ★(star+1) 所需重複數(0→1 需 1 隻,4→5 需 5 隻,滿星共需
+   * 1+2+3+4+5=15 隻重複),隨星級遞增,避免早期大量重複瞬間打滿星。 */
+  pet: {
+    expRatio: 0.65, passiveGrowth: 0.02, levelCoeffCap: 2.0,
+    starMax: 5, starBonus: 0.12,
+    starDupNeed: (star) => star + 1,
+  },
 
   /* §8.2 轉職 */
   classChange: { minLevel: 5, scrollBasePrice: 50000 }, // 價格 = base × 已轉職次數

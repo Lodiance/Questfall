@@ -231,6 +231,12 @@ QF.systems.forge = (() => {
     const item = itemRef(inst.ref) || {};
     const R = C().dismantleRefund;
     const base = Object.assign({}, (C().dismantle[item.稀有度]) || {});
+    // §9.5 v1.3.5:拆解一律補發對應階級通用突破石(不分是否持有同款)——
+    // 重複武器/防具改為保留在背包,原本「重複自動轉石」的產出改成「玩家自己選時機拆解」拿到,
+    // 經濟總量與舊制等價,只是主導權交回玩家(見 Spec §9.5)。
+    const uniTier = C().forge.btTierByRarity[item.稀有度] || 'coarse';
+    const uniCnt = C().forge.btDupeStone[item.稀有度] || 0;
+    if (uniCnt > 0) base['bt_uni_' + uniTier] = (base['bt_uni_' + uniTier] || 0) + uniCnt;
     const s = inst.spent || {};
     const refund = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
     refund.stones = Math.floor((s.stones || 0) * R.stones);
@@ -252,20 +258,86 @@ QF.systems.forge = (() => {
     return { base, refund, total, stones, rareStones: refund.rareStones, gold: refund.gold };
   }
 
+  /** 拆解單一實例的核心邏輯(不 persist/emit,供 dismantle() 與批次分解共用)*/
+  function _dismantleCore(list, i) {
+    const c = char();
+    const y = dismantleYield(list[i]);
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
+    list.splice(i, 1);
+    return { got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+  }
+
   /** §9.8 拆解武器 → 材料(裝備中/最後一把不可拆) */
   function dismantle(instanceId) {
     const c = char(); const list = c.inventory.weapons || [];
     if (c.equippedWeapon === instanceId) return { ok: false, msg: '裝備中的武器無法拆解' };
     if (list.length <= 1) return { ok: false, msg: '至少保留一把武器' };
     const i = list.findIndex((w) => w.iid === instanceId); if (i < 0) return { ok: false, msg: '找不到武器' };
-    const y = dismantleYield(list[i]);
-    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
-    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
-    list.splice(i, 1);
+    const r = _dismantleCore(list, i);
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
-    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+    return Object.assign({ ok: true }, r);
   }
+
+  /** §9.5 v1.3.5 批次分解(武器/防具重複改為保留後,背包會持續累積,需要一次清多把)。
+   *  篩選條件:未裝備 + 未強化(level=0 且 breakthrough=0)+ 未收藏(★)—— 只清「素體」,
+   *  已經投入資源或特別留下的一把不會被誤清。 */
+  function isStarredIid(iid) { return !!(char().inventory.starred || {})[iid]; }
+  function batchEligible(kind) {
+    const c = char();
+    if (kind === 'armor') {
+      const equipped = new Set(Object.values(c.armor || {}).filter(Boolean));
+      return armorBag().filter((a) => !equipped.has(a.iid) && (a.level || 0) === 0 && (a.breakthrough || 0) === 0 && !isStarredIid(a.iid));
+    }
+    const list = c.inventory.weapons || [];
+    return list.filter((w) => w.iid !== c.equippedWeapon && (w.level || 0) === 0 && (w.breakthrough || 0) === 0 && !isStarredIid(w.iid));
+  }
+  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量 */
+  function batchDismantlePreview(kind) {
+    const items = batchEligible(kind);
+    const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    items.forEach((inst) => {
+      const y = dismantleYield(inst);
+      for (const m in y.total) totals.mats[m] = (totals.mats[m] || 0) + y.total[m];
+      totals.stones += y.stones; totals.rareStones += y.rareStones; totals.gold += y.gold;
+    });
+    return { count: items.length, totals };
+  }
+  /** 實際執行批次分解;內部逐一呼叫 _dismantleCore/_dismantleArmorCore,最後統一 persist 一次 */
+  function batchDismantle(kind) {
+    const c = char();
+    const items = batchEligible(kind);
+    if (!items.length) return { ok: false, msg: '沒有可批次分解的物品' };
+    const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    const iids = items.map((x) => x.iid);
+    if (kind === 'armor') {
+      const bag = armorBag();
+      iids.forEach((iid) => {
+        const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return;
+        const r = _dismantleArmorCore(bag, i);
+        for (const m in r.got) totals.mats[m] = (totals.mats[m] || 0) + r.got[m];
+        totals.stones += r.stones; totals.rareStones += r.rareStones; totals.gold += r.gold;
+      });
+    } else {
+      const list = c.inventory.weapons || [];
+      iids.forEach((iid) => {
+        const i = list.findIndex((w) => w.iid === iid); if (i < 0) return;
+        const r = _dismantleCore(list, i);
+        for (const m in r.got) totals.mats[m] = (totals.mats[m] || 0) + r.got[m];
+        totals.stones += r.stones; totals.rareStones += r.rareStones; totals.gold += r.gold;
+      });
+    }
+    QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
+    return { ok: true, count: iids.length, totals };
+  }
+
+  /** 武器+防具合計件數(§9.5 v1.3.5 軟上限提示用) */
+  function totalGearCount() {
+    const c = char();
+    return (c.inventory.weapons || []).length + (c.inventory.armorBag || []).length;
+  }
+  function gearSoftCapHit() { return totalGearCount() > (C().inventoryGearSoftCap || Infinity); }
 
   // ----- 防具(頭盔/胸甲/鞋;提供 ATK,與武器共用 weaponATK)-----
   function armorBag() { return char().inventory.armorBag || (char().inventory.armorBag = []); }
@@ -284,19 +356,26 @@ QF.systems.forge = (() => {
     Object.keys(c.armor).forEach((sl) => { if (c.armor[sl] === iid) c.armor[sl] = null; });
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
   }
+  /** 分解單一防具實例的核心邏輯(不 persist/emit,供 dismantleArmor() 與批次分解共用)*/
+  function _dismantleArmorCore(bag, i) {
+    const c = char();
+    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
+    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
+    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
+    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
+    bag.splice(i, 1);
+    return { got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+  }
+
   /** §9.8 分解防具 → 材料(裝備中不可分解;產出比照武器依稀有度) */
   function dismantleArmor(iid) {
     const c = char(); const bag = armorBag();
     const equipped = c.armor && Object.keys(c.armor).some((sl) => c.armor[sl] === iid);
     if (equipped) return { ok: false, msg: '裝備中的防具無法分解' };
     const i = bag.findIndex((a) => a.iid === iid); if (i < 0) return { ok: false, msg: '找不到防具' };
-    const y = dismantleYield(bag[i]); // 防具同樣依投入返還(§9.8.2)
-    const mats = c.inventory.materials || (c.inventory.materials = {}); const got = {};
-    for (const m in y.total) { mats[m] = (mats[m] || 0) + y.total[m]; got[m] = y.total[m]; }
-    c.stones += y.stones; c.rareStones += y.rareStones; c.gold += y.gold;
-    bag.splice(i, 1);
+    const r = _dismantleArmorCore(bag, i);
     QF.core.state.persist(); if (QF.systems.achievements) QF.systems.achievements.refresh(); QF.core.events.emit('forge:changed');
-    return { ok: true, got, stones: y.stones, rareStones: y.rareStones, gold: y.gold };
+    return Object.assign({ ok: true }, r);
   }
   function equippedArmor(slot) { const c = char(); const iid = c.armor ? c.armor[slot] : null; return iid ? findArmor(iid) : null; }
   function armorATKTotal() { let s = 0; ['head', 'chest', 'feet'].forEach((sl) => { const a = equippedArmor(sl); if (a) s += weaponATK(a); }); return s; }
@@ -344,5 +423,6 @@ QF.systems.forge = (() => {
   return { weaponATK, previewATK, enhance, enhanceCost, enhanceCap, baseCap, rareStoneFrom, breakthrough, btInfo, btStoneNameForItem, convertStone, convertCost, equip, unequip, equippedInstance, isMainClassWeapon, grantStarter, itemRef, recipeById, canCraft, craft, dismantle, dismantlePreview, dismantleYield,
            affixSlots, affixById, affixesOf, affixBonus,
            equipArmor, unequipArmor, unequipArmorByIid, dismantleArmor, equippedArmor, armorATKTotal, findArmor,
-           ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet };
+           ownedArmorParts, armorSetOwnedFull, armorSetBtDone, armorSetBtCostFor, breakthroughArmorSet,
+           batchEligible, batchDismantlePreview, batchDismantle, totalGearCount, gearSoftCapHit };
 })();

@@ -126,6 +126,30 @@ QF.ui.pages.settings = {
           S.save.settings.parentAutoSettle = !(S.save.settings.parentAutoSettle === true);
           S.persist(); draw();
         } }, [C.h('i')]);
+      /* §9.5 v1.3.5:重複武器/防具改為一律保留,「自動分解」是選配、預設關閉——
+       * 玩家想保留不同強化程度的重複裝備是常見需求,不該替他做這個決定。開啟時二次確認,
+       * 明列會被自動處理的稀有度,避免玩家事後才發現東西被默默分解掉。 */
+      const RARITY_ORDER = ['普通', '稀有', '史詩', '傳說', '禁忌'];
+      const adCfg = save.settings.autoDismantleDupe || { enabled: false, maxRarity: '稀有' };
+      const adOn = adCfg.enabled === true;
+      const affectedRarities = () => RARITY_ORDER.slice(0, RARITY_ORDER.indexOf(adCfg.maxRarity || '稀有') + 1);
+      const adSw = C.h('div', { class: 'toggle-sw' + (adOn ? ' on' : ''), role: 'switch', 'aria-checked': adOn ? 'true' : 'false',
+        onClick: () => {
+          const cur = save.settings.autoDismantleDupe || (save.settings.autoDismantleDupe = { enabled: false, maxRarity: '稀有' });
+          if (!cur.enabled) {
+            const listTxt = affectedRarities().map((r) => QF.i18n.t(r)).join(QF.i18n.get() === QF.i18n.DEFAULT ? '、' : ', ');
+            C.confirmModal(QF.i18n.fmt('開啟後,抽到「{list}」稀有度的重複武器/防具會自動分解為材料與突破石,不再詢問。已擁有的重複品不受影響,僅套用於之後抽到的。',
+              { list: listTxt }),
+              () => { cur.enabled = true; S.persist(); draw(); }, { okText: '開啟自動分解' });
+          } else { cur.enabled = false; S.persist(); draw(); }
+        } }, [C.h('i')]);
+      const adSel = C.h('select', { class: 'sel', disabled: adOn ? null : 'disabled' },
+        RARITY_ORDER.map((r) => C.h('option', { value: r, text: r, selected: (adCfg.maxRarity || '稀有') === r ? 'selected' : null })));
+      adSel.value = adCfg.maxRarity || '稀有';
+      adSel.addEventListener('change', () => {
+        const cur = save.settings.autoDismantleDupe || (save.settings.autoDismantleDupe = { enabled: false, maxRarity: '稀有' });
+        cur.maxRarity = adSel.value; S.persist(); draw();
+      });
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '遊戲' }),
         C.h('div', { class: 'set-row' }, [
@@ -144,6 +168,17 @@ QF.ui.pages.settings = {
           ]),
           autoSw,
         ]),
+        C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [
+            C.h('div', { text: '重複裝備自動分解' }),
+            C.h('div', { class: 'muted small', text: '預設關閉:抽到重複武器/防具一律保留在背包(可能是不同強化程度)。開啟後,指定稀有度以下的重複會自動分解為材料,不再詢問。' }),
+          ]),
+          adSw,
+        ]),
+        adOn ? C.h('div', { class: 'set-row' }, [
+          C.h('div', { class: 'set-txt' }, [C.h('div', { class: 'muted small', text: '自動分解上限稀有度(含以下)' })]),
+          adSel,
+        ]) : null,
       ]));
 
       // 存檔

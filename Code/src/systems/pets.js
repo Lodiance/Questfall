@@ -30,13 +30,36 @@ QF.systems.pets = (() => {
     return { ok: true };
   }
 
-  /** 被動加成(§10):加成 = 基礎值 × (1 + 寵物等級 × 0.02);type ∈ exp|gold|stone|boss */
+  /** 被動加成(§10):加成 = 基礎值 × 等級係數(封頂) × 星級係數;type ∈ exp|gold|stone|boss。
+   *  等級係數 (1 + 等級×0.02) 原本無上限,疊上星級後容易超車套裝/詞條,v1.3.5 起封頂 levelCoeffCap。 */
   function passiveBonus(type) {
     const p = activePet(); if (!p) return 0;
     const it = petItem(p);
     if (!it || !it.被動 || it.被動.type !== type) return 0;
-    return it.被動.基礎值 * (1 + p.level * C().pet.passiveGrowth);
+    const cfg = C().pet;
+    const levelMul = Math.min(1 + p.level * cfg.passiveGrowth, cfg.levelCoeffCap);
+    const starMul = 1 + (p.star || 0) * cfg.starBonus;
+    return it.被動.基礎值 * levelMul * starMul;
   }
 
-  return { activePet, gainExp, setActive, passiveBonus };
+  /** §10 v1.3.5:重複寵物一律自動處理,不詢問玩家 ——
+   *  未滿星 → 累積重複數,達門檻(starDupNeed)自動升 1 星;已滿星 → 呼叫端改發通用突破石。
+   *  回傳 { starred, star, maxed } 供 UI 顯示結果(不阻斷抽卡流程)。 */
+  function onDuplicate(ref) {
+    const c = char();
+    const p = (c.inventory.pets || []).find((pt) => pt.ref === ref);
+    if (!p) return { starred: false, maxed: false };
+    const cfg = C().pet;
+    if ((p.star || 0) >= cfg.starMax) return { starred: false, maxed: true };
+    p.dupProgress = (p.dupProgress || 0) + 1;
+    const need = cfg.starDupNeed(p.star || 0);
+    if (p.dupProgress >= need) {
+      p.dupProgress = 0;
+      p.star = (p.star || 0) + 1;
+      return { starred: true, star: p.star, maxed: false };
+    }
+    return { starred: false, star: p.star || 0, progress: p.dupProgress, need, maxed: false };
+  }
+
+  return { activePet, gainExp, setActive, passiveBonus, onDuplicate };
 })();
