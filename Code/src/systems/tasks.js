@@ -220,12 +220,13 @@ QF.systems.tasks = (() => {
     exp *= (1 + pet.passiveBonus('exp'));
     gold *= (1 + pet.passiveBonus('gold'));
     stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
+    const explore = base.explore * (1 + pet.passiveBonus('explore')); // §10.1 v1.4.0 探索度加成
     const P = QF.systems.progression; // 防具套裝加成
     exp *= (1 + P.armorSetBonus('exp') + QF.systems.forge.affixBonus('exp'));   // 套裝 + 武器詞條(§9.6.2)
     gold *= (1 + P.armorSetBonus('gold') + QF.systems.forge.affixBonus('gold'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
-      explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
+      explore: Math.floor(explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
       rareStoneRate: rareStoneRate * ratio,
     };
   }
@@ -242,7 +243,10 @@ QF.systems.tasks = (() => {
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;
     if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
-    if (utils().roll(C().craftMatDropRate)) { const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1; } // §9.8 材料掉落
+    // §9.8 材料掉落 + §10.1 v1.4.0 寵物材料掉率加成(mat)
+    if (utils().roll(C().craftMatDropRate + QF.systems.pets.passiveBonus('mat'))) {
+      const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1;
+    }
     return Object.assign({}, rew, { stonesGained, rareGained });
   }
 

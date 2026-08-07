@@ -17,10 +17,10 @@ for (let i = 0; i < 30; i++) { const r = G.draw('c1', 'armor'); if (r.ok && r.it
 assert(gotArmor, '防具池可抽到防具部件');
 assert((S.save.codex.armor || []).length >= 1, '抽到防具記入圖鑑 codex.armor');
 
-// 寵物池:靠傳說保底最終抽到寵物
+// 寵物池:§10.1 v1.4.0 起稀有/史詩皆有實際命中率,不必再靠保底,200 抽內幾乎必中
 c.tickets.c1 = 200; let gotPet = false;
 for (let i = 0; i < 200 && !gotPet; i++) { const r = G.draw('c1', 'pet'); if (r.ok && r.item && r.item.類型 === '寵物') gotPet = true; }
-assert(gotPet, '寵物池(靠傳說保底)最終抽到寵物');
+assert(gotPet, '寵物池最終抽到寵物(稀有/史詩/傳說皆算)');
 
 // 獨立保底:weapon 與 armor 各自計數
 S.newSave('保底'); c = S.char();

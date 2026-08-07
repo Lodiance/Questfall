@@ -1,5 +1,6 @@
 /* v1.3.5 §10 寵物星級:重複寵物自動升星(不詢問玩家),滿星後改發通用突破石;
- * 等級係數上限(levelCoeffCap)避免疊上星級後遠超套裝/詞條同量級。 */
+ * 等級係數上限(levelCoeffCap)避免疊上星級後遠超套裝/詞條同量級。
+ * v1.4.0 §10.1:被動改陣列(可有主+副),傳說主被動基礎值 0.04→0.07。 */
 const { S, G, assert } = require('../harness');
 const PET = QF.systems.pets, CFG = QF.data.CONFIG;
 
@@ -29,14 +30,25 @@ assert(maxed.maxed === true && maxed.starred === false, '滿星後重複 → max
 // ---- 被動加成:等級係數封頂 + 星級係數(§10)----
 c.activePet = 'p1';
 p.level = 1; p.star = 0;
-const base = 0.04; // pet_grass_wolf 被動基礎值(exp)
+const base = 0.07; // pet_grass_wolf 主被動基礎值(exp,§10.1 v1.4.0 由 0.04 調升)
+const subBase = 0.035; // 副被動基礎值(explore)
 const bonus0 = PET.passiveBonus('exp');
-assert(Math.abs(bonus0 - base * (1 + 1 * CFG.pet.passiveGrowth) * 1) < 1e-9, 'Lv.1 ★0 被動 = 基礎值 × 等級係數');
+assert(Math.abs(bonus0 - base * (1 + 1 * CFG.pet.passiveGrowth) * 1) < 1e-9, 'Lv.1 ★0 主被動 = 基礎值 × 等級係數');
 
 p.level = 1000; p.star = CFG.pet.starMax; // 極端等級,驗證封頂生效
 const bonusCap = PET.passiveBonus('exp');
 const expectCap = base * CFG.pet.levelCoeffCap * (1 + CFG.pet.starMax * CFG.pet.starBonus);
 assert(Math.abs(bonusCap - expectCap) < 1e-9, `等級係數封頂於 ${CFG.pet.levelCoeffCap}(未封頂會遠超此值)`);
+
+// ---- §10.1 v1.4.0:副被動(不同 type)獨立計算,同一套等級/星級係數 ----
+const subCap = PET.passiveBonus('explore');
+const expectSubCap = subBase * CFG.pet.levelCoeffCap * (1 + CFG.pet.starMax * CFG.pet.starBonus);
+assert(Math.abs(subCap - expectSubCap) < 1e-9, '副被動(explore)獨立於主被動(exp)正確計算');
+assert(PET.passiveBonus('gold') === 0, '未持有的被動 type 回傳 0');
+
+const detail = PET.passiveDetail(p);
+assert(detail.length === 2 && detail.some((d) => d.type === 'exp') && detail.some((d) => d.type === 'explore'),
+  'passiveDetail 回傳主+副兩條被動明細');
 
 // ---- gacha 整合:寵物保底命中 + 重複自動升星(不跳彈窗、不需玩家選擇)----
 S.newSave('寵物整合'); const c2 = S.char();

@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.5',
+  version: '1.4.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -198,7 +198,6 @@ QF.data.CONFIG = {
   gacha: {
     explorePerTicket: 100,
     baseRates: { 普通: 0.60, 稀有: 0.30, 史詩: 0.08, 傳說: 0.0195, 禁忌: 0.0005 },
-    petShareOfLegend: 0.30, // 寵物佔傳說出貨 30%
     // §9.3 保底(各大陸池獨立):rare = 10內必出稀有↑
     pity: {
       c1: { rare: 10, epic: 50, legend: 120 },
@@ -211,14 +210,13 @@ QF.data.CONFIG = {
     },
     // §9.4 Boss/挑戰獎勵券
     ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
-    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5;寵物池與武器/防具/素材共用池,但寵物僅存在於「寵物」
-     * 分類抽取,套武器那張機率表會讓寵物幾乎抽不到 —— 現有 7 隻寵物皆為傳說,套武器表命中率只剩
-     * ~2%(等同傳說率),故獨立一張表。稀有/史詩目前恆為 0(v1.3.5 尚無對應寵物種類),
-     * 保留欄位供 v1.4.0 擴充稀有/史詩寵物時直接填值,屆時 UI 的機率/保底列表會自動顯示(零改動,
-     * 見 ui/pages/gacha.js 依 rate>0 過濾顯示)。 */
+    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5 起獨立於武器池;§10.1 v1.4.0 每陸擴充為稀有/史詩/傳說 3 階)。
+     * legend(12%/保底8)沿用 v1.3.5 已試玩調校過的數值不變;稀有/史詩為 v1.4.0 新填入。
+     * 星級消耗 0→5 共 15 隻重複(CONFIG.pet.starDupNeed),搭配下列命中率,滿星單一寵物約: */
+    /*   稀有 ≈35% + 保底4  → 約 48 抽;史詩 ≈15% + 保底10 → 約 120 抽;傳說 12% + 保底8 → 約 110 抽。 */
     petPool: {
-      rates: { 普通: 0.88, 稀有: 0, 史詩: 0, 傳說: 0.12, 禁忌: 0 },
-      pity: { rare: 4, epic: 8, legend: 8 }, // legend 為 v1.3.5 實際生效值;rare/epic 保留給 v1.4.0
+      rates: { 普通: 0.38, 稀有: 0.35, 史詩: 0.15, 傳說: 0.12, 禁忌: 0 },
+      pity: { rare: 4, epic: 10, legend: 8 },
     },
   },
 

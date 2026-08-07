@@ -149,7 +149,7 @@ QF.systems.combat = (() => {
     if (!battle) return 1;
     const fx = sk.效果 || {};
     if (fx.type === 'pierce') return 1;
-    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce'));
+    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce') + QF.systems.pets.passiveBonus('pierce')); // §10.1 v1.4.0 寵物穿透
     const def = effectiveDef() * (1 - pierce);
     return 1 - C().combat.mitigation(def);
   }

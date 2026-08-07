@@ -2,7 +2,7 @@ const { S, K, P, T, assert } = require('../harness');
 const G=QF.systems.gacha, F=QF.systems.forge;
 S.newSave('探險家'); let c=S.char();
 // 六池結構
-['c1','c2','c3','c4','c5','c6'].forEach(id=>{ const pool=QF.data.GACHA_POOLS[id]; const w=pool.filter(x=>x.類型==='武器'&&x.稀有度!=='禁忌').length; const pet=pool.filter(x=>x.類型==='寵物').length; assert(w===9 && pet===1, id+' 池:9 武器 + 1 寵物'); });
+['c1','c2','c3','c4','c5','c6'].forEach(id=>{ const pool=QF.data.GACHA_POOLS[id]; const w=pool.filter(x=>x.類型==='武器'&&x.稀有度!=='禁忌').length; const pet=pool.filter(x=>x.類型==='寵物').length; assert(w===9 && pet===3, id+' 池:9 武器 + 3 寵物(§10.1 v1.4.0:稀有/史詩/傳說各一)'); });
 // 每池涵蓋 8 種子類型
 ['c2','c3','c4','c5','c6'].forEach(id=>{ const types=new Set(QF.data.GACHA_POOLS[id].filter(x=>x.類型==='武器'&&x.稀有度!=='禁忌').map(x=>x.子類型)); assert(types.size===8, id+' 涵蓋 8 種武器子類型'); });
 // 解鎖:c2 需 Lv.10

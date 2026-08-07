@@ -1015,7 +1015,7 @@ QF.i18n = (() => {
 
     /* ---- 角色 / 成長 ---- */
     角色: 'Character', 稱號: 'Title', 公會階級: 'Guild Rank', 征服稱號: 'Conquest Titles',
-    '戰意槽 AP': 'Morale (AP)', 總攻擊力: 'Total ATK',
+    '戰意槽 AP': 'Morale (AP)', 總攻擊力: 'Total ATK', 材料掉率: 'Material drop rate', 無視防禦: 'Armor pierce',
     目前探索地: 'Currently exploring', 探索度: 'Exploration',
     連續達成: 'Streak', 目前: 'Current',
 
@@ -1697,20 +1697,56 @@ QF.i18n = (() => {
       '"The Ascendant Blade is the tower’s gift to those who reach the top, its blade covered in the names of countless challengers. To hold it is to stand at the summit of the world."',
     '「雙星緋落,血色的雙劍映照著背叛者的誓言。相傳唯有捨棄凡俗之名者,方能同時握起這對相剋的兵刃——而代價,是再也無法回頭的道路。」':
       '"Twin stars falling crimson, this pair of blades reflects a traitor’s oath. Only one who abandons their ordinary name may hold both opposing weapons at once — and the price is a road with no way back."',
-    '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。」':
-      '"A wolf pup of the Dawnlight Meadows, clear-eyed and resolute. It walks at your side always, and its faint, steady company quickens every bit of growth."',
-    '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。」':
-      '"A salamander dwelling in the lava fissures of the Emberwaste, ember-red rippling across its hide. Facing a strong foe, its spirit sets the whole battlefield alight."',
-    '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。」':
-      '"The frost fox of the Frostwhisper Tundra leaves no track in snow, tiny ice crystals forming with each breath. Its nimble instinct always finds the shortcut to growth."',
-    '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。」':
-      '"Glowing vines twine the antlers of the Mistveil grove stag, and life flourishes where it walks. It draws the land’s bounty and wealth to those who travel with it."',
-    '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。」':
-      '"The magmabeast of Skyburn Ridge is armored in obsidian and hearted in molten fire. From the scorching strata it digs out rare enhance stones for your party."',
-    '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。」':
-      '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment."',
-    '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」':
-      '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden."',
+    '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。如今牠奔跑的步伐,也為旅途探得更多前路。」':
+      '"A wolf pup of the Dawnlight Meadows, clear-eyed and resolute. It walks at your side always, and its faint, steady company quickens every bit of growth. These days its running stride also scouts further roads ahead."',
+    '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。牠噴吐的烈焰,足以熔穿最堅硬的鎧甲。」':
+      '"A salamander dwelling in the lava fissures of the Emberwaste, ember-red rippling across its hide. Facing a strong foe, its spirit sets the whole battlefield alight. The flame it breathes can melt through the sturdiest armor."',
+    '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。牠的爪尖,也總能在雪地裡刨出強化石的蹤跡。」':
+      '"The frost fox of the Frostwhisper Tundra leaves no track in snow, tiny ice crystals forming with each breath. Its nimble instinct always finds the shortcut to growth. Its claws, too, always turn up traces of enhance stones in the snow."',
+    '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。牠行經之處,林中珍稀的素材也隨之顯露。」':
+      '"Glowing vines twine the antlers of the Mistveil grove stag, and life flourishes where it walks. It draws the land’s bounty and wealth to those who travel with it. Wherever it passes, the forest’s rare materials come to light as well."',
+    '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。牠灼熱的體溫,能讓夥伴的每一擊都更加沉重。」':
+      '"The magmabeast of Skyburn Ridge is armored in obsidian and hearted in molten fire. From the scorching strata it digs out rare enhance stones for your party. Its searing warmth lends extra weight to every blow you land."',
+    '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。牠俯瞰的視野,也替夥伴揭開了更廣闊的疆域。」':
+      '"The windspirit eagle soars over the Starhaven Isles, its wings cutting wind and stardust. It watches the battle from above and calls up fearless resolve at the decisive moment. That same vantage also lays open wider territory to explore."',
+    '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形——連護甲深處也一樣。」':
+      '"The tower wisp is the tower’s own will made manifest; that single eye has watched every climber. With it beside you, no foe’s weakness stays hidden — not even deep within their armor."',
+
+    /* ---- §10.1 v1.4.0 新增稀有/史詩寵物:名稱 ---- */
+    晨兔: 'Meadow Hare', 薄暮梟: 'Dusk Owl', 赤蠍: 'Crimson Scorpion', 炎豹: 'Ember Leopard',
+    霜蟹: 'Frost Crab', 雪獾: 'Snow Badger', 毒蛛: 'Venom Spider', 霧蝶: 'Mistwing Moth',
+    熔蛇: 'Magma Serpent', 熔獅: 'Magma Lion', 星鵠: 'Star Swan', 星龍: 'Star Wyrmling',
+    拾晶獸: 'Crystal Digger', 頁靈: 'Page Wisp',
+
+    /* ---- §10.1 v1.4.0 新增稀有/史詩寵物:圖鑑文案 ---- */
+    '「晨曦草海裡跳躍的野兔,總在旁人察覺之前先一步發現前方的路。」':
+      '"A hare bounding through the Dawnlight Meadows, always spotting the way ahead before anyone else notices."',
+    '「棲於晨曦草海林緣的貓頭鷹,夜色中的目光能看穿商隊藏起的財貨。」':
+      '"An owl perched at the edge of the Dawnlight Meadows, its night-gaze piercing straight through whatever a caravan tries to hide."',
+    '「燼日沙境沙丘下的赤蠍,螯間夾著旅人遺落的錢幣,從不空手而歸。」':
+      '"A scorpion beneath the dunes of the Emberwaste, coins from passing travelers clutched in its claws — it never comes back empty-handed."',
+    '「掠過燼日沙境熱浪的炎豹,撲擊之勢能將夥伴的攻勢一同點燃。」':
+      '"A leopard streaking through the heat-shimmer of the Emberwaste; the force of its pounce sets your own strikes ablaze too."',
+    '「霜語冰原冰層下的巨蟹,鉗足所至,冰晶深處的強化石紛紛裂出。」':
+      '"A crab beneath the ice of the Frostwhisper Tundra — wherever its claws dig, enhance stones crack free from deep within the frost."',
+    '「於霜語冰原雪地掘穴的獾,總能替夥伴翻出埋藏地底的稀有材料。」':
+      '"A badger burrowing through the snowfields of the Frostwhisper Tundra, always turning up rare materials buried beneath the ground."',
+    '「霧隱古森陰影裡結網的毒蛛,絲線之上淬著能溶穿護甲的劇毒。」':
+      '"A spider spinning webs in the shadows of the Mistveil Forest, its silk quenched with venom potent enough to dissolve armor."',
+    '「穿梭霧隱古森濃霧的蝶,翅上光點是牠替夥伴標記的隱密路徑。」':
+      '"A moth weaving through the fog of the Mistveil Forest, the glowing spots on its wings marking hidden paths for you to follow."',
+    '「潛行於焚天熔嶺熔岩縫隙的蛇,纏繞而上的熱力能助長每一次揮擊。」':
+      '"A serpent slipping through the lava fissures of Skyburn Ridge; the heat it coils around you lends force to every swing."',
+    '「焚天熔嶺深處嘶吼的熔獅,鬃毛如烈焰,咆哮足以撼動強敵的陣腳。」':
+      '"A lion roaring in the depths of Skyburn Ridge, its mane like living flame — a roar strong enough to shake a fierce enemy’s footing."',
+    '「翱翔星懸浮嶼雲海之上的鵠鳥,總能替夥伴指出尚未踏足的疆域。」':
+      '"A swan gliding above the cloud sea of the Starhaven Isles, always able to point out territory you haven’t set foot on yet."',
+    '「盤踞星懸浮嶼星軌邊緣的幼龍,鱗片吞吐星光,力量隨之匯聚。」':
+      '"A young dragon coiled at the edge of the Starhaven Isles’ star-trails, starlight rippling across its scales as power gathers within."',
+    '「藏身岩隙的拾晶獸,總能從碎石堆裡篩出稀有的礦材,送到夥伴手中。」':
+      '"A creature hiding in rock crevices, always sifting rare ore from rubble piles to bring back to you."',
+    '「攻略塔藏書深處飄出的頁靈,翻頁之間低語著前人淬鍊的智慧。」':
+      '"A wisp drifting out from deep within the tower’s archives, its turning pages whispering the hard-won wisdom of climbers past."',
 
     /* ---- Changelog v1.3.0(data/changelog.js;v1.3.1 補譯,發版當時漏了)---- */
     '修正 Boss 通關後畫面卡在最後一招、看不到結算畫面的問題；結算改成完整的結算頁，戰敗還可直接再挑戰':
@@ -1737,6 +1773,16 @@ QF.i18n = (() => {
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.0(data/changelog.js;每次新增版本記得補譯)---- */
+    '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到':
+      'Each continent now has 3 pets (Rare/Epic/Legendary) instead of 1, and the Tower gains 2 more — pet banners no longer rely on pity alone to land a pull',
+    '寵物被動新增 4 種:總攻擊力、材料掉率、探索度、無視防禦,加上原本的 EXP/金幣/強化石/Boss 傷害,共 8 種效果分散在各隻寵物身上':
+      'Pets gain 4 new passive effects — total ATK, material drop rate, exploration, and armor pierce — on top of the original EXP/gold/enhance stone/boss damage, for 8 effects spread across the roster',
+    '傳說寵物現在有兩條被動(原本的加強一手 + 新的一條),原本的被動數值也一併調高':
+      'Legendary pets now carry two passives (the original one, boosted, plus a new second one)',
+    '寵物圖鑑補上全部新寵物的專屬介紹文字':
+      "The codex now has unique flavor text for every new pet",
 
     /* ---- Changelog v1.3.5(data/changelog.js;每次新增版本記得補譯)---- */
     '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品':
@@ -1849,7 +1895,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.3.5',
+  version: '1.4.0',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -2044,7 +2090,6 @@ QF.data.CONFIG = {
   gacha: {
     explorePerTicket: 100,
     baseRates: { 普通: 0.60, 稀有: 0.30, 史詩: 0.08, 傳說: 0.0195, 禁忌: 0.0005 },
-    petShareOfLegend: 0.30, // 寵物佔傳說出貨 30%
     // §9.3 保底(各大陸池獨立):rare = 10內必出稀有↑
     pity: {
       c1: { rare: 10, epic: 50, legend: 120 },
@@ -2057,14 +2102,13 @@ QF.data.CONFIG = {
     },
     // §9.4 Boss/挑戰獎勵券
     ticketRewards: { challenge: 1, continentBoss: 3, towerNormal: 1, towerElite: 3, towerFinal: 10 },
-    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5;寵物池與武器/防具/素材共用池,但寵物僅存在於「寵物」
-     * 分類抽取,套武器那張機率表會讓寵物幾乎抽不到 —— 現有 7 隻寵物皆為傳說,套武器表命中率只剩
-     * ~2%(等同傳說率),故獨立一張表。稀有/史詩目前恆為 0(v1.3.5 尚無對應寵物種類),
-     * 保留欄位供 v1.4.0 擴充稀有/史詩寵物時直接填值,屆時 UI 的機率/保底列表會自動顯示(零改動,
-     * 見 ui/pages/gacha.js 依 rate>0 過濾顯示)。 */
+    /* §9.2.1 寵物分池專屬機率/保底(v1.3.5 起獨立於武器池;§10.1 v1.4.0 每陸擴充為稀有/史詩/傳說 3 階)。
+     * legend(12%/保底8)沿用 v1.3.5 已試玩調校過的數值不變;稀有/史詩為 v1.4.0 新填入。
+     * 星級消耗 0→5 共 15 隻重複(CONFIG.pet.starDupNeed),搭配下列命中率,滿星單一寵物約: */
+    /*   稀有 ≈35% + 保底4  → 約 48 抽;史詩 ≈15% + 保底10 → 約 120 抽;傳說 12% + 保底8 → 約 110 抽。 */
     petPool: {
-      rates: { 普通: 0.88, 稀有: 0, 史詩: 0, 傳說: 0.12, 禁忌: 0 },
-      pity: { rare: 4, epic: 8, legend: 8 }, // legend 為 v1.3.5 實際生效值;rare/epic 保留給 v1.4.0
+      rates: { 普通: 0.38, 稀有: 0.35, 史詩: 0.15, 傳說: 0.12, 禁忌: 0 },
+      pity: { rare: 4, epic: 10, legend: 8 },
     },
   },
 
@@ -2198,6 +2242,12 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.4.0': [
+    '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到',
+    '寵物被動新增 4 種:總攻擊力、材料掉率、探索度、無視防禦,加上原本的 EXP/金幣/強化石/Boss 傷害,共 8 種效果分散在各隻寵物身上',
+    '傳說寵物現在有兩條被動(原本的加強一手 + 新的一條),原本的被動數值也一併調高',
+    '寵物圖鑑補上全部新寵物的專屬介紹文字',
+  ],
   '1.3.5': [
     '抽到重複武器/防具改為一律保留在背包(可能是不同強化程度),不再自動分解成材料;想清空的話,背包分頁新增「批次分解」一次清掉未強化、未收藏的重複品',
     '拆解武器/防具一律會補發通用突破石(不限重複品),整體產出量與以前相同,只是由你決定什麼時候拆',
@@ -2474,9 +2524,10 @@ QF.data.HIDDEN_CLASSES = [
 /* ===== data/gacha_pools.js ===== */
 /**
  * GACHA_POOLS — 獎池定義(§9.5、§9.6)
- * 每大陸池:武器 8(普3/稀3/史2)+ 傳說 1 + 寵物 1;c6 另加禁忌「緋色雙星」。
+ * 每大陸池:武器 8(普3/稀3/史2)+ 傳說 1 + 寵物 3(稀有/史詩/傳說,§10.1 v1.4.0);c6 另加禁忌「緋色雙星」。
  * 8 武器涵蓋全 8 種子類型,使各職於各大陸皆可取得本職武器。
  * 基礎ATK 為「套用大陸難度係數前」的值(forge 依所屬大陸係數換算)。
+ * 寵物 被動 一律為陣列(即使只有一條);傳說寵物有主+副兩條(§10.1)。
  */
 QF.data.GACHA_POOLS = {
   c1: [
@@ -2489,7 +2540,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_dawn_blade',   名稱: '晨露之刃', 類型: '武器', 子類型: '雙刀',     稀有度: '史詩', 所屬大陸: 'c1', 圖示: '🌅', 基礎ATK: 34, 效果: null },
     { id: 'wp_dawn_greatsword', 名稱: '破曉巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c1', 圖示: '🗡️', 基礎ATK: 38, 效果: null },
     { id: 'wp_light_saber',  名稱: '曦光聖劍', 類型: '武器', 子類型: '法杖',     稀有度: '傳說', 所屬大陸: 'c1', 圖示: '✨', 基礎ATK: 62, 效果: null },
-    { id: 'pet_grass_wolf',  名稱: '草原幼狼', 類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c1', 圖示: '🐺', 被動: { type: 'exp', 基礎值: 0.04 }, 效果: null },
+    { id: 'pet_c1_r',        名稱: '晨兔',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c1', 圖示: '🐇', 被動: [{ type: 'explore', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c1_e',        名稱: '薄暮梟',   類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c1', 圖示: '🦉', 被動: [{ type: 'gold', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_grass_wolf',  名稱: '草原幼狼', 類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c1', 圖示: '🐺', 被動: [{ type: 'exp', 基礎值: 0.07 }, { type: 'explore', 基礎值: 0.035 }], 效果: null },
   ],
   c2: [
     { id: 'wp_c2_p1', 名稱: '燼鐵刀',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c2', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
@@ -2501,7 +2554,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_c2_e1', 名稱: '烈陽大刀', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c2', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
     { id: 'wp_c2_e2', 名稱: '焰語法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'c2', 圖示: '🪄', 基礎ATK: 34, 效果: null },
     { id: 'wp_c2_l',  名稱: '赤鳳之劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c2', 圖示: '🔥', 基礎ATK: 62, 效果: null },
-    { id: 'pet_c2',   名稱: '火蜥蜴',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c2', 圖示: '🦎', 被動: { type: 'boss', 基礎值: 0.04 }, 效果: null },
+    { id: 'pet_c2_r', 名稱: '赤蠍',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c2', 圖示: '🦂', 被動: [{ type: 'gold', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c2_e', 名稱: '炎豹',     類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c2', 圖示: '🐆', 被動: [{ type: 'atk_pct', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_c2',   名稱: '火蜥蜴',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c2', 圖示: '🦎', 被動: [{ type: 'boss', 基礎值: 0.07 }, { type: 'pierce', 基礎值: 0.035 }], 效果: null },
   ],
   c3: [
     { id: 'wp_c3_p1', 名稱: '霜刃劍',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c3', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
@@ -2513,7 +2568,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_c3_e1', 名稱: '極寒巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c3', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
     { id: 'wp_c3_e2', 名稱: '霜語法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'c3', 圖示: '🪄', 基礎ATK: 34, 效果: null },
     { id: 'wp_c3_l',  名稱: '永凍之刃', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c3', 圖示: '❄️', 基礎ATK: 62, 效果: null },
-    { id: 'pet_c3',   名稱: '冰狐',     類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c3', 圖示: '🦊', 被動: { type: 'exp', 基礎值: 0.05 }, 效果: null },
+    { id: 'pet_c3_r', 名稱: '霜蟹',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c3', 圖示: '🦀', 被動: [{ type: 'stone', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c3_e', 名稱: '雪獾',     類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c3', 圖示: '🦡', 被動: [{ type: 'mat', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_c3',   名稱: '冰狐',     類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c3', 圖示: '🦊', 被動: [{ type: 'exp', 基礎值: 0.07 }, { type: 'stone', 基礎值: 0.035 }], 效果: null },
   ],
   c4: [
     { id: 'wp_c4_p1', 名稱: '藤蔓劍',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c4', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
@@ -2525,7 +2582,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_c4_e1', 名稱: '古樹巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c4', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
     { id: 'wp_c4_e2', 名稱: '森靈法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🪄', 基礎ATK: 34, 效果: null },
     { id: 'wp_c4_l',  名稱: '幽森聖劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c4', 圖示: '🌿', 基礎ATK: 62, 效果: null },
-    { id: 'pet_c4',   名稱: '森鹿',     類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c4', 圖示: '🦌', 被動: { type: 'gold', 基礎值: 0.05 }, 效果: null },
+    { id: 'pet_c4_r', 名稱: '毒蛛',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c4', 圖示: '🕷️', 被動: [{ type: 'pierce', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c4_e', 名稱: '霧蝶',     類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c4', 圖示: '🦋', 被動: [{ type: 'explore', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_c4',   名稱: '森鹿',     類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c4', 圖示: '🦌', 被動: [{ type: 'gold', 基礎值: 0.07 }, { type: 'mat', 基礎值: 0.035 }], 效果: null },
   ],
   c5: [
     { id: 'wp_c5_p1', 名稱: '黑曜劍',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c5', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
@@ -2537,7 +2596,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_c5_e1', 名稱: '焚天巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c5', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
     { id: 'wp_c5_e2', 名稱: '火心法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'c5', 圖示: '🪄', 基礎ATK: 34, 效果: null },
     { id: 'wp_c5_l',  名稱: '熔滅之劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c5', 圖示: '🌋', 基礎ATK: 62, 效果: null },
-    { id: 'pet_c5',   名稱: '火岩獸',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c5', 圖示: '🐗', 被動: { type: 'stone', 基礎值: 0.05 }, 效果: null },
+    { id: 'pet_c5_r', 名稱: '熔蛇',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c5', 圖示: '🐍', 被動: [{ type: 'atk_pct', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c5_e', 名稱: '熔獅',     類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c5', 圖示: '🦁', 被動: [{ type: 'boss', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_c5',   名稱: '火岩獸',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c5', 圖示: '🐗', 被動: [{ type: 'stone', 基礎值: 0.07 }, { type: 'atk_pct', 基礎值: 0.035 }], 效果: null },
   ],
   c6: [
     { id: 'wp_c6_p1', 名稱: '星鐵劍',   類型: '武器', 子類型: '單手劍',   稀有度: '普通', 所屬大陸: 'c6', 圖示: '🗡️', 基礎ATK: 10, 效果: null },
@@ -2549,7 +2610,9 @@ QF.data.GACHA_POOLS = {
     { id: 'wp_c6_e1', 名稱: '星河巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'c6', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
     { id: 'wp_c6_e2', 名稱: '星辰法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'c6', 圖示: '🪄', 基礎ATK: 34, 效果: null },
     { id: 'wp_c6_l',  名稱: '蒼穹聖劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🌟', 基礎ATK: 62, 效果: null },
-    { id: 'pet_c6',   名稱: '風靈鷲',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🦅', 被動: { type: 'boss', 基礎值: 0.05 }, 效果: null },
+    { id: 'pet_c6_r', 名稱: '星鵠',     類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'c6', 圖示: '🦢', 被動: [{ type: 'explore', 基礎值: 0.03 }], 效果: null },
+    { id: 'pet_c6_e', 名稱: '星龍',     類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'c6', 圖示: '🐉', 被動: [{ type: 'atk_pct', 基礎值: 0.05 }], 效果: null },
+    { id: 'pet_c6',   名稱: '風靈鷲',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'c6', 圖示: '🦅', 被動: [{ type: 'boss', 基礎值: 0.07 }, { type: 'explore', 基礎值: 0.035 }], 效果: null },
     // §9.2 禁忌武器(只存在於 c6 池;圖鑑達成前不顯示於機率表)
     { id: 'wp_crimson_twin', 名稱: '緋色雙星', 類型: '武器', 子類型: '雙持單手劍', 稀有度: '禁忌',
       所屬大陸: 'c6', 圖示: '🌠', 基礎ATK: 100, 效果: { unlockClass: 'cls_bloodsword' } },
@@ -2567,7 +2630,9 @@ QF.data.GACHA_POOLS.tower = [
   { id: 'wp_t_e1', 名稱: '塔銘巨劍', 類型: '武器', 子類型: '雙手大劍', 稀有度: '史詩', 所屬大陸: 'tower', 圖示: '⚔️', 基礎ATK: 38, 效果: null },
   { id: 'wp_t_e2', 名稱: '塔銘法杖', 類型: '武器', 子類型: '法杖',     稀有度: '史詩', 所屬大陸: 'tower', 圖示: '🪄', 基礎ATK: 34, 效果: null },
   { id: 'wp_t_l',  名稱: '登臨之劍', 類型: '武器', 子類型: '單手劍',   稀有度: '傳說', 所屬大陸: 'tower', 圖示: '🗼', 基礎ATK: 62, 效果: null },
-  { id: 'pet_tower', 名稱: '塔靈',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'tower', 圖示: '👁️', 被動: { type: 'boss', 基礎值: 0.05 }, 效果: null },
+  { id: 'pet_tower_r', 名稱: '拾晶獸', 類型: '寵物',                     稀有度: '稀有', 所屬大陸: 'tower', 圖示: '🦫', 被動: [{ type: 'mat', 基礎值: 0.03 }], 效果: null },
+  { id: 'pet_tower_e', 名稱: '頁靈',   類型: '寵物',                     稀有度: '史詩', 所屬大陸: 'tower', 圖示: '📖', 被動: [{ type: 'exp', 基礎值: 0.05 }], 效果: null },
+  { id: 'pet_tower', 名稱: '塔靈',   類型: '寵物',                     稀有度: '傳說', 所屬大陸: 'tower', 圖示: '👁️', 被動: [{ type: 'boss', 基礎值: 0.07 }, { type: 'pierce', 基礎值: 0.035 }], 效果: null },
 ];
 
 /** §8.2 A 案:各職本職「見習武器」(不進抽卡池,選職時發放;gacha 索引一併收錄) */
@@ -2743,10 +2808,12 @@ QF.data.LORE = {
     傳說: '此{稱謂}乃傳說中的至寶,名號足以震懾群敵。',
     禁忌: '此{稱謂}封印著禁忌之力,駕馭它需付出相應的代價。',
   },
-  // 寵物被動 → 語氣(套版後備;v1 所有寵物皆傳說,通常走手寫)
+  // 寵物被動 → 語氣(套版後備;21 隻寵物皆走手寫專屬,此處僅作漏寫時的後備)
   petTone: {
     exp: '為夥伴汲取更多成長的經驗', gold: '為旅途招來額外的財富',
     stone: '嗅出藏於各地的強化石', boss: '在強敵之前激發夥伴的鬥志',
+    atk_pct: '將自身的力量分潤給並肩的夥伴', mat: '替夥伴尋得散落各處的稀有素材',
+    explore: '為旅途探出更多尚未踏足的道路', pierce: '看穿強敵護甲深處的破綻',
   },
   // 攻略塔專屬風味(tower 無所屬大陸風味)
   towerFlavor: '攻略塔銘刻著歷代挑戰者的足跡,愈往高層,兵刃愈是不凡。',
@@ -2763,14 +2830,30 @@ QF.data.LORE = {
     wp_t_l: '「登臨之劍是攻略塔對登頂者的獻禮,劍身刻滿無數挑戰者的名。握起它,便是站上了世界的頂端。」',
     // 禁忌武器
     wp_crimson_twin: '「雙星緋落,血色的雙劍映照著背叛者的誓言。相傳唯有捨棄凡俗之名者,方能同時握起這對相剋的兵刃——而代價,是再也無法回頭的道路。」',
-    // 傳說寵物
-    pet_grass_wolf: '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。」',
-    pet_c2: '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。」',
-    pet_c3: '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。」',
-    pet_c4: '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。」',
-    pet_c5: '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。」',
-    pet_c6: '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。」',
-    pet_tower: '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形。」',
+    // 傳說寵物(§10.1 v1.4.0:主被動原句保留,句末補一句副被動)
+    pet_grass_wolf: '「晨曦草海的幼狼,眼神清澈而堅定。牠始終走在夥伴身側,以微光般的陪伴,加快每一分成長。如今牠奔跑的步伐,也為旅途探得更多前路。」',
+    pet_c2: '「棲身於燼日沙境熔岩縫隙的火蜥蜴,體表流動著餘燼的紅。面對強敵時,牠的鬥志會灼燒整個戰場。牠噴吐的烈焰,足以熔穿最堅硬的鎧甲。」',
+    pet_c3: '「霜語冰原的冰狐踏雪無痕,呼吸間凝出細小的冰晶。牠靈巧的直覺,總能為夥伴指引成長的捷徑。牠的爪尖,也總能在雪地裡刨出強化石的蹤跡。」',
+    pet_c4: '「霧隱古森的森鹿角上纏著會發光的藤蔓,行經之處萬物滋長。牠為同行者引來土地的餽贈與財富。牠行經之處,林中珍稀的素材也隨之顯露。」',
+    pet_c5: '「焚天熔嶺的火岩獸以黑曜為甲、熔火為心。牠能從灼熱的岩層中,替夥伴掘出珍稀的強化之石。牠灼熱的體溫,能讓夥伴的每一擊都更加沉重。」',
+    pet_c6: '「翱翔於星懸浮嶼的風靈鷲,雙翼裁開長風與星塵。牠俯瞰戰局,在關鍵時刻替夥伴喚起無畏的鬥志。牠俯瞰的視野,也替夥伴揭開了更廣闊的疆域。」',
+    pet_tower: '「塔靈是攻略塔本身意志的凝聚,那隻眼見證過所有登塔者。有牠同行,強敵的弱點無所遁形——連護甲深處也一樣。」',
+
+    // 稀有/史詩寵物(§10.1 v1.4.0 新增)
+    pet_c1_r: '「晨曦草海裡跳躍的野兔,總在旁人察覺之前先一步發現前方的路。」',
+    pet_c1_e: '「棲於晨曦草海林緣的貓頭鷹,夜色中的目光能看穿商隊藏起的財貨。」',
+    pet_c2_r: '「燼日沙境沙丘下的赤蠍,螯間夾著旅人遺落的錢幣,從不空手而歸。」',
+    pet_c2_e: '「掠過燼日沙境熱浪的炎豹,撲擊之勢能將夥伴的攻勢一同點燃。」',
+    pet_c3_r: '「霜語冰原冰層下的巨蟹,鉗足所至,冰晶深處的強化石紛紛裂出。」',
+    pet_c3_e: '「於霜語冰原雪地掘穴的獾,總能替夥伴翻出埋藏地底的稀有材料。」',
+    pet_c4_r: '「霧隱古森陰影裡結網的毒蛛,絲線之上淬著能溶穿護甲的劇毒。」',
+    pet_c4_e: '「穿梭霧隱古森濃霧的蝶,翅上光點是牠替夥伴標記的隱密路徑。」',
+    pet_c5_r: '「潛行於焚天熔嶺熔岩縫隙的蛇,纏繞而上的熱力能助長每一次揮擊。」',
+    pet_c5_e: '「焚天熔嶺深處嘶吼的熔獅,鬃毛如烈焰,咆哮足以撼動強敵的陣腳。」',
+    pet_c6_r: '「翱翔星懸浮嶼雲海之上的鵠鳥,總能替夥伴指出尚未踏足的疆域。」',
+    pet_c6_e: '「盤踞星懸浮嶼星軌邊緣的幼龍,鱗片吞吐星光,力量隨之匯聚。」',
+    pet_tower_r: '「藏身岩隙的拾晶獸,總能從碎石堆裡篩出稀有的礦材,送到夥伴手中。」',
+    pet_tower_e: '「攻略塔藏書深處飄出的頁靈,翻頁之間低語著前人淬鍊的智慧。」',
   },
 };
 
@@ -3559,12 +3642,13 @@ QF.systems.tasks = (() => {
     exp *= (1 + pet.passiveBonus('exp'));
     gold *= (1 + pet.passiveBonus('gold'));
     stoneRate = Math.min(1, stoneRate + pet.passiveBonus('stone'));
+    const explore = base.explore * (1 + pet.passiveBonus('explore')); // §10.1 v1.4.0 探索度加成
     const P = QF.systems.progression; // 防具套裝加成
     exp *= (1 + P.armorSetBonus('exp') + QF.systems.forge.affixBonus('exp'));   // 套裝 + 武器詞條(§9.6.2)
     gold *= (1 + P.armorSetBonus('gold') + QF.systems.forge.affixBonus('gold'));
     return {
       exp: Math.floor(exp * ratio), gold: Math.floor(gold * ratio), ap: Math.floor(ap * ratio),
-      explore: Math.floor(base.explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
+      explore: Math.floor(explore * ratio), stoneRate, stoneCount: Math.floor(stoneCount * ratio),
       rareStoneRate: rareStoneRate * ratio,
     };
   }
@@ -3581,7 +3665,10 @@ QF.systems.tasks = (() => {
     if (rew.stoneCount > 0 && utils().roll(rew.stoneRate)) { c.stones += rew.stoneCount; stonesGained = rew.stoneCount; }
     let rareGained = 0;
     if (rew.rareStoneRate > 0 && utils().roll(rew.rareStoneRate)) { c.rareStones += 1; rareGained = 1; }
-    if (utils().roll(C().craftMatDropRate)) { const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1; } // §9.8 材料掉落
+    // §9.8 材料掉落 + §10.1 v1.4.0 寵物材料掉率加成(mat)
+    if (utils().roll(C().craftMatDropRate + QF.systems.pets.passiveBonus('mat'))) {
+      const mats = c.inventory.materials || (c.inventory.materials = {}); mats.mat_iron = (mats.mat_iron || 0) + 1;
+    }
     return Object.assign({}, rew, { stonesGained, rareGained });
   }
 
@@ -3888,8 +3975,8 @@ QF.systems.progression = (() => {
     const w = QF.systems.forge.equippedInstance();
     if (w) atk += QF.systems.forge.weaponATK(w);
     atk += QF.systems.forge.armorATKTotal(); // 防具 ATK
-    // 套裝 + 武器詞條(§9.6.2)的總攻擊加成
-    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct')));
+    // 套裝 + 武器詞條(§9.6.2)+ 寵物被動(§10.1 v1.4.0 新增 atk_pct)的總攻擊加成
+    atk = Math.round(atk * (1 + armorSetBonus('atk_pct') + QF.systems.forge.affixBonus('atk_pct') + QF.systems.pets.passiveBonus('atk_pct')));
     return atk;
   }
 
@@ -4259,7 +4346,7 @@ QF.systems.combat = (() => {
     if (!battle) return 1;
     const fx = sk.效果 || {};
     if (fx.type === 'pierce') return 1;
-    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce'));
+    const pierce = Math.min(0.9, QF.systems.forge.affixBonus('pierce') + QF.systems.pets.passiveBonus('pierce')); // §10.1 v1.4.0 寵物穿透
     const def = effectiveDef() * (1 - pierce);
     return 1 - C().combat.mitigation(def);
   }
@@ -5259,16 +5346,21 @@ QF.systems.pets = (() => {
     return { ok: true };
   }
 
-  /** 被動加成(§10):加成 = 基礎值 × 等級係數(封頂) × 星級係數;type ∈ exp|gold|stone|boss。
+  /** 被動加成(§10):加成 = Σ(該 type 的基礎值)× 等級係數(封頂)× 星級係數。
+   *  type ∈ exp|gold|stone|boss|atk_pct|mat|explore|pierce(§10.1 v1.4.0 新增後 4 種)。
+   *  `被動` 一律為陣列(§10.1 v1.4.0:傳說寵物可有主+副兩條,稀有/史詩通常只有一條;
+   *  同一隻若有多條同 type 的被動 —— 目前資料不會出現,但用 reduce 加總以防萬一)。
    *  等級係數 (1 + 等級×0.02) 原本無上限,疊上星級後容易超車套裝/詞條,v1.3.5 起封頂 levelCoeffCap。 */
   function passiveBonus(type) {
     const p = activePet(); if (!p) return 0;
     const it = petItem(p);
-    if (!it || !it.被動 || it.被動.type !== type) return 0;
+    if (!it || !Array.isArray(it.被動)) return 0;
+    const sum = it.被動.reduce((s, b) => s + (b && b.type === type ? b.基礎值 : 0), 0);
+    if (!sum) return 0;
     const cfg = C().pet;
     const levelMul = Math.min(1 + p.level * cfg.passiveGrowth, cfg.levelCoeffCap);
     const starMul = 1 + (p.star || 0) * cfg.starBonus;
-    return it.被動.基礎值 * levelMul * starMul;
+    return sum * levelMul * starMul;
   }
 
   /** §10 v1.3.5:重複寵物一律自動處理,不詢問玩家 ——
@@ -5290,7 +5382,18 @@ QF.systems.pets = (() => {
     return { starred: false, star: p.star || 0, progress: p.dupProgress, need, maxed: false };
   }
 
-  return { activePet, gainExp, setActive, passiveBonus, onDuplicate };
+  /** 某寵物實例(不限出戰中)全部被動明細,已套用等級/星級係數:[{type, value}]。
+   *  §10.1 v1.4.0:供 UI(背包/圖鑑)顯示多被動寵物,不必在三處各自重算一次公式。*/
+  function passiveDetail(p) {
+    const it = petItem(p);
+    if (!it || !Array.isArray(it.被動)) return [];
+    const cfg = C().pet;
+    const levelMul = Math.min(1 + (p.level || 1) * cfg.passiveGrowth, cfg.levelCoeffCap);
+    const starMul = 1 + (p.star || 0) * cfg.starBonus;
+    return it.被動.map((b) => ({ type: b.type, value: b.基礎值 * levelMul * starMul }));
+  }
+
+  return { activePet, gainExp, setActive, passiveBonus, onDuplicate, passiveDetail };
 })();
 
 /* ===== systems/achievements.js ===== */
@@ -7439,7 +7542,8 @@ QF.ui.components = (() => {
    * 原本只寫在圖鑑頁的 render 閉包裡,製作頁想預覽產出裝備時無法重用(§9.8.1)。 */
   const CX_COEFF = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.難度係數 : 1; };
   const CX_CONT = (cid) => { const ct = (QF.data.CONTINENTS || []).find((x) => x.id === cid); return ct ? ct.名稱 : cid; };
-  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+  const CX_PET = { exp: '經驗', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+    atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' }; // §10.1 v1.4.0 新增 4 種
   const CX_PART = { head: '頭盔', chest: '胸甲', feet: '戰靴' };
   function cxRarClass(n) { return ({ 普通: 'common', 稀有: 'rare', 史詩: 'epic', 傳說: 'legend', 禁忌: 'forbidden' })[n] || 'common'; }
 
@@ -7452,7 +7556,10 @@ QF.ui.components = (() => {
     const T = (s) => QF.i18n.t(s);
     const base = T(it.所屬大陸 === 'tower' ? (L.towerFlavor || '') : (cont.flavor || ''));
     if (it.類型 === '寵物') {
-      const tone = T((L.petTone || {})[it.被動 ? it.被動.type : ''] || '在旅途中給予夥伴助力');
+      // §10.1 v1.4.0:被動為陣列(可能主+副兩條),語氣只取第一條;實際 21 隻寵物皆有手寫專屬文案,
+      // 這段套版只在漏寫 lore 時當後備,不需要把每條被動都塞進語氣句。
+      const first = Array.isArray(it.被動) ? it.被動[0] : null;
+      const tone = T((L.petTone || {})[first ? first.type : ''] || '在旅途中給予夥伴助力');
       return `「${base}` + QF.i18n.fmt('此靈獸與冒險者結伴同行,能{tone}。', { tone }) + '」';
     }
     const term = T((L.subtypeTerm || {})[it.子類型] || (it.類型 === '防具' ? '護甲' : '兵刃'));
@@ -7488,9 +7595,13 @@ QF.ui.components = (() => {
       ];
     }
     if (it.類型 === '寵物') {
-      const pct = it.被動 ? Math.round(it.被動.基礎值 * 100) : 0;
+      // §10.1 v1.4.0:被動陣列逐條列出(傳說寵物主+副兩條),而非只顯示第一條
+      const list = Array.isArray(it.被動) ? it.被動 : [];
+      const passiveTxt = list.length
+        ? list.map((b) => `${CX_PET[b.type] || '—'} +${Math.round(b.基礎值 * 100)}%`).join(' · ')
+        : '—';
       return [
-        ['被動', `${CX_PET[it.被動 ? it.被動.type : ''] || '—'} +${pct}%(隨等級成長)`],
+        ['被動', passiveTxt + '(隨等級/星級成長)'],
         ['獲得途徑', itemSourceText(it)],
       ];
     }
@@ -9418,25 +9529,26 @@ QF.ui.pages.inventory = {
     // ---------- 寵物 ----------
     function drawPets(page, c) {
       const pets = (c.inventory.pets || []).slice().sort((a, b) => byStar(a.iid, b.iid, 0));
-      if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡傳說級有機會獲得。' })])); return; }
-      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害' };
+      if (!pets.length) { page.appendChild(C.h('div', { class: 'empty' }, [C.h('p', { text: '尚無寵物。抽卡「寵物」分池取得,稀有以上皆有機會。' })])); return; }
+      // §10.1 v1.4.0 新增 atk_pct/mat/explore/pierce,與 ui/components.js 的 CX_PET 同一份標籤
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+        atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' };
       const CFGP = QF.data.CONFIG.pet;
       const list = C.h('div', { class: 'inv-list' });
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        // §10 v1.3.5:被動 = 基礎值 × 等級係數(封頂) × 星級係數,與 systems/pets.passiveBonus 同公式
-        const levelMul = Math.min(1 + p.level * CFGP.passiveGrowth, CFGP.levelCoeffCap);
+        // §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數
+        const bonusTxt = QF.systems.pets.passiveDetail(p)
+          .map((b) => `${PET_DESC[b.type] || b.type} +${Math.round(b.value * 100)}%`).join(' · ') || '—';
         const star = p.star || 0;
-        const starMul = 1 + star * CFGP.starBonus;
-        const bonus = it.被動 ? Math.round(it.被動.基礎值 * levelMul * starMul * 100) : 0;
         const starTxt = star >= CFGP.starMax ? '★滿星'
           : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${PET_DESC[it.被動 ? it.被動.type : ''] || ''} +${bonus}% · ${starTxt}` }),
+            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${bonusTxt} · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
