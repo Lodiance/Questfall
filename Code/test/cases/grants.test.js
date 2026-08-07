@@ -63,6 +63,21 @@ assert(S.char().stones === 8, '強化石發到角色欄位 c.stones,不是 mater
 assert((S.char().inventory.materials || {}).mat_iron === 2, '材料照常發到 inventory.materials');
 assert((S.char().inventory.materials || {}).bt_uni_coarse === 2, '突破石(bt_uni_coarse)一樣走 materials');
 
+// ---- statsAdjust:校正舊版 bug 造成的歷史髒數字,下限夾 0 ----
+CFG.grants.push({ id: 'test_stats_fix', 說明: '數據校正測試', owners: ['uid-Z'], statsAdjust: { bossesKilled: -1 } });
+S.setCloudUid(null);
+S.replaceSave(oldSave());
+S.char().stats.bossesKilled = 3;
+S.applyGrantsNow('uid-Z');
+assert(S.char().stats.bossesKilled === 2, 'statsAdjust 對指定帳號扣減對應欄位');
+
+CFG.grants.push({ id: 'test_stats_floor', 說明: '數據校正下限測試', owners: ['uid-Z2'], statsAdjust: { bossesKilled: -5 } });
+S.setCloudUid(null);
+S.replaceSave(oldSave());
+S.char().stats.bossesKilled = 1;
+S.applyGrantsNow('uid-Z2');
+assert(S.char().stats.bossesKilled === 0, 'statsAdjust 扣過頭時夾在 0,不會變負數');
+
 // ---- 離線版(永遠沒有 uid)拿不到指定帳號的補償,但全服的照常 ----
 S.setCloudUid(null);
 S.replaceSave(oldSave());

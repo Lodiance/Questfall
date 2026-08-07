@@ -1992,7 +1992,9 @@ QF.data.CONFIG = {
    * 新增一筆就會發給所有既有帳號(含離線版);新角色視為已發,因為起始配置已包含。
    *
    * 發放內容:blueprints[] / materials{id:數量} / gold / stones(強化石,角色欄位,與 materials 分開) /
-   *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補)
+   *          weapons[](一律發,可重複) / weaponsIfMissing[](沒有同款才補) /
+   *          statsAdjust{統計欄位:增減量}(校正 stats 底下的數字,下限夾 0;用於修正舊版 bug
+   *          造成的歷史髒資料,見 core/state.applyGrants,一律搭配 owners 使用)
    * 發放對象:owners[](選填,Supabase 的 User UID 陣列)—— 省略 = 全服;有值 = 只發給這些帳號。
    *          個人補償流程:Supabase → Authentication → Users 用玩家 email 搜到 UID,貼進 owners。
    *          ⚠️ 離線版沒有帳號,拿不到 owners 指定的補償(全服補償照常拿得到)。
@@ -2012,6 +2014,11 @@ QF.data.CONFIG = {
     // 個人補償(§13.5;不進 changelog):玩家「青衫」
     { id: 'comp_qingshan_20260806', 說明: '個人補償:玩家「青衫」', owners: ['eb45aae1-bb32-4a35-8a52-8cfbce3dd8f2'],
       stones: 8, materials: { mat_iron: 2, bt_uni_coarse: 2 } },
+    // 個人數據校正(§13.5;不進 changelog):玩家「青衫」在 v1.3.3 重複挑戰機制上線前,
+    // 重複擊破過同一隻大陸關主(當時尚無擋二次擊殺的機制),導致 stats.bossesKilled 多算 1 次
+    // (現在的 combat.js 已擋下這個情況,見 combat.js:66 的 bossDefeated 判斷)。
+    { id: 'fix_qingshan_bosskill_20260808', 說明: '個人數據校正:修正 v1.3.3 前重複擊破 Boss 誤算的次數',
+      owners: ['eb45aae1-bb32-4a35-8a52-8cfbce3dd8f2'], statsAdjust: { bossesKilled: -1 } },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */
@@ -3312,6 +3319,13 @@ QF.core.state = (() => {
         // 職業被動平衡調整補償:僅發給「已經有職業」的角色
         if (g.freeClassChangeIfClassed && ch.class) {
           ch.freeClassChangeTickets = (ch.freeClassChangeTickets || 0) + g.freeClassChangeIfClassed;
+        }
+        /* 個人數據校正(§statsAdjust):修正舊版 bug 造成的歷史髒資料(例如舊版重複擊破 Boss
+         * 未擋下、多算了 stats.bossesKilled)。只調整既有欄位,下限夾在 0,不新增欄位語意。
+         * 一律搭配 owners 使用 —— 這不是活動補償,是特定玩家存檔的一次性修正。 */
+        if (g.statsAdjust) {
+          ch.stats = ch.stats || {};
+          for (const k in g.statsAdjust) ch.stats[k] = Math.max(0, (ch.stats[k] || 0) + g.statsAdjust[k]);
         }
       });
       save.grants[g.id] = new Date().toISOString();
