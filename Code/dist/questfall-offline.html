@@ -1146,6 +1146,7 @@ QF.i18n = (() => {
       "Summon pets from this continent. Duplicates automatically raise the pet's star rank (once maxed, they grant universal stones instead) — no choice needed.",
     '必得通用突破石 + 基礎材料,穩定累積突破資源。': 'Always yields universal stones and base materials — steady breakthrough resources.',
     '本陸寵物 {o}/{t} · 星級 {s}/{m}': 'Pets {o}/{t} · Stars {s}/{m}',
+    '(等級加成已滿)': ' (level bonus maxed)',
     '多角色槽 / 顯示稱號切換(P4)。': 'Multiple character slots / title display (P4).',
     '介面與遊戲內容的顯示語言;不影響存檔內容。': 'Display language for the UI and game content. Save data is unaffected.',
     '刪除目前存檔並重新開始(建議先匯出備份)。': 'Delete this save and start over (export a backup first).',
@@ -1783,6 +1784,14 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.4.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了':
+      'Pet passive percentages now show two decimal places (e.g. 3.57%). They were previously rounded to whole numbers, so lower-base pets displayed the same figure for a dozen levels straight and levelling up looked like it did nothing — the growth was always there, just lost to rounding',
+    '修正圖鑑裡寵物基礎被動顯示錯誤:傳說寵物的副被動基礎值 3.5% 被顯示成 4%,現在顯示正確數值':
+      "Fixed a wrong figure in the codex: a legendary pet's secondary passive has a 3.5% base but was displayed as 4% — it now shows the real value",
+    '寵物等級加成到頂時(等級係數已封頂)會在卡片上標示,不會再讓人誤以為是數字卡住':
+      "Pet cards now mark when the level bonus has maxed out, so a genuinely static number isn't mistaken for a display bug",
+
     /* ---- Changelog v1.4.2(data/changelog.js;每次新增版本記得補譯)---- */
     '武器突破、套裝突破現在會直接列出所需材料的「已有/需要」數量,不夠的會標紅,不用先按下去才知道差多少':
       'Weapon and set breakthroughs now list each required material as "have/need" right on the card, highlighted red when short, so you know the gap before you even click',
@@ -1918,7 +1927,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.4.2',
+  version: '1.4.3',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -2276,6 +2285,11 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.4.3': [
+    '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了',
+    '修正圖鑑裡寵物基礎被動顯示錯誤:傳說寵物的副被動基礎值 3.5% 被顯示成 4%,現在顯示正確數值',
+    '寵物等級加成到頂時(等級係數已封頂)會在卡片上標示,不會再讓人誤以為是數字卡住',
+  ],
   '1.4.2': [
     '武器突破、套裝突破現在會直接列出所需材料的「已有/需要」數量,不夠的會標紅,不用先按下去才知道差多少',
     '製作圖紙改為按下「製作」後跳出確認框,列出這次會扣的材料與金幣,再次確認才會真正消耗,避免手滑誤按',
@@ -3081,7 +3095,15 @@ QF.core.utils = (() => {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc };
+  /** 比率(0.0357)→ 百分比字串('3.57'),預設 2 位小數。
+   *  §10 專供「會連續成長」的數值使用(目前只有寵物被動):寵物被動每級只加
+   *  `基礎值 × 0.02`,基礎值 3.5% 時每級僅 +0.07pp —— 用整數顯示會連續 14 級卡在「4%」,
+   *  玩家會誤以為升級沒有變強。2 位小數可保證任何基礎值每升一級數字都會變動。
+   *  ⚠ 靜態數值(套裝效果、公會被動、戰鬥增傷…)不要改用這個:那些本來就是整數百分比,
+   *    補上「.00」只是噪音。 */
+  function pctStr(v, dp) { return (Number(v || 0) * 100).toFixed(dp == null ? 2 : dp); }
+
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc, pctStr };
 })();
 
 /* ===== core/events.js ===== */
@@ -7655,8 +7677,10 @@ QF.ui.components = (() => {
     if (it.類型 === '寵物') {
       // §10.1 v1.4.0:被動陣列逐條列出(傳說寵物主+副兩條),而非只顯示第一條
       const list = Array.isArray(it.被動) ? it.被動 : [];
+      /* §10 基礎值必須用小數顯示:傳說副被動基礎值 0.035,整數會顯示成「4%」——
+       * 跟資料表對不上,是實打實的數值錯誤(不只是精度不足)。 */
       const passiveTxt = list.length
-        ? list.map((b) => `${CX_PET[b.type] || '—'} +${Math.round(b.基礎值 * 100)}%`).join(' · ')
+        ? list.map((b) => `${CX_PET[b.type] || '—'} +${QF.core.utils.pctStr(b.基礎值)}%`).join(' · ')
         : '—';
       return [
         ['被動', passiveTxt + '(隨等級/星級成長)'],
@@ -9613,17 +9637,23 @@ QF.ui.pages.inventory = {
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        // §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數
+        /* §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數。
+         * §10 v1.4.3:改用 2 位小數 —— 整數顯示會讓基礎值 3.5% 的被動連續 14 級都卡在「4%」,
+         * 玩家會誤判「升級沒變強」(實際上每級都有成長,只是被四捨五入吃掉)。 */
         const bonusTxt = QF.systems.pets.passiveDetail(p)
-          .map((b) => `${PET_DESC[b.type] || b.type} +${Math.round(b.value * 100)}%`).join(' · ') || '—';
+          .map((b) => `${PET_DESC[b.type] || b.type} +${U.pctStr(b.value)}%`).join(' · ') || '—';
         const star = p.star || 0;
         const starTxt = star >= CFGP.starMax ? '★滿星'
           : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
+        /* §10 v1.4.3 等級係數封頂提示:levelCoeffCap 在 Lv50 剛好到頂,之後只有星級能再成長。
+         * 沒有這行的話,滿級玩家會看到數字「真的」不動,又會被當成同一個四捨五入 bug 回報。 */
+        const lvCapped = (1 + (p.level || 1) * CFGP.passiveGrowth) >= CFGP.levelCoeffCap;
+        const lvTxt = `Lv.${p.level}` + (lvCapped ? QF.i18n.t('(等級加成已滿)') : '');
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${bonusTxt} · ${starTxt}` }),
+            C.h('div', { class: 'muted small', text: `${lvTxt} · 被動 ${bonusTxt} · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })

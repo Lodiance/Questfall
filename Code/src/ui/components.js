@@ -742,8 +742,10 @@ QF.ui.components = (() => {
     if (it.類型 === '寵物') {
       // §10.1 v1.4.0:被動陣列逐條列出(傳說寵物主+副兩條),而非只顯示第一條
       const list = Array.isArray(it.被動) ? it.被動 : [];
+      /* §10 基礎值必須用小數顯示:傳說副被動基礎值 0.035,整數會顯示成「4%」——
+       * 跟資料表對不上,是實打實的數值錯誤(不只是精度不足)。 */
       const passiveTxt = list.length
-        ? list.map((b) => `${CX_PET[b.type] || '—'} +${Math.round(b.基礎值 * 100)}%`).join(' · ')
+        ? list.map((b) => `${CX_PET[b.type] || '—'} +${QF.core.utils.pctStr(b.基礎值)}%`).join(' · ')
         : '—';
       return [
         ['被動', passiveTxt + '(隨等級/星級成長)'],

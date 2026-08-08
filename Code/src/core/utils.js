@@ -73,5 +73,13 @@ QF.core.utils = (() => {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc };
+  /** 比率(0.0357)→ 百分比字串('3.57'),預設 2 位小數。
+   *  §10 專供「會連續成長」的數值使用(目前只有寵物被動):寵物被動每級只加
+   *  `基礎值 × 0.02`,基礎值 3.5% 時每級僅 +0.07pp —— 用整數顯示會連續 14 級卡在「4%」,
+   *  玩家會誤以為升級沒有變強。2 位小數可保證任何基礎值每升一級數字都會變動。
+   *  ⚠ 靜態數值(套裝效果、公會被動、戰鬥增傷…)不要改用這個:那些本來就是整數百分比,
+   *    補上「.00」只是噪音。 */
+  function pctStr(v, dp) { return (Number(v || 0) * 100).toFixed(dp == null ? 2 : dp); }
+
+  return { uuid, todayStr, parseDate, daysBetween, addDays, weekdayOf, tzOffset, roll, rand, weightedPick, fmt, fmtDurationParts, esc, pctStr };
 })();
