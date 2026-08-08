@@ -184,6 +184,10 @@
     迷霧森林: 'Misty forest', 火山: 'Volcano', 浮空島: 'Floating isles',
     探險值: 'Expedition', 抽卡券: 'Summon ticket', 駐紮地: 'Camp',
 
+    /* ---- 分享遊戲 ---- */
+    分享遊戲: 'Share the Game', 複製連結: 'Copy Link',
+    '把連結複製給朋友,對方打開就能直接玩。': 'Copy the link and send it to a friend — they can just open it and play.',
+
     /* ---- 新手指南 ---- */
     新手指南: "Beginner's Guide", '📖 開啟指南': '📖 Open guide', 開始冒險: 'Start adventuring',
     '三分鐘上手、難度怎麼選、各系統簡介。隨時可以再看一次。': 'Getting started, picking a difficulty, and a tour of the systems. Open it any time.',
@@ -792,6 +796,14 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.1(data/changelog.js;每次新增版本記得補譯)---- */
+    '設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友':
+      'A new "Share the Game" card in Settings lets you copy the game link with one tap to send to friends',
+    '好友排行榜的稱號現在直接顯示在名字下面,不用點開才看得到':
+      "Titles now show right under a friend's name on the leaderboard, instead of only inside their profile",
+    '背包批次分解改成逐項列出每種裝備各自的返還材料,不再只有一行總計(總量統計仍保留在最後一行)':
+      "Batch-dismantle now lists each item's own refund instead of just one grand total (the total is still shown as the last line)",
 
     /* ---- Changelog v1.4.0(data/changelog.js;每次新增版本記得補譯)---- */
     '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到':

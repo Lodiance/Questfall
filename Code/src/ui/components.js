@@ -230,7 +230,7 @@ QF.ui.components = (() => {
     const kids = [h('h3', { text: opts.title })];
     if (opts.message) kids.push(h('p', { class: 'modal-msg', html: opts.message }));
     if (opts.lines && opts.lines.length) {
-      kids.push(h('div', { class: 'cost-box' }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
+      kids.push(h('div', { class: 'cost-box' + (opts.linesScroll ? ' scroll' : '') }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
         h('span', { class: 'cost-k', text: l.k }),
         h('span', { class: 'cost-v' + (l.res ? ' cost-res' : ''), html: l.v }),
       ]))));

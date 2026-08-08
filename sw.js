@@ -6,12 +6,12 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = 'c2d254664905';
+const VERSION = '60d01118d293';
 const CACHE = 'questfall-' + VERSION;
 // 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
 // 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
-const APP_VERSION = '1.4.0';
-const CHANGELOG_JSON = "[\"每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到\",\"寵物被動新增 4 種:總攻擊力、材料掉率、探索度、無視防禦,加上原本的 EXP/金幣/強化石/Boss 傷害,共 8 種效果分散在各隻寵物身上\",\"傳說寵物現在有兩條被動(原本的加強一手 + 新的一條),原本的被動數值也一併調高\",\"寵物圖鑑補上全部新寵物的專屬介紹文字\"]";
+const APP_VERSION = '1.4.1';
+const CHANGELOG_JSON = "[\"設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友\",\"好友排行榜的稱號現在直接顯示在名字下面,不用點開才看得到\",\"背包批次分解改成逐項列出每種裝備各自的返還材料,不再只有一行總計(總量統計仍保留在最後一行)\"]";
 const ASSETS = [
   './',
   './index.html',

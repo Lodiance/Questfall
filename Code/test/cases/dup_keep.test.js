@@ -66,6 +66,22 @@ assert(!preview.some((w) => w.iid === c3.equippedWeapon), '裝備中的武器不
 
 const beforeCount = c3.inventory.weapons.length;
 const eligibleCount = preview.length;
+
+// ---- v1.4.1:批次分解預覽的逐項明細(items[])須與總量統計(totals)自洽 ----
+const previewFull = F.batchDismantlePreview('weapon');
+assert(previewFull.count === eligibleCount, '批次分解預覽 count 與 batchEligible 數量一致');
+const groupCountSum = previewFull.items.reduce((s, g) => s + g.count, 0);
+assert(groupCountSum === previewFull.count, '批次分解逐項明細的件數加總等於總件數');
+const matKeys = new Set(Object.keys(previewFull.totals.mats)
+  .concat(...previewFull.items.map((g) => Object.keys(g.mats))));
+matKeys.forEach((m) => {
+  const sum = previewFull.items.reduce((s, g) => s + (g.mats[m] || 0), 0);
+  assert(sum === (previewFull.totals.mats[m] || 0), `批次分解逐項明細材料 ${m} 加總與總量一致`);
+});
+assert(previewFull.items.reduce((s, g) => s + g.stones, 0) === previewFull.totals.stones, '批次分解逐項明細突破石加總與總量一致');
+assert(previewFull.items.reduce((s, g) => s + g.rareStones, 0) === previewFull.totals.rareStones, '批次分解逐項明細稀有石加總與總量一致');
+assert(previewFull.items.reduce((s, g) => s + g.gold, 0) === previewFull.totals.gold, '批次分解逐項明細金幣加總與總量一致');
+
 const res = F.batchDismantle('weapon');
 assert(res.ok && res.count === eligibleCount, `批次分解處理 ${eligibleCount} 把`);
 assert(c3.inventory.weapons.length === beforeCount - eligibleCount, '批次分解後背包數量正確減少');

@@ -3,10 +3,11 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.4.0',
+  version: '1.4.1',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
+  shareUrl: 'https://questfall-pi.vercel.app/', // 設定頁「分享遊戲」卡片複製用的正式站台網址
 
   /* 雲端同步 / 帳號（Supabase）。
    * anonKey 為「公開可見」設計:前端必然外露,安全由 Row Level Security 保護,

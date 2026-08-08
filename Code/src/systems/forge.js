@@ -293,16 +293,24 @@ QF.systems.forge = (() => {
     const list = c.inventory.weapons || [];
     return list.filter((w) => w.iid !== c.equippedWeapon && (w.level || 0) === 0 && (w.breakthrough || 0) === 0 && !isStarredIid(w.iid));
   }
-  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量 */
+  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量。
+   *  §14 v1.4.1:除了 totals(維持原本的總量統計),額外依 ref 分組回傳 items[],
+   *  讓 UI 能逐一列出「哪個裝備 × 幾件 → 返還什麼」——批次資格已限定 level=0、breakthrough=0
+   *  (見 batchEligible),同 ref 的單件產出必然相同,分組不會壓縮掉任何差異。 */
   function batchDismantlePreview(kind) {
     const items = batchEligible(kind);
     const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    const groups = {};
     items.forEach((inst) => {
       const y = dismantleYield(inst);
       for (const m in y.total) totals.mats[m] = (totals.mats[m] || 0) + y.total[m];
       totals.stones += y.stones; totals.rareStones += y.rareStones; totals.gold += y.gold;
+      const g = groups[inst.ref] || (groups[inst.ref] = { ref: inst.ref, count: 0, mats: {}, stones: 0, rareStones: 0, gold: 0 });
+      g.count += 1;
+      for (const m in y.total) g.mats[m] = (g.mats[m] || 0) + y.total[m];
+      g.stones += y.stones; g.rareStones += y.rareStones; g.gold += y.gold;
     });
-    return { count: items.length, totals };
+    return { count: items.length, totals, items: Object.keys(groups).map((k) => groups[k]) };
   }
   /** 實際執行批次分解;內部逐一呼叫 _dismantleCore/_dismantleArmorCore,最後統一 persist 一次 */
   function batchDismantle(kind) {
