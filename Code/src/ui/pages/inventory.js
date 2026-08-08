@@ -153,7 +153,6 @@ QF.ui.pages.inventory = {
       const item = F.itemRef(w.ref); const cap = F.enhanceCap(w); const cost = F.enhanceCost(w);
       const isEq = c.equippedWeapon === w.iid; const canEnh = (w.level || 0) < cap;
       const bt = F.btInfo(w);
-      const btCostHtml = bt.need.map((x) => `${x.圖示}${x.have}/${x.need}`).join(' ');
       const CFG = QF.data.CONFIG;
       const btMax = CFG.forge.breakthroughMax;
       const nextSlotAt = ((Math.floor((w.breakthrough || 0) / CFG.forge.affixPerBreakthrough) + 1) * CFG.forge.affixPerBreakthrough);
@@ -162,6 +161,8 @@ QF.ui.pages.inventory = {
           + (cap > F.baseCap(w) ? QF.i18n.fmt('(突破 +{n})', { n: cap - F.baseCap(w) }) : '') }),
         // §9.6.2 詞條:突破的「質變」層,每 2 次突破解一格
         affixRow(w, nextSlotAt, btMax),
+        // §9.5.1 突破材料需求:跟製作頁 matReq 同款「已有/需要」顯示,不足標紅,不必點開突破才知道差多少
+        bt.maxed ? null : C.h('div', { class: 'muted small', raw: true, html: QF.i18n.t('突破材料') + ' ' + needStr(bt.need) }),
         C.h('div', { class: 'fp-actions' }, [
           isEq ? C.h('button', { class: 'btn act-equip', text: '卸下', onClick: () => { F.unequip(); C.toast('已卸下武器'); } })
             : C.h('button', { class: 'btn act-equip', text: '裝備', onClick: () => F.equip(w.iid) }),
@@ -179,11 +180,11 @@ QF.ui.pages.inventory = {
             ? C.h('span', { class: 'muted small', text: '已達突破上限' })
             : bt.levelLocked
             ? C.h('span', { class: 'muted small', text: QF.i18n.fmt('強化至 +{cap} 才能突破', { cap }) })
-            : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), html: `突破 <span class="cost">${btCostHtml}</span>`,
+            : C.h('button', { class: 'btn' + (bt.ok ? ' primary' : ''), text: '突破',
                 onClick: () => C.confirmAction({
                   tier: 2, key: 'breakthrough',
                   title: `突破「${item.名稱}」 ${w.breakthrough || 0}/${QF.data.CONFIG.forge.breakthroughMax} → ${(w.breakthrough || 0) + 1}/${QF.data.CONFIG.forge.breakthroughMax}`,
-                  lines: [{ k: '消耗', v: bt.need.map((x) => `${x.圖示}${x.名稱 || ''} ×${x.need}`).join(' · ') }],
+                  lines: [{ k: '消耗', v: needStr(bt.need) }],
                   okText: '突破',
                 }, () => {
                   const r = F.breakthrough(w.iid);
@@ -222,11 +223,16 @@ QF.ui.pages.inventory = {
         ];
         if (owned >= 3 && !bt) {
           const cost = F.armorSetBtCostFor(cid);
-          const costStr = Object.keys(cost).map((id) => `${(QF.data.MATERIALS[id] || {}).圖示 || ''}${(QF.data.MATERIALS[id] || {}).名稱 || id}×${cost[id]}`).join(' ');
           const mats = c.inventory.materials || {};
-          const canBt = Object.keys(cost).every((id) => (mats[id] || 0) >= cost[id]);
+          const needList = Object.keys(cost).map((id) => ({
+            圖示: (QF.data.MATERIALS[id] || {}).圖示, 名稱: (QF.data.MATERIALS[id] || {}).名稱 || id,
+            have: mats[id] || 0, need: cost[id],
+          }));
+          const canBt = needList.every((x) => x.have >= x.need);
+          // §9.5.1 套裝突破材料需求:跟製作頁 matReq 同款「已有/需要」顯示,不足標紅
+          rows.push(C.h('div', { class: 'muted small', raw: true, html: needStr(needList) }));
           rows.push(C.h('div', { class: 'fp-actions' }, [
-            C.h('button', { class: 'btn' + (canBt ? ' primary' : ''), html: `套裝突破 <span class="cost">${costStr}</span>`,
+            C.h('button', { class: 'btn' + (canBt ? ' primary' : ''), text: '套裝突破',
               onClick: () => { const r = F.breakthroughArmorSet(cid); if (!r.ok) C.toast(r.msg, 'error'); else C.celebrate('task', '套裝突破!效果升級'); } }),
           ]));
         }
@@ -371,20 +377,25 @@ QF.ui.pages.inventory = {
     }
 
     // ---------- 製作 ----------
+    /** §9.8.1 材料/金幣需求格式化為「圖示名稱 已有/需要」,不足標紅;
+     *  製作/武器突破/套裝突破共用同一份格式,玩家不必記三套不同的顯示方式。
+     *  list 每項:{ 圖示, 名稱, have, need }(名稱可留空,如金幣)。 */
+    function needStr(list) {
+      return list.map((x) => {
+        const short = x.have < x.need;
+        const label = (x.圖示 || '') + (x.名稱 ? QF.i18n.t(x.名稱) : '');
+        return `<span${short ? ' style="color:#f0a0a0"' : ''}>${label} ${QF.core.utils.fmt(x.have)}/${QF.core.utils.fmt(x.need)}</span>`;
+      }).join(' · ');
+    }
     function matReq(r, c) {
       const mats = c.inventory.materials || {};
-      const parts = [];
+      const list = [];
       for (const m in r.材料) {
         const md = (QF.data.MATERIALS || {})[m] || { 名稱: m, 圖示: '' };
-        const need = r.材料[m]; const have = mats[m] || 0;
-        const short = have < need;
-        parts.push(`<span${short ? ' style="color:#f0a0a0"' : ''}>${md.圖示}${QF.i18n.t(md.名稱)} ${have}/${need}</span>`);
+        list.push({ 圖示: md.圖示, 名稱: md.名稱, have: mats[m] || 0, need: r.材料[m] });
       }
-      if (r.金幣) {
-        const short = c.gold < r.金幣;
-        parts.push(`<span${short ? ' style="color:#f0a0a0"' : ''}>💰 ${QF.core.utils.fmt(c.gold)}/${QF.core.utils.fmt(r.金幣)}</span>`);
-      }
-      return parts.join(' · ');
+      if (r.金幣) list.push({ 圖示: '💰', 名稱: '', have: c.gold, need: r.金幣 });
+      return needStr(list);
     }
     /** §9.8.1 產出裝備預覽:玩家在按下「製作」之前就該知道做出來的東西強不強。
      *  回傳 { atk, cur, diff, mainClass, owned } —— 全部由既有資料推導,不需要新資料欄位。 */
@@ -436,7 +447,13 @@ QF.ui.pages.inventory = {
             ]),
             C.h('div', { class: 'muted small', raw: true, html: matReq(r, c) }),
           ]),
-          C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作', onClick: () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); } }),
+          C.h('button', { class: 'btn' + (ok ? ' primary' : ''), text: '製作',
+            onClick: () => C.confirmAction({
+              tier: 2, key: 'craft',
+              title: QF.i18n.fmt('製作「{name}」', { name: item.名稱 }),
+              lines: [{ k: '消耗', v: matReq(r, c) }],
+              okText: '製作',
+            }, () => { const rr = F.craft(bpId); if (!rr.ok) C.toast(rr.msg, 'error'); else C.celebrate('task', '製作成功'); }) }),
         ]));
       });
       page.appendChild(list);

@@ -6,12 +6,12 @@
  *      新版 SW 安裝完成後「等待中」,由頁面顯示「有新版本」提示,
  *      玩家點下去才 skipWaiting + reload,避免遊戲中途被強制重載。
  */
-const VERSION = '60d01118d293';
+const VERSION = '074cf9c8b1e7';
 const CACHE = 'questfall-' + VERSION;
 // 這兩個由 build.js 依 data/config.js(CONFIG.version)與 data/changelog.js 注入,
 // 供頁面在偵測到本 SW 為「等待中」時,詢問這一版實際要顯示的更新內容(見下方 GET_UPDATE_INFO)。
-const APP_VERSION = '1.4.1';
-const CHANGELOG_JSON = "[\"設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友\",\"好友排行榜的稱號現在直接顯示在名字下面,不用點開才看得到\",\"背包批次分解改成逐項列出每種裝備各自的返還材料,不再只有一行總計(總量統計仍保留在最後一行)\"]";
+const APP_VERSION = '1.4.2';
+const CHANGELOG_JSON = "[\"武器突破、套裝突破現在會直接列出所需材料的「已有/需要」數量,不夠的會標紅,不用先按下去才知道差多少\",\"製作圖紙改為按下「製作」後跳出確認框,列出這次會扣的材料與金幣,再次確認才會真正消耗,避免手滑誤按\"]";
 const ASSETS = [
   './',
   './index.html',
