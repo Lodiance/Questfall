@@ -162,6 +162,7 @@
       "Summon pets from this continent. Duplicates automatically raise the pet's star rank (once maxed, they grant universal stones instead) — no choice needed.",
     '必得通用突破石 + 基礎材料,穩定累積突破資源。': 'Always yields universal stones and base materials — steady breakthrough resources.',
     '本陸寵物 {o}/{t} · 星級 {s}/{m}': 'Pets {o}/{t} · Stars {s}/{m}',
+    '(等級加成已滿)': ' (level bonus maxed)',
     '多角色槽 / 顯示稱號切換(P4)。': 'Multiple character slots / title display (P4).',
     '介面與遊戲內容的顯示語言;不影響存檔內容。': 'Display language for the UI and game content. Save data is unaffected.',
     '刪除目前存檔並重新開始(建議先匯出備份)。': 'Delete this save and start over (export a backup first).',
@@ -798,6 +799,14 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.3(data/changelog.js;每次新增版本記得補譯)---- */
+    '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了':
+      'Pet passive percentages now show two decimal places (e.g. 3.57%). They were previously rounded to whole numbers, so lower-base pets displayed the same figure for a dozen levels straight and levelling up looked like it did nothing — the growth was always there, just lost to rounding',
+    '修正圖鑑裡寵物基礎被動顯示錯誤:傳說寵物的副被動基礎值 3.5% 被顯示成 4%,現在顯示正確數值':
+      "Fixed a wrong figure in the codex: a legendary pet's secondary passive has a 3.5% base but was displayed as 4% — it now shows the real value",
+    '寵物等級加成到頂時(等級係數已封頂)會在卡片上標示,不會再讓人誤以為是數字卡住':
+      "Pet cards now mark when the level bonus has maxed out, so a genuinely static number isn't mistaken for a display bug",
 
     /* ---- Changelog v1.4.2(data/changelog.js;每次新增版本記得補譯)---- */
     '武器突破、套裝突破現在會直接列出所需材料的「已有/需要」數量,不夠的會標紅,不用先按下去才知道差多少':

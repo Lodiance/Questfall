@@ -56,4 +56,24 @@ const withPetDmg = K.estimate('sk_swift');
 K.retreat();
 assert(withPetDmg > noPetDmg, `寵物 pierce 被動提高預估傷害(${noPetDmg}→${withPetDmg})`);
 
+/* ---- v1.4.3 §10 顯示精度:被動每升一級,面板數字都必須改變 ----
+ * 舊制用 Math.round(v*100) 顯示整數,基礎值 3.5% 的被動會連續 14 級卡在「4%」,
+ * 玩家誤判「升級沒變強」。這裡直接鎖住「相鄰等級的顯示字串不得相同」。 */
+const U = QF.core.utils;
+assert(U.pctStr(0.035) === '3.50', `pctStr 預設 2 位小數(得到 ${U.pctStr(0.035)})`);
+assert(U.pctStr(0.035, 1) === '3.5', 'pctStr 可指定小數位數');
+assert(U.pctStr(null) === '0.00', 'pctStr 對 null 回傳 0.00 而非 NaN');
+
+// 最嚴苛的兩個基礎值(稀有 3%、傳說副 3.5%);等級係數在 Lv50 封頂,只檢查會成長的區間
+S.newSave('顯示精度'); c = S.char();
+['pet_c1_r', 'pet_grass_wolf'].forEach((ref) => {
+  c.inventory.pets.length = 0;
+  c.inventory.pets.push({ iid: 'pFmt', ref, level: 1, exp: 0, star: 0, dupProgress: 0 });
+  const pet = c.inventory.pets[0];
+  const shown = (lv) => { pet.level = lv; return PET.passiveDetail(pet).map((b) => U.pctStr(b.value)).join('|'); };
+  for (let lv = 1; lv < 50; lv++) {
+    assert(shown(lv) !== shown(lv + 1), `${ref} Lv${lv}→${lv + 1} 顯示值必須變化(${shown(lv)} → ${shown(lv + 1)})`);
+  }
+});
+
 console.log('pet_passives_v14.test 完成');

@@ -284,17 +284,23 @@ QF.ui.pages.inventory = {
       pets.forEach((p) => {
         const it = F.itemRef(p.ref); if (!it) return;
         const isActive = c.activePet === p.iid;
-        // §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數
+        /* §10.1 v1.4.0:被動可能不只一條(傳說寵物主+副),逐條列出;數值已含等級/星級係數。
+         * §10 v1.4.3:改用 2 位小數 —— 整數顯示會讓基礎值 3.5% 的被動連續 14 級都卡在「4%」,
+         * 玩家會誤判「升級沒變強」(實際上每級都有成長,只是被四捨五入吃掉)。 */
         const bonusTxt = QF.systems.pets.passiveDetail(p)
-          .map((b) => `${PET_DESC[b.type] || b.type} +${Math.round(b.value * 100)}%`).join(' · ') || '—';
+          .map((b) => `${PET_DESC[b.type] || b.type} +${U.pctStr(b.value)}%`).join(' · ') || '—';
         const star = p.star || 0;
         const starTxt = star >= CFGP.starMax ? '★滿星'
           : QF.i18n.fmt('★{n} · 下一星需重複 {p}/{need}', { n: star, p: p.dupProgress || 0, need: CFGP.starDupNeed(star) });
+        /* §10 v1.4.3 等級係數封頂提示:levelCoeffCap 在 Lv50 剛好到頂,之後只有星級能再成長。
+         * 沒有這行的話,滿級玩家會看到數字「真的」不動,又會被當成同一個四捨五入 bug 回報。 */
+        const lvCapped = (1 + (p.level || 1) * CFGP.passiveGrowth) >= CFGP.levelCoeffCap;
+        const lvTxt = `Lv.${p.level}` + (lvCapped ? QF.i18n.t('(等級加成已滿)') : '');
         list.appendChild(C.h('div', { class: 'inv-card' + (isActive ? ' equipped' : '') }, [
           C.h('div', { class: 'wp-icon' }, [C.h('span', { text: it.圖示 })]),
           C.h('div', { class: 'inv-body' }, [
             C.h('div', { class: 'wp-name' }, [document.createTextNode(it.名稱 + ' '), C.rarityBadge(it.稀有度)]),
-            C.h('div', { class: 'muted small', text: `Lv.${p.level} · 被動 ${bonusTxt} · ${starTxt}` }),
+            C.h('div', { class: 'muted small', text: `${lvTxt} · 被動 ${bonusTxt} · ${starTxt}` }),
           ]),
           starBtn(p.iid),
           isActive ? C.h('span', { class: 'tag-eq', text: '出戰中' })
