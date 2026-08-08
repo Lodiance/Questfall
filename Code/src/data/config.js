@@ -3,7 +3,7 @@
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.4.1',
+  version: '1.4.2',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -84,6 +84,9 @@ QF.data.CONFIG = {
     // (現在的 combat.js 已擋下這個情況,見 combat.js:66 的 bossDefeated 判斷)。
     { id: 'fix_qingshan_bosskill_20260808', 說明: '個人數據校正:修正 v1.3.3 前重複擊破 Boss 誤算的次數',
       owners: ['eb45aae1-bb32-4a35-8a52-8cfbce3dd8f2'], statsAdjust: { bossesKilled: -1 } },
+    // 個人補償(§13.5;不進 changelog):玩家「Jordan」
+    { id: 'comp_jordan_20260808', 說明: '個人補償:玩家「Jordan」', owners: ['55ec3f06-731f-473d-b3a3-439fa510fd89'],
+      materials: { mat_iron: 20, mat_leather: 6, mat_essence: 2 }, gold: 2000 },
   ],
 
   /* §4.1 任務難度(六階段位制;有序陣列,rank = 索引 0..5)。含單行提示、獎勵、探險值、大陸探索度 */

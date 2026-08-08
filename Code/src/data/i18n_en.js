@@ -41,6 +41,7 @@
     /* ---- 裝備 / 鍛造 ---- */
     裝備: 'Equip', 卸下: 'Unequip', 已裝備: 'Equipped', 拆解: 'Salvage', 分解: 'Salvage',
     強化: 'Enhance', 突破: 'Breakthrough', 合成: 'Combine', 製作: 'Craft',
+    突破材料: 'Breakthrough materials', 套裝突破: 'Set Breakthrough',
     收藏: 'Favorite', 出戰: 'Deploy', 出戰中: 'Deployed', 生效中: 'Active',
     武器: 'Weapons', 防具: 'Armor', 寵物: 'Pets', 材料: 'Materials', 總產出: 'Total yield',
     強化石: 'Enhance Stone', 稀有強化石: 'Rare Enhance Stone', 突破石: 'Breakthrough Stone',
@@ -292,6 +293,7 @@
     '探索度 {n}%': 'Exploration {n}%', '塔 {n}': 'Tower {n}', '好友邀請 ({n})': 'Friend Requests ({n})',
     '需裝備本職武器({w})': 'Requires a class weapon ({w})',
     '強化「{name}」 +{from} → +{to}': 'Enhance "{name}" +{from} → +{to}',
+    '製作「{name}」': 'Craft "{name}"',
     '🪨 強化石 ×{s} · 💰 金幣 ×{g}': '🪨 Enhance Stone ×{s} · 💰 Gold ×{g}',
     ' · 💠 稀有石 ×{r}': ' · 💠 Rare Stone ×{r}', '{name} ({n}/3) ': '{name} ({n}/3) ',
     ' + ⛓️鐵料 ×{n}': ' + ⛓️ Iron Stock ×{n}',
@@ -796,6 +798,12 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.2(data/changelog.js;每次新增版本記得補譯)---- */
+    '武器突破、套裝突破現在會直接列出所需材料的「已有/需要」數量,不夠的會標紅,不用先按下去才知道差多少':
+      'Weapon and set breakthroughs now list each required material as "have/need" right on the card, highlighted red when short, so you know the gap before you even click',
+    '製作圖紙改為按下「製作」後跳出確認框,列出這次會扣的材料與金幣,再次確認才會真正消耗,避免手滑誤按':
+      'Crafting now pops up a confirmation showing the materials and gold it will consume — nothing is spent until you confirm, so a stray tap can\'t cost you resources',
 
     /* ---- Changelog v1.4.1(data/changelog.js;每次新增版本記得補譯)---- */
     '設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友':
