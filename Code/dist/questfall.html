@@ -1286,6 +1286,7 @@ QF.i18n = (() => {
     '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
+    '{icon} {name} 升級! Lv.{lv}': '{icon} {name} leveled up! Lv.{lv}',
     '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
     '🏁 大目標「{n}」已可結算': '🏁 Big goal "{n}" is ready to settle',
     '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。':
@@ -1828,6 +1829,10 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.4.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '寵物升級終於有提示了:先前升級是完全靜音的,現在會跳出「XX 升級! Lv.N」,並直接顯示被動數值從幾%變成幾%':
+      'Pet level-ups finally have a notification: they used to happen silently, now you get a "XX leveled up! Lv.N" popup showing the passive value change',
+
     /* ---- Changelog v1.4.3(data/changelog.js;每次新增版本記得補譯)---- */
     '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了':
       'Pet passive percentages now show two decimal places (e.g. 3.57%). They were previously rounded to whole numbers, so lower-base pets displayed the same figure for a dozen levels straight and levelling up looked like it did nothing — the growth was always there, just lost to rounding',
@@ -1971,7 +1976,7 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.4.3',
+  version: '1.4.4',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
@@ -2329,6 +2334,9 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.4.4': [
+    '寵物升級終於有提示了:先前升級是完全靜音的,現在會跳出「XX 升級! Lv.N」,並直接顯示被動數值從幾%變成幾%',
+  ],
   '1.4.3': [
     '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了',
     '修正圖鑑裡寵物基礎被動顯示錯誤:傳說寵物的副被動基礎值 3.5% 被顯示成 4%,現在顯示正確數值',
@@ -5453,12 +5461,17 @@ QF.systems.pets = (() => {
   }
   function petItem(p) { return QF.systems.forge.itemRef(p.ref); }
 
-  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家 */
+  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家。
+   *  §10.3 v1.4.4:比照 progression.gainExp 的作法,整段連續升級只在最後 emit 一次
+   *  `{iid, from, to}`(而非每級各發一次)——大筆 EXP 一次跨多級時,UI 只需要顯示一次
+   *  「升級了」,不必疊好幾個浮字。 */
   function gainExp(playerExpGained) {
     const p = activePet();
     if (!p || playerExpGained <= 0) return;
+    const from = p.level;
     p.exp = (p.exp || 0) + Math.floor(playerExpGained * C().pet.expRatio);
-    while (p.exp >= C().expToNext(p.level)) { p.exp -= C().expToNext(p.level); p.level++; QF.core.events.emit('pet:levelup', { iid: p.iid, level: p.level }); }
+    while (p.exp >= C().expToNext(p.level)) { p.exp -= C().expToNext(p.level); p.level++; }
+    if (p.level > from) QF.core.events.emit('pet:levelup', { iid: p.iid, ref: p.ref, from, to: p.level });
   }
 
   /** 出戰寵物切換(null = 收回) */
@@ -8396,7 +8409,24 @@ QF.ui.pages.home = {
     names.forEach((e) => evs.on(e, handler));
     const lvl = (p) => C.celebrate('level', QF.i18n.fmt('升級! Lv.{lv}', { lv: p.to }));
     evs.on('level:up', lvl);
-    this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); };
+    /* §10.3 v1.4.4:寵物升級原本完全沒有提示——玩家反映「升級沒感覺」,追出來發現
+     * pets.js 早就有 emit('pet:levelup', …) 卻沒有任何監聽端,升級是靜音發生的,
+     * 玩家得自己跑去背包才會看到(而且舊制還被整數顯示蓋掉)。這裡把它接上,
+     * 同時直接秀出被動的舊值 → 新值,讓玩家不用點開背包就能確認數字真的變了。 */
+    const petLvl = (e) => {
+      const pet = (S.char().inventory.pets || []).find((p) => p.iid === e.iid);
+      const it = QF.systems.forge.itemRef(e.ref);
+      if (!pet || !it) return;
+      C.celebrate('level', QF.i18n.fmt('{icon} {name} 升級! Lv.{lv}', { icon: it.圖示, name: QF.i18n.t(it.名稱), lv: e.to }));
+      const before = QF.systems.pets.passiveDetail({ ref: e.ref, level: e.from, star: pet.star });
+      const after = QF.systems.pets.passiveDetail(pet);
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+        atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' };
+      const detail = after.map((b, i) => `${QF.i18n.t(PET_DESC[b.type] || b.type)} +${U.pctStr(before[i] ? before[i].value : 0)}% → +${U.pctStr(b.value)}%`).join(' · ');
+      if (detail) C.toast(detail);
+    };
+    evs.on('pet:levelup', petLvl);
+    this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); evs.off('pet:levelup', petLvl); };
 
     draw();
   },

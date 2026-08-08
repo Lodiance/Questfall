@@ -76,4 +76,32 @@ S.newSave('顯示精度'); c = S.char();
   }
 });
 
+/* ---- v1.4.4 §10.3:寵物升級事件(補上原本沒接的通知)----
+ * pets.js 原本就有 emit('pet:levelup', …),但整個 repo 沒有任何監聽端 —— 升級是
+ * 靜音發生的,玩家得自己跑去背包才會發現。這裡鎖住兩件事:
+ * 1. 事件確實會發,且 payload 帶 from/to 讓 UI 能算出「舊值 → 新值」。
+ * 2. 大筆 EXP 一次跨多級時只 emit 一次(比照 progression.gainExp 的整段 summary 作法),
+ *    不會每級各發一次造成 UI 疊多個提示。 */
+S.newSave('寵物升級事件'); c = S.char();
+c.inventory.pets.push({ iid: 'pLvl', ref: 'pet_grass_wolf', level: 1, exp: 0, star: 0, dupProgress: 0 });
+PET.setActive('pLvl');
+let lvEvents = [];
+QF.core.events.on('pet:levelup', (e) => lvEvents.push(e));
+
+// 小量 EXP,只夠升 1 級
+const petBefore = c.inventory.pets[0];
+const need1 = Math.ceil(CFG.expToNext(1) / CFG.pet.expRatio) + 1;
+PET.gainExp(need1);
+assert(lvEvents.length === 1, `小量 EXP 只跨 1 級 → 只 emit 1 次(實際 ${lvEvents.length} 次)`);
+assert(lvEvents[0].from === 1 && lvEvents[0].to === petBefore.level && petBefore.level > 1, 'pet:levelup payload 的 from/to 正確反映跨級範圍');
+assert(lvEvents[0].ref === 'pet_grass_wolf' && lvEvents[0].iid === 'pLvl', 'pet:levelup payload 帶 ref/iid 供 UI 查回寵物實例');
+
+// 大量 EXP,一次跨多級 → 仍只 emit 一次(summary,不逐級發)
+lvEvents = [];
+const fromBig = petBefore.level;
+PET.gainExp(need1 * 50);
+assert(petBefore.level > fromBig + 1, '大量 EXP 確實一次跨了超過 1 級(前提成立才能驗證下一條)');
+assert(lvEvents.length === 1, `大筆 EXP 跨多級仍只 emit 1 次,不逐級發(實際 ${lvEvents.length} 次)`);
+assert(lvEvents[0].from === fromBig && lvEvents[0].to === petBefore.level, 'summary 事件的 from/to 涵蓋整段跨級範圍');
+
 console.log('pet_passives_v14.test 完成');

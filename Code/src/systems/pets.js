@@ -13,12 +13,17 @@ QF.systems.pets = (() => {
   }
   function petItem(p) { return QF.systems.forge.itemRef(p.ref); }
 
-  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家 */
+  /** 餵 EXP:寵物EXP = 玩家獲得EXP × 0.65;等級曲線同玩家。
+   *  §10.3 v1.4.4:比照 progression.gainExp 的作法,整段連續升級只在最後 emit 一次
+   *  `{iid, from, to}`(而非每級各發一次)——大筆 EXP 一次跨多級時,UI 只需要顯示一次
+   *  「升級了」,不必疊好幾個浮字。 */
   function gainExp(playerExpGained) {
     const p = activePet();
     if (!p || playerExpGained <= 0) return;
+    const from = p.level;
     p.exp = (p.exp || 0) + Math.floor(playerExpGained * C().pet.expRatio);
-    while (p.exp >= C().expToNext(p.level)) { p.exp -= C().expToNext(p.level); p.level++; QF.core.events.emit('pet:levelup', { iid: p.iid, level: p.level }); }
+    while (p.exp >= C().expToNext(p.level)) { p.exp -= C().expToNext(p.level); p.level++; }
+    if (p.level > from) QF.core.events.emit('pet:levelup', { iid: p.iid, ref: p.ref, from, to: p.level });
   }
 
   /** 出戰寵物切換(null = 收回) */
