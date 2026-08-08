@@ -56,24 +56,35 @@ QF.ui.pages.inventory = {
       container.appendChild(page);
     }
 
-    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體 */
+    /** 單一產出物件({mats,stones,rareStones,gold})格式化成同一行文字,批次分解逐項/總計共用 */
+    function refundStr(y) {
+      const parts = [];
+      if (y.stones) parts.push(`🪨 ×${y.stones}`);
+      if (y.rareStones) parts.push(`💠 ×${y.rareStones}`);
+      if (y.gold) parts.push(`💰 ×${y.gold}`);
+      const m = matsStr(y.mats);
+      if (m && m !== QF.i18n.t('無材料')) parts.push(m);
+      return parts.length ? parts.join(' · ') : QF.i18n.t('無');
+    }
+
+    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體。
+     *  §14 v1.4.1:確認框逐一列出每個項目(裝備 × 件數 → 返還),最後一行維持原本的總量統計。 */
     function batchDismantleBar(kind, label) {
       const preview = F.batchDismantlePreview(kind);
       if (!preview.count) return null;
-      const refundParts = [];
-      if (preview.totals.stones) refundParts.push(`🪨 ×${preview.totals.stones}`);
-      if (preview.totals.rareStones) refundParts.push(`💠 ×${preview.totals.rareStones}`);
-      if (preview.totals.gold) refundParts.push(`💰 ×${preview.totals.gold}`);
-      const matsTxt = matsStr(preview.totals.mats);
-      if (matsTxt && matsTxt !== QF.i18n.t('無材料')) refundParts.push(matsTxt);
       const labelT = QF.i18n.t(label); // 先譯詞再代入樣板,避免組出「Batch-dismantle 武器」這種半中半英
+      const itemLines = preview.items.map((g) => {
+        const item = F.itemRef(g.ref) || {};
+        return { k: `${item.圖示 || ''}${QF.i18n.t(item.名稱 || g.ref)} ×${g.count}`, v: refundStr(g) };
+      });
+      const lines = itemLines.concat([{ k: '總產出', v: refundStr(preview.totals) }]);
       return C.h('div', { class: 'card sect', style: { padding: '10px 12px' } }, [
         C.h('div', { class: 'fp-actions' }, [
           C.h('button', { class: 'btn', text: QF.i18n.fmt('批次分解未強化{label}(共 {n} 件)', { label: labelT, n: preview.count }),
             onClick: () => C.confirmAction({
               title: QF.i18n.fmt('批次分解 {n} 件{label}', { n: preview.count, label: labelT }),
               message: QF.i18n.fmt('只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。', { label: labelT }),
-              lines: [{ k: '總產出', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無') }],
+              lines, linesScroll: itemLines.length > 5,
               danger: true, okText: '批次分解',
             }, () => {
               const r = F.batchDismantle(kind);

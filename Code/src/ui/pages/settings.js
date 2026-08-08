@@ -54,6 +54,17 @@ QF.ui.pages.settings = {
         ]),
       ]));
 
+      // 分享遊戲(§14):把遊戲連結給其他玩家,一鍵複製轉傳
+      const shareIn = C.h('input', { class: 'in', value: QF.data.CONFIG.shareUrl, readonly: 'readonly' });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '分享遊戲' }),
+        C.h('p', { class: 'muted small', text: '把連結複製給朋友,對方打開就能直接玩。' }),
+        C.h('div', { class: 'field' }, [shareIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '複製連結', onClick: () => { Promise.resolve(QF.systems.aiPrompt.copyToClipboard(QF.data.CONFIG.shareUrl)).then((ok) => C.toast(ok ? '已複製' : '請手動複製', ok ? 'success' : '')); } }),
+        ]),
+      ]));
+
       // 新手指南
       page.appendChild(C.h('div', { class: 'card sect' }, [
         C.h('h3', { text: '新手指南' }),

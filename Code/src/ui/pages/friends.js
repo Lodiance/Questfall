@@ -106,7 +106,10 @@ QF.ui.pages.friends = {
       const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : ''),
         onClick: () => openProfile(p) }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
-        C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+        C.h('div', { class: 'lb-namewrap' }, [
+          C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+          p.title ? C.h('span', { class: 'lb-title', text: p.title }) : null,
+        ]),
         C.h('span', { class: 'lb-badges' }, badgeEls(p)),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', raw: true, text: QF.i18n.fmt('塔 {n}', { n: p.tower_floor || 0 }) }),

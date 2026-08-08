@@ -680,11 +680,13 @@ p { margin: 0 0 8px; }
 .req-name { font-weight: 600; }
 .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .lb-list { display: flex; flex-direction: column; }
-.lb-row { display: grid; grid-template-columns: 44px minmax(0,1fr) auto auto; align-items: center; gap: 10px; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+.lb-row { display: grid; grid-template-columns: 44px minmax(0,1fr) auto auto auto; align-items: center; gap: 10px; padding: 9px 8px; border-bottom: 1px solid var(--border); }
 .lb-row:last-child { border-bottom: none; }
 .lb-row.me { background: var(--accent-soft); border-radius: 8px; }
 .lb-rank { color: var(--text-mute); font-variant-numeric: tabular-nums; font-size: 13px; }
+.lb-namewrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .lb-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-title { font-size: 11px; color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-lv { color: var(--gold); font-weight: 600; font-size: 13px; }
 .lb-floor { white-space: nowrap; }
 
@@ -692,6 +694,7 @@ p { margin: 0 0 8px; }
 .confirm-action h3 { margin: 0 0 4px; }
 .confirm-action .modal-msg b { color: var(--text); font-weight: 600; }
 .cost-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cost-box.scroll { max-height: 42vh; overflow-y: auto; }
 .cost-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .cost-k { color: var(--text-dim); flex: 0 0 auto; }
 .cost-v { font-variant-numeric: tabular-nums; text-align: right; }
@@ -1208,6 +1211,10 @@ QF.i18n = (() => {
     新手草原: 'Starter plains', 烈日沙漠: 'Blazing desert', 霜雪之地: 'Frozen wastes',
     迷霧森林: 'Misty forest', 火山: 'Volcano', 浮空島: 'Floating isles',
     探險值: 'Expedition', 抽卡券: 'Summon ticket', 駐紮地: 'Camp',
+
+    /* ---- 分享遊戲 ---- */
+    分享遊戲: 'Share the Game', 複製連結: 'Copy Link',
+    '把連結複製給朋友,對方打開就能直接玩。': 'Copy the link and send it to a friend — they can just open it and play.',
 
     /* ---- 新手指南 ---- */
     新手指南: "Beginner's Guide", '📖 開啟指南': '📖 Open guide', 開始冒險: 'Start adventuring',
@@ -1818,6 +1825,14 @@ QF.i18n = (() => {
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
 
+    /* ---- Changelog v1.4.1(data/changelog.js;每次新增版本記得補譯)---- */
+    '設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友':
+      'A new "Share the Game" card in Settings lets you copy the game link with one tap to send to friends',
+    '好友排行榜的稱號現在直接顯示在名字下面,不用點開才看得到':
+      "Titles now show right under a friend's name on the leaderboard, instead of only inside their profile",
+    '背包批次分解改成逐項列出每種裝備各自的返還材料,不再只有一行總計(總量統計仍保留在最後一行)':
+      "Batch-dismantle now lists each item's own refund instead of just one grand total (the total is still shown as the last line)",
+
     /* ---- Changelog v1.4.0(data/changelog.js;每次新增版本記得補譯)---- */
     '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到':
       'Each continent now has 3 pets (Rare/Epic/Legendary) instead of 1, and the Tower gains 2 more — pet banners no longer rely on pity alone to land a pull',
@@ -1939,10 +1954,11 @@ QF.i18n = (() => {
  * 禁止在邏輯層寫魔術數字。
  */
 QF.data.CONFIG = {
-  version: '1.4.0',
+  version: '1.4.1',
   saveKey: 'questfall_save_v1',
   saveBackupKey: 'questfall_save_v1_backup',
   saveOwnerKey: 'questfall_save_owner_v1', // 記錄目前本機快取存檔所屬的帳號 uid(跨帳號防污染 + 遷移判斷)
+  shareUrl: 'https://questfall-pi.vercel.app/', // 設定頁「分享遊戲」卡片複製用的正式站台網址
 
   /* 雲端同步 / 帳號（Supabase）。
    * anonKey 為「公開可見」設計:前端必然外露,安全由 Row Level Security 保護,
@@ -2293,6 +2309,11 @@ QF.data.CONFIG = {
  * i18n.t() 會依語系翻譯 —— 簡體會自動轉字,英文需另外在 data/i18n_en.js 補對應 dict。
  */
 QF.data.CHANGELOG = {
+  '1.4.1': [
+    '設定頁新增「分享遊戲」卡片,一鍵複製遊戲連結轉傳給朋友',
+    '好友排行榜的稱號現在直接顯示在名字下面,不用點開才看得到',
+    '背包批次分解改成逐項列出每種裝備各自的返還材料,不再只有一行總計(總量統計仍保留在最後一行)',
+  ],
   '1.4.0': [
     '每個大陸的寵物從 1 隻擴充為 3 隻(稀有/史詩/傳說),攻略塔也新增 2 隻,寵物池終於不再只靠保底才抽得到',
     '寵物被動新增 4 種:總攻擊力、材料掉率、探索度、無視防禦,加上原本的 EXP/金幣/強化石/Boss 傷害,共 8 種效果分散在各隻寵物身上',
@@ -5237,16 +5258,24 @@ QF.systems.forge = (() => {
     const list = c.inventory.weapons || [];
     return list.filter((w) => w.iid !== c.equippedWeapon && (w.level || 0) === 0 && (w.breakthrough || 0) === 0 && !isStarredIid(w.iid));
   }
-  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量 */
+  /** 批次分解的產出預覽(不變動存檔),供確認框顯示總量。
+   *  §14 v1.4.1:除了 totals(維持原本的總量統計),額外依 ref 分組回傳 items[],
+   *  讓 UI 能逐一列出「哪個裝備 × 幾件 → 返還什麼」——批次資格已限定 level=0、breakthrough=0
+   *  (見 batchEligible),同 ref 的單件產出必然相同,分組不會壓縮掉任何差異。 */
   function batchDismantlePreview(kind) {
     const items = batchEligible(kind);
     const totals = { mats: {}, stones: 0, rareStones: 0, gold: 0 };
+    const groups = {};
     items.forEach((inst) => {
       const y = dismantleYield(inst);
       for (const m in y.total) totals.mats[m] = (totals.mats[m] || 0) + y.total[m];
       totals.stones += y.stones; totals.rareStones += y.rareStones; totals.gold += y.gold;
+      const g = groups[inst.ref] || (groups[inst.ref] = { ref: inst.ref, count: 0, mats: {}, stones: 0, rareStones: 0, gold: 0 });
+      g.count += 1;
+      for (const m in y.total) g.mats[m] = (g.mats[m] || 0) + y.total[m];
+      g.stones += y.stones; g.rareStones += y.rareStones; g.gold += y.gold;
     });
-    return { count: items.length, totals };
+    return { count: items.length, totals, items: Object.keys(groups).map((k) => groups[k]) };
   }
   /** 實際執行批次分解;內部逐一呼叫 _dismantleCore/_dismantleArmorCore,最後統一 persist 一次 */
   function batchDismantle(kind) {
@@ -7143,7 +7172,7 @@ QF.ui.components = (() => {
     const kids = [h('h3', { text: opts.title })];
     if (opts.message) kids.push(h('p', { class: 'modal-msg', html: opts.message }));
     if (opts.lines && opts.lines.length) {
-      kids.push(h('div', { class: 'cost-box' }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
+      kids.push(h('div', { class: 'cost-box' + (opts.linesScroll ? ' scroll' : '') }, opts.lines.map((l) => h('div', { class: 'cost-row' }, [
         h('span', { class: 'cost-k', text: l.k }),
         h('span', { class: 'cost-v' + (l.res ? ' cost-res' : ''), html: l.v }),
       ]))));
@@ -9385,24 +9414,35 @@ QF.ui.pages.inventory = {
       container.appendChild(page);
     }
 
-    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體 */
+    /** 單一產出物件({mats,stones,rareStones,gold})格式化成同一行文字,批次分解逐項/總計共用 */
+    function refundStr(y) {
+      const parts = [];
+      if (y.stones) parts.push(`🪨 ×${y.stones}`);
+      if (y.rareStones) parts.push(`💠 ×${y.rareStones}`);
+      if (y.gold) parts.push(`💰 ×${y.gold}`);
+      const m = matsStr(y.mats);
+      if (m && m !== QF.i18n.t('無材料')) parts.push(m);
+      return parts.length ? parts.join(' · ') : QF.i18n.t('無');
+    }
+
+    /** §9.5 v1.3.5 批次分解入口(武器/防具分頁共用):只清未裝備+未強化+未收藏的素體。
+     *  §14 v1.4.1:確認框逐一列出每個項目(裝備 × 件數 → 返還),最後一行維持原本的總量統計。 */
     function batchDismantleBar(kind, label) {
       const preview = F.batchDismantlePreview(kind);
       if (!preview.count) return null;
-      const refundParts = [];
-      if (preview.totals.stones) refundParts.push(`🪨 ×${preview.totals.stones}`);
-      if (preview.totals.rareStones) refundParts.push(`💠 ×${preview.totals.rareStones}`);
-      if (preview.totals.gold) refundParts.push(`💰 ×${preview.totals.gold}`);
-      const matsTxt = matsStr(preview.totals.mats);
-      if (matsTxt && matsTxt !== QF.i18n.t('無材料')) refundParts.push(matsTxt);
       const labelT = QF.i18n.t(label); // 先譯詞再代入樣板,避免組出「Batch-dismantle 武器」這種半中半英
+      const itemLines = preview.items.map((g) => {
+        const item = F.itemRef(g.ref) || {};
+        return { k: `${item.圖示 || ''}${QF.i18n.t(item.名稱 || g.ref)} ×${g.count}`, v: refundStr(g) };
+      });
+      const lines = itemLines.concat([{ k: '總產出', v: refundStr(preview.totals) }]);
       return C.h('div', { class: 'card sect', style: { padding: '10px 12px' } }, [
         C.h('div', { class: 'fp-actions' }, [
           C.h('button', { class: 'btn', text: QF.i18n.fmt('批次分解未強化{label}(共 {n} 件)', { label: labelT, n: preview.count }),
             onClick: () => C.confirmAction({
               title: QF.i18n.fmt('批次分解 {n} 件{label}', { n: preview.count, label: labelT }),
               message: QF.i18n.fmt('只處理「未裝備 + 未強化(+0、未突破)+ 未收藏★」的{label},已投入資源或收藏的不會被動到。此動作無法復原。', { label: labelT }),
-              lines: [{ k: '總產出', v: refundParts.length ? refundParts.join(' · ') : QF.i18n.t('無') }],
+              lines, linesScroll: itemLines.length > 5,
               danger: true, okText: '批次分解',
             }, () => {
               const r = F.batchDismantle(kind);
@@ -10462,7 +10502,10 @@ QF.ui.pages.friends = {
       const lbRows = board.map((p, i) => C.h('div', { class: 'lb-row' + (p.owner === myId ? ' me' : ''),
         onClick: () => openProfile(p) }, [
         C.h('span', { class: 'lb-rank', text: '#' + (i + 1) }),
-        C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+        C.h('div', { class: 'lb-namewrap' }, [
+          C.h('span', { class: 'lb-name', text: p.display_name, raw: true }),
+          p.title ? C.h('span', { class: 'lb-title', text: p.title }) : null,
+        ]),
         C.h('span', { class: 'lb-badges' }, badgeEls(p)),
         C.h('span', { class: 'lb-lv', text: 'Lv.' + p.level }),
         C.h('span', { class: 'lb-floor muted small', raw: true, text: QF.i18n.fmt('塔 {n}', { n: p.tower_floor || 0 }) }),
@@ -10564,6 +10607,17 @@ QF.ui.pages.settings = {
         C.h('div', { class: 'kv' }, [C.h('span', { text: '完成任務數' }), C.h('span', { text: String(c.stats.tasksCompleted) })]),
         C.h('div', { class: 'form-actions left' }, [
           C.h('button', { class: 'btn primary', text: '儲存名稱', onClick: () => { const v = nameIn.value.trim(); if (v) { c.名稱 = v; S.persist(); C.toast('已儲存', 'success'); draw(); } } }),
+        ]),
+      ]));
+
+      // 分享遊戲(§14):把遊戲連結給其他玩家,一鍵複製轉傳
+      const shareIn = C.h('input', { class: 'in', value: QF.data.CONFIG.shareUrl, readonly: 'readonly' });
+      page.appendChild(C.h('div', { class: 'card sect' }, [
+        C.h('h3', { text: '分享遊戲' }),
+        C.h('p', { class: 'muted small', text: '把連結複製給朋友,對方打開就能直接玩。' }),
+        C.h('div', { class: 'field' }, [shareIn]),
+        C.h('div', { class: 'form-actions left' }, [
+          C.h('button', { class: 'btn', text: '複製連結', onClick: () => { Promise.resolve(QF.systems.aiPrompt.copyToClipboard(QF.data.CONFIG.shareUrl)).then((ok) => C.toast(ok ? '已複製' : '請手動複製', ok ? 'success' : '')); } }),
         ]),
       ]));
 
