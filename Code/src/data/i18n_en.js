@@ -258,6 +258,7 @@
     '預估 ≥{n}分': 'Est. ≥{n}m', '預估 ≥{n}時': 'Est. ≥{n}h', '預估 ≥{n}天': 'Est. ≥{n}d',
     '連續達成 {n} 天': '{n}-day streak', 'EXP · 金幣 +{pct}%': 'EXP · Gold +{pct}%',
     '升級! Lv.{lv}': 'Level up! Lv.{lv}', '🍀 幸運!額外 {b}': '🍀 Lucky! Bonus {b}',
+    '{icon} {name} 升級! Lv.{lv}': '{icon} {name} leveled up! Lv.{lv}',
     '母任務「{n}」自動結算': 'Parent quest "{n}" auto-settled',
     '🏁 大目標「{n}」已可結算': '🏁 Big goal "{n}" is ready to settle',
     '子任務全部完成了。回任務列表按下 🏁 領取結算獎勵,或先繼續加新的子任務。':
@@ -799,6 +800,10 @@
       'Feedback now earns participation badges (bronze/silver/gold in each of three categories) that you can show on your friends list; feedback grants no in-game resources',
     '「里程碑」任務類型已取消：任何任務只要掛上子任務就是母任務，舊資料會自動轉為一次性任務':
       'The "Milestone" quest type is gone: any quest with sub-quests attached is a parent quest, and old data converts automatically to one-off quests',
+
+    /* ---- Changelog v1.4.4(data/changelog.js;每次新增版本記得補譯)---- */
+    '寵物升級終於有提示了:先前升級是完全靜音的,現在會跳出「XX 升級! Lv.N」,並直接顯示被動數值從幾%變成幾%':
+      'Pet level-ups finally have a notification: they used to happen silently, now you get a "XX leveled up! Lv.N" popup showing the passive value change',
 
     /* ---- Changelog v1.4.3(data/changelog.js;每次新增版本記得補譯)---- */
     '修正寵物被動的百分比顯示:改為顯示到小數點後兩位(如 3.57%)。先前四捨五入到整數,基礎值較低的寵物會連續十幾級都顯示同一個數字,讓人以為升級沒有變強——實際上每一級都有成長,只是被進位吃掉了':

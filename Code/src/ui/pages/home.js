@@ -268,7 +268,24 @@ QF.ui.pages.home = {
     names.forEach((e) => evs.on(e, handler));
     const lvl = (p) => C.celebrate('level', QF.i18n.fmt('升級! Lv.{lv}', { lv: p.to }));
     evs.on('level:up', lvl);
-    this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); };
+    /* §10.3 v1.4.4:寵物升級原本完全沒有提示——玩家反映「升級沒感覺」,追出來發現
+     * pets.js 早就有 emit('pet:levelup', …) 卻沒有任何監聽端,升級是靜音發生的,
+     * 玩家得自己跑去背包才會看到(而且舊制還被整數顯示蓋掉)。這裡把它接上,
+     * 同時直接秀出被動的舊值 → 新值,讓玩家不用點開背包就能確認數字真的變了。 */
+    const petLvl = (e) => {
+      const pet = (S.char().inventory.pets || []).find((p) => p.iid === e.iid);
+      const it = QF.systems.forge.itemRef(e.ref);
+      if (!pet || !it) return;
+      C.celebrate('level', QF.i18n.fmt('{icon} {name} 升級! Lv.{lv}', { icon: it.圖示, name: QF.i18n.t(it.名稱), lv: e.to }));
+      const before = QF.systems.pets.passiveDetail({ ref: e.ref, level: e.from, star: pet.star });
+      const after = QF.systems.pets.passiveDetail(pet);
+      const PET_DESC = { exp: 'EXP', gold: '金幣', stone: '強化石掉率', boss: 'Boss 傷害',
+        atk_pct: '總攻擊力', mat: '材料掉率', explore: '探索度', pierce: '無視防禦' };
+      const detail = after.map((b, i) => `${QF.i18n.t(PET_DESC[b.type] || b.type)} +${U.pctStr(before[i] ? before[i].value : 0)}% → +${U.pctStr(b.value)}%`).join(' · ');
+      if (detail) C.toast(detail);
+    };
+    evs.on('pet:levelup', petLvl);
+    this._off = () => { names.forEach((e) => evs.off(e, handler)); evs.off('level:up', lvl); evs.off('pet:levelup', petLvl); };
 
     draw();
   },
