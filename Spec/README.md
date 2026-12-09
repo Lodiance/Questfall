@@ -6,7 +6,7 @@
 
 ```bash
 node build.js        # 產出 dist/*.html,並同步站台根目錄 index.html / questfall-offline.html / sw.js
-node test/run.js     # 執行冒煙測試(19 套件;Node + 內建 DOM shim)
+node test/run.js     # 執行冒煙測試(32 套件;Node + 內建 DOM shim)
 ```
 
 建置會一次寫出五個檔:`dist/` 兩份供本機試玩,站台根目錄三份為 Vercel 實際部署的內容。
